@@ -1,0 +1,118 @@
+# Cursor Rules for Movie App
+
+## Styling Guidelines
+
+### NativeWind Usage
+
+- **Always use minimal NativeWind styles** - prefer utility classes over custom styles
+- Keep className props concise and readable
+- Avoid inline styles unless absolutely necessary
+- Group related styles logically (layout, spacing, colors, typography)
+
+### Color Management
+
+- **Always use theme colors from tailwind.config.js** for frequently used colors
+- Never hardcode hex colors in components - use theme color names instead
+- For one-off colors, add them to tailwind.config.js theme.extend.colors first
+- Use semantic color names (primary, secondary, accent, light, dark) rather than generic names
+
+### Style Consistency
+
+- **UI styles should be consistent across the entire app** - maintain uniform spacing, typography, colors, and component styles
+- Reuse existing component patterns and styles rather than creating new variations
+- Follow established design patterns and component structures throughout the app
+- Ensure visual consistency in similar UI elements (buttons, cards, inputs, etc.)
+
+### Code Quality
+
+- **Keep code clean, minimal, and maintainable**
+- **Always use English** - for variable names, function names, comments, commit messages, ui and all code-related text
+- Prefer composition over complex nested components
+- Extract reusable components when patterns repeat 3+ times
+- **If a component becomes too large, divide it into smaller components** - break down complex components into focused, single-purpose sub-components
+- Use TypeScript interfaces/types for all props and data structures
+- Keep components focused on a single responsibility
+- Use meaningful variable and function names
+
+## UI/UX Conventions
+
+### Mobile App Best Practices
+
+- **Follow iOS and Android design conventions** (Material Design for Android, Human Interface Guidelines for iOS)
+- Use platform-appropriate spacing: 4px base unit (Tailwind spacing scale)
+- Maintain consistent touch target sizes (minimum 44x44pt on iOS, 48dp on Android)
+- Use SafeAreaView or SafeAreaProvider for proper screen edge handling
+- Implement proper loading states and error handling
+- Use haptic feedback appropriately (expo-haptics) for user interactions
+- Follow accessibility guidelines (accessibilityLabel, accessibilityRole, etc.)
+
+### Navigation
+
+- Use Expo Router conventions for file-based routing
+- Implement proper navigation patterns (tabs, stacks, modals)
+- Handle deep linking appropriately
+- Provide clear navigation hierarchy
+
+### Performance
+
+- Optimize images using expo-image instead of Image component
+- Use React.memo for expensive components
+- Implement proper list virtualization for long lists (FlatList)
+- Avoid unnecessary re-renders
+
+## React Native/Expo Specific
+
+### Component Structure
+
+- Use functional components with hooks
+- Keep hooks organized: useState/useEffect at top, custom hooks below
+- Extract custom hooks for reusable logic
+- Use expo-router hooks (useRouter, useLocalSearchParams) appropriately
+
+### TypeScript
+
+- Define interfaces in interfaces/ directory
+- Use proper typing for all components, props, and data
+- Avoid `any` type - use `unknown` if type is truly unknown
+- Export types/interfaces that are used across multiple files
+
+### File Organization
+
+- Follow Expo Router file structure conventions
+- Group related components in feature folders when appropriate
+- Keep constants in constants/ directory
+- Use absolute imports when beneficial (configured in tsconfig.json)
+
+## Code Style
+
+### Formatting
+
+- Use consistent indentation (2 spaces)
+- Keep lines under 100 characters when possible
+- Use trailing commas in objects/arrays
+- Use single quotes for strings (or match existing project style)
+
+### Comments
+
+- Write self-documenting code - comments should explain "why", not "what"
+- Add JSDoc comments for complex functions/components
+- Remove commented-out code before committing
+
+### Imports
+
+- Group imports: React/React Native, third-party, local imports
+- Use absolute imports for shared components/utilities
+- Remove unused imports
+
+## Testing & Quality
+
+- Write code that's easy to test
+- Handle edge cases and error states
+- Validate user inputs appropriately
+- Use proper error boundaries where needed
+
+## Git & Version Control
+
+- Write clear, descriptive commit messages
+- Keep commits focused on a single change
+- Don't commit build artifacts or temporary files
