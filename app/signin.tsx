@@ -157,9 +157,10 @@ export default function SignIn() {
         <TouchableOpacity
           onPress={handleSignIn}
           disabled={isLoading}
-          className={`bg-primary-blue rounded-xl py-4 px-6 items-center justify-center mb-6 mt-2${
+          className={`bg-primary-blue rounded-xl py-4 px-6 items-center justify-center mb-6 mt-2 ${
             isLoading ? "opacity-70" : ""
           }`}
+          style={{ minHeight: 56 }}
           activeOpacity={0.8}
         >
           <Text className="text-white font-semibold text-lg">Login</Text>

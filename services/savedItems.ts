@@ -103,3 +103,23 @@ export const isItemSaved = async (
     data?.some((item) => item.recommendation?.id === recommendationId) ?? false
   );
 };
+
+/**
+ * Get only the recommendation IDs of saved items (lightweight check for changes)
+ */
+export const getSavedItemIds = async (userId: string): Promise<string[]> => {
+  const { data, error } = await supabase
+    .from("saved_items")
+    .select("recommendation")
+    .eq("user_id", userId);
+
+  if (error) {
+    throw new Error(error.message);
+  }
+
+  return (
+    data
+      ?.map((item) => item.recommendation?.id)
+      .filter((id): id is string => Boolean(id)) || []
+  );
+};

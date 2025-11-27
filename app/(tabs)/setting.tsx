@@ -1,7 +1,6 @@
 import { SettingsHeader } from "@/components/settings/SettingsHeader";
 import { SettingsItem } from "@/components/settings/SettingsItem";
 import { SettingsSection } from "@/components/settings/SettingsSection";
-import { ThemeToggle } from "@/components/settings/ThemeToggle";
 import { useAuth } from "@/contexts/AuthContext";
 import { Ionicons } from "@expo/vector-icons";
 import Constants from "expo-constants";
@@ -133,12 +132,7 @@ export default function Setting() {
   const handleDeleteAccount = () => {};
 
   const handleSubscriptionPress = () => {
-    if (!subscription) {
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-      router.push({
-        pathname: "/subscription",
-      });
-    }
+    router.push("/subscription");
   };
 
   return (
@@ -232,7 +226,7 @@ export default function Setting() {
         </SettingsSection>
 
         {/* App Settings */}
-        <SettingsSection>
+        {/* <SettingsSection>
           <SettingsItem
             icon="globe-outline"
             iconColor="#4A90E2"
@@ -254,7 +248,7 @@ export default function Setting() {
               onValueChange={handleThemeToggle}
             />
           </View>
-        </SettingsSection>
+        </SettingsSection> */}
 
         {/* Help & Support */}
         <SettingsSection>

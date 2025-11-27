@@ -37,28 +37,60 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [session, setSession] = useState<Session | undefined>(undefined);
 
   useEffect(() => {
-    // Check active session
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setSession(session || undefined);
-      if (session?.user) {
-        setUser(mapSupabaseUser(session.user));
-      }
-      setIsLoading(false);
-    });
+    // Initialize auth state
+    const initializeAuth = async () => {
+      try {
+        // Get the current session (Supabase will restore from AsyncStorage)
+        const {
+          data: { session },
+          error,
+        } = await supabase.auth.getSession();
 
-    // Listen for auth changes
+        if (error) {
+          console.error("Error getting session:", error);
+          setIsLoading(false);
+          return;
+        }
+
+        if (session?.user) {
+          const mappedUser = mapSupabaseUser(session.user);
+          setSession(session);
+          setUser(mappedUser);
+          await AsyncStorage.setItem(
+            USER_STORAGE_KEY,
+            JSON.stringify(mappedUser)
+          );
+        } else {
+          setSession(undefined);
+          setUser(null);
+        }
+      } catch (error) {
+        console.error("Error initializing auth:", error);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    initializeAuth();
+
+    // Listen for auth changes (sign in, sign out, token refresh, etc.)
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
+    } = supabase.auth.onAuthStateChange(async (event, session) => {
       setSession(session || undefined);
+
       if (session?.user) {
         const mappedUser = mapSupabaseUser(session.user);
         setUser(mappedUser);
-        AsyncStorage.setItem(USER_STORAGE_KEY, JSON.stringify(mappedUser));
+        await AsyncStorage.setItem(
+          USER_STORAGE_KEY,
+          JSON.stringify(mappedUser)
+        );
       } else {
         setUser(null);
-        AsyncStorage.removeItem(USER_STORAGE_KEY);
+        await AsyncStorage.removeItem(USER_STORAGE_KEY);
       }
+
       setIsLoading(false);
     });
 

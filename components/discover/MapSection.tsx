@@ -49,37 +49,37 @@ export function MapSection({
   >("undetermined");
   const mapRef = useRef<MapView | null>(null);
 
-  // Check and request location permission
-  const checkAndRequestPermission = async () => {
+  // Request location permission (shows iOS dialog if undetermined)
+  const requestLocationPermission = async (): Promise<boolean> => {
     try {
-      // First, check current permission status
-      const { status: currentStatus } =
-        await Location.getForegroundPermissionsAsync();
+      // Directly request permission - this will show the iOS dialog if undetermined
+      const { status } = await Location.requestForegroundPermissionsAsync();
 
-      if (currentStatus === "granted") {
+      if (status === "granted") {
         setPermissionStatus("granted");
         return true;
-      }
-
-      if (currentStatus === "denied") {
+      } else {
         setPermissionStatus("denied");
         return false;
       }
-
-      // If undetermined, request permission
-      if (currentStatus === "undetermined") {
-        const { status } = await Location.requestForegroundPermissionsAsync();
-
-        if (status === "granted") {
-          setPermissionStatus("granted");
-          return true;
-        } else {
-          setPermissionStatus("denied");
-          return false;
-        }
-      }
-
+    } catch (error) {
+      console.error("Error requesting location permission:", error);
+      setPermissionStatus("denied");
       return false;
+    }
+  };
+
+  // Check current permission status (without requesting)
+  const checkPermissionStatus = async (): Promise<boolean> => {
+    try {
+      const { status } = await Location.getForegroundPermissionsAsync();
+      if (status === "granted") {
+        setPermissionStatus("granted");
+        return true;
+      } else {
+        setPermissionStatus("denied");
+        return false;
+      }
     } catch (error) {
       console.error("Error checking location permission:", error);
       setPermissionStatus("denied");
@@ -91,7 +91,7 @@ export function MapSection({
   const getUserLocation = async () => {
     try {
       setIsLoadingLocation(true);
-      const hasPermission = await checkAndRequestPermission();
+      const hasPermission = await requestLocationPermission();
 
       if (!hasPermission) {
         console.warn("Location permission not granted, using default location");
@@ -167,8 +167,8 @@ export function MapSection({
       "change",
       (nextAppState: AppStateStatus) => {
         if (nextAppState === "active" && permissionStatus === "denied") {
-          // Recheck permission when app becomes active
-          checkAndRequestPermission().then((hasPermission) => {
+          // Recheck permission when app becomes active (don't request, just check)
+          checkPermissionStatus().then((hasPermission) => {
             if (hasPermission) {
               getUserLocation();
             }

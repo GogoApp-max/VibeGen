@@ -1,25 +1,8 @@
 import { useAuth } from "@/contexts/AuthContext";
-import {
-  disconnectIAP,
-  finishTransaction,
-  initializeIAP,
-  PRODUCT_IDS,
-  purchaseSubscription,
-  setupPurchaseListener,
-  verifyReceipt,
-} from "@/services/iap";
 import { Ionicons } from "@expo/vector-icons";
-import { useNavigation } from "@react-navigation/native";
 import * as Haptics from "expo-haptics";
-import { useEffect, useRef, useState } from "react";
-import {
-  ActivityIndicator,
-  Alert,
-  ScrollView,
-  Text,
-  TouchableOpacity,
-  View,
-} from "react-native";
+import { useRouter } from "expo-router";
+import { Alert, ScrollView, Text, TouchableOpacity, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 interface Plan {
@@ -27,8 +10,6 @@ interface Plan {
   name: string;
   monthlyPrice: number;
   yearlyPrice: number;
-  monthlyProductId: string;
-  yearlyProductId: string;
   features: string[];
   icon: keyof typeof Ionicons.glyphMap;
   iconColor: string;
@@ -41,8 +22,6 @@ const plans: Plan[] = [
     name: "Basic",
     monthlyPrice: 4.99,
     yearlyPrice: 49.99,
-    monthlyProductId: PRODUCT_IDS.basic_monthly,
-    yearlyProductId: PRODUCT_IDS.basic_yearly,
     features: [
       "30 AI recommendations per month",
       "Unlimited location searches",
@@ -57,8 +36,6 @@ const plans: Plan[] = [
     name: "Pro",
     monthlyPrice: 9.99,
     yearlyPrice: 99.99,
-    monthlyProductId: PRODUCT_IDS.pro_monthly,
-    yearlyProductId: PRODUCT_IDS.pro_yearly,
     features: [
       "100 AI recommendations per month",
       "Unlimited location searches",
@@ -75,8 +52,6 @@ const plans: Plan[] = [
     name: "Premium",
     monthlyPrice: 19.99,
     yearlyPrice: 199.99,
-    monthlyProductId: PRODUCT_IDS.premium_monthly,
-    yearlyProductId: PRODUCT_IDS.premium_yearly,
     features: [
       "Unlimited AI recommendations",
       "Unlimited location searches",
@@ -92,143 +67,38 @@ const plans: Plan[] = [
 ];
 
 export default function Subscription() {
-  const navigation = useNavigation();
+  const router = useRouter();
   const insets = useSafeAreaInsets();
   const { user } = useAuth();
-  const [billingPeriod, setBillingPeriod] = useState<"monthly" | "yearly">(
-    "monthly"
-  );
-  const [isLoading, setIsLoading] = useState<string | null>(null);
-  const [iapInitialized, setIapInitialized] = useState(false);
-  const currentPurchaseRef = useRef<{
-    planId: string;
-    productId: string;
-  } | null>(null);
-
-  // Initialize IAP on mount
-  useEffect(() => {
-    const initIAP = async () => {
-      // Set up purchase listener first
-      setupPurchaseListener(async ({ success, purchase, error }) => {
-        if (success && purchase && currentPurchaseRef.current) {
-          try {
-            // Verify receipt with backend
-            await verifyReceipt(purchase, user?.id || "");
-            // Finish transaction
-            await finishTransaction(purchase, false);
-
-            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-            Alert.alert(
-              "Success",
-              `Successfully subscribed to ${currentPurchaseRef.current.planId} plan!`,
-              [
-                {
-                  text: "OK",
-                  onPress: () => {
-                    setIsLoading(null);
-                    currentPurchaseRef.current = null;
-                    if (navigation.canGoBack()) {
-                      navigation.goBack();
-                    }
-                  },
-                },
-              ]
-            );
-          } catch (verifyError: any) {
-            console.error("Receipt verification failed:", verifyError);
-            Alert.alert(
-              "Verification Error",
-              "Purchase completed but verification failed. Please contact support."
-            );
-            setIsLoading(null);
-            currentPurchaseRef.current = null;
-          }
-        } else if (error) {
-          if (error.includes("canceled")) {
-            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
-          } else {
-            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-            Alert.alert("Purchase Failed", error);
-          }
-          setIsLoading(null);
-          currentPurchaseRef.current = null;
-        }
-      });
-
-      const connected = await initializeIAP();
-      setIapInitialized(connected);
-      if (!connected) {
-        Alert.alert(
-          "Warning",
-          "Unable to connect to App Store. Please check your connection and try again."
-        );
-      }
-    };
-
-    if (user) {
-      initIAP();
-    }
-
-    return () => {
-      disconnectIAP();
-    };
-  }, [user]);
 
   const handleBack = () => {
     try {
-      if (navigation.canGoBack()) {
-        navigation.goBack();
-      }
+      router.back();
     } catch (error) {
       console.warn("Navigation error:", error);
     }
   };
 
-  const handleSubscribe = async (plan: Plan) => {
+  const handleViewYearly = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    router.replace("/subscription-yearly");
+  };
+
+  const handleSubscribe = (plan: Plan) => {
     if (!user) {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
       Alert.alert("Sign In Required", "Please sign in to subscribe");
       return;
     }
 
-    if (!iapInitialized) {
-      Alert.alert(
-        "Not Ready",
-        "Please wait while we connect to the App Store..."
-      );
-      return;
-    }
-
-    const productId =
-      billingPeriod === "monthly"
-        ? plan.monthlyProductId
-        : plan.yearlyProductId;
-
-    if (!productId) {
-      Alert.alert(
-        "Configuration Error",
-        "Product ID not configured. Please check your setup."
-      );
-      return;
-    }
-
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    setIsLoading(plan.id);
-    currentPurchaseRef.current = { planId: plan.name, productId };
-
-    try {
-      // Initiate purchase - result will come through purchase listener
-      await purchaseSubscription(productId, user.id);
-      // Don't set isLoading to null here - purchase listener will handle it
-    } catch (error: any) {
-      console.error("Subscription error:", error);
-      Alert.alert(
-        "Error",
-        error.message || "Failed to process purchase. Please try again."
-      );
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-      setIsLoading(null);
-      currentPurchaseRef.current = null;
-    }
+    Alert.alert(
+      "Coming Soon",
+      `Subscription functionality will be available soon. The ${
+        plan.name
+      } plan is $${plan.monthlyPrice.toFixed(2)}/month.`,
+      [{ text: "OK" }]
+    );
   };
 
   return (
@@ -247,7 +117,7 @@ export default function Subscription() {
             <Ionicons name="chevron-back" size={24} color="#000000" />
           </TouchableOpacity>
           <Text className="text-lg font-bold text-black">
-            Subscription Plans
+            Monthly Subscription Plans
           </Text>
         </View>
       </View>
@@ -268,43 +138,23 @@ export default function Subscription() {
             <TouchableOpacity
               onPress={() => {
                 Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                setBillingPeriod("monthly");
+                // Already on monthly screen, no navigation needed
               }}
-              className={`flex-1 py-2 rounded-lg ${
-                billingPeriod === "monthly"
-                  ? "bg-white shadow-sm"
-                  : "bg-transparent"
-              }`}
+              className="flex-1 py-2 rounded-lg bg-white shadow-sm"
             >
-              <Text
-                className={`text-center font-semibold ${
-                  billingPeriod === "monthly"
-                    ? "text-tab-active"
-                    : "text-gray-600"
-                }`}
-              >
+              <Text className="text-center font-semibold text-tab-active">
                 Monthly
               </Text>
             </TouchableOpacity>
             <TouchableOpacity
               onPress={() => {
                 Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                setBillingPeriod("yearly");
+                handleViewYearly();
               }}
-              className={`flex-1 py-2 rounded-lg ${
-                billingPeriod === "yearly"
-                  ? "bg-white shadow-sm"
-                  : "bg-transparent"
-              }`}
+              className="flex-1 py-2 rounded-lg bg-transparent"
             >
               <View className="flex-row items-center justify-center">
-                <Text
-                  className={`text-center font-semibold ${
-                    billingPeriod === "yearly"
-                      ? "text-tab-active"
-                      : "text-gray-600"
-                  }`}
-                >
+                <Text className="text-center font-semibold text-gray-600">
                   Yearly
                 </Text>
                 <View className="ml-1 bg-primary-orange px-1.5 py-0.5 rounded">
@@ -335,7 +185,7 @@ export default function Subscription() {
               name="checkmark-circle"
               size={18}
               color="#666666"
-              style={{ marginTop: 2, marginRight: 8 }}
+              style={{ marginRight: 8 }}
             />
             <Text className="text-sm text-gray-600 flex-1">
               3 AI recommendations per month
@@ -346,7 +196,7 @@ export default function Subscription() {
               name="checkmark-circle"
               size={18}
               color="#666666"
-              style={{ marginTop: 2, marginRight: 8 }}
+              style={{ marginRight: 8 }}
             />
             <Text className="text-sm text-gray-600 flex-1">
               Basic location search
@@ -357,7 +207,7 @@ export default function Subscription() {
               name="checkmark-circle"
               size={18}
               color="#666666"
-              style={{ marginTop: 2, marginRight: 8 }}
+              style={{ marginRight: 8 }}
             />
             <Text className="text-sm text-gray-600 flex-1">
               Save up to 10 favorites
@@ -366,25 +216,7 @@ export default function Subscription() {
         </View>
 
         {/* Plans */}
-        {plans.map((plan, index) => {
-          const price =
-            billingPeriod === "monthly" ? plan.monthlyPrice : plan.yearlyPrice;
-          const period = billingPeriod === "monthly" ? "month" : "year";
-          const monthlyEquivalent =
-            billingPeriod === "yearly" ? plan.yearlyPrice / 12 : null;
-          const savings =
-            billingPeriod === "yearly"
-              ? Math.round(
-                  ((plan.monthlyPrice * 12 - plan.yearlyPrice) /
-                    (plan.monthlyPrice * 12)) *
-                    100
-                )
-              : 0;
-          const totalSavings =
-            billingPeriod === "yearly"
-              ? plan.monthlyPrice * 12 - plan.yearlyPrice
-              : 0;
-
+        {plans.map((plan) => {
           return (
             <View
               key={plan.id}
@@ -417,32 +249,12 @@ export default function Subscription() {
                     <View className="mt-1">
                       <View className="flex-row items-baseline flex-wrap">
                         <Text className="text-2xl font-bold text-gray-900">
-                          ${price.toFixed(2)}
+                          ${plan.monthlyPrice.toFixed(2)}
                         </Text>
                         <Text className="text-sm text-gray-500 ml-1">
-                          /{period}
+                          /month
                         </Text>
-                        {savings > 0 && (
-                          <View className="ml-2 bg-green-100 px-2 py-0.5 rounded">
-                            <Text className="text-xs text-green-700 font-semibold">
-                              Save {savings}%
-                            </Text>
-                          </View>
-                        )}
                       </View>
-                      {billingPeriod === "yearly" && monthlyEquivalent && (
-                        <View className="mt-1">
-                          <Text className="text-xs text-gray-500">
-                            ${monthlyEquivalent.toFixed(2)}/month billed
-                            annually
-                          </Text>
-                          {totalSavings > 0 && (
-                            <Text className="text-xs text-green-600 font-semibold mt-0.5">
-                              Save ${totalSavings.toFixed(2)} per year
-                            </Text>
-                          )}
-                        </View>
-                      )}
                     </View>
                   </View>
                 </View>
@@ -451,13 +263,13 @@ export default function Subscription() {
                   {plan.features.map((feature, featureIndex) => (
                     <View
                       key={featureIndex}
-                      className="flex-row items-start mb-3"
+                      className="flex-row items-start mb-3 align-middle"
                     >
                       <Ionicons
                         name="checkmark-circle"
                         size={20}
                         color={plan.iconColor}
-                        style={{ marginTop: 2, marginRight: 8 }}
+                        style={{ marginRight: 8 }}
                       />
                       <Text className="text-sm text-gray-700 flex-1">
                         {feature}
@@ -468,24 +280,14 @@ export default function Subscription() {
 
                 <TouchableOpacity
                   onPress={() => handleSubscribe(plan)}
-                  disabled={isLoading === plan.id}
                   className={`py-4 rounded-xl ${
                     plan.popular ? "bg-primary-orange" : "bg-tab-active"
-                  } ${isLoading === plan.id ? "opacity-50" : ""}`}
+                  }`}
                   activeOpacity={0.8}
                 >
-                  {isLoading === plan.id ? (
-                    <View className="flex-row items-center justify-center">
-                      <ActivityIndicator size="small" color="#FFFFFF" />
-                      <Text className="text-center text-white font-semibold text-base ml-2">
-                        Processing...
-                      </Text>
-                    </View>
-                  ) : (
-                    <Text className="text-center text-white font-semibold text-base">
-                      Subscribe to {plan.name}
-                    </Text>
-                  )}
+                  <Text className="text-center text-white font-semibold text-base">
+                    Subscribe to {plan.name}
+                  </Text>
                 </TouchableOpacity>
               </View>
             </View>

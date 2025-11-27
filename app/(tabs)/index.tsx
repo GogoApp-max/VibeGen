@@ -121,10 +121,6 @@ export default function Discover() {
 
   const handleGenerate = async () => {
     setIsGenerating(true);
-    console.log("categories", selectedCategories);
-    console.log("styles", selectedStyles);
-    console.log("spots", numberOfSpots);
-    console.log("location", location);
 
     try {
       // Call Gemini API to generate recommendations
@@ -256,7 +252,7 @@ export default function Discover() {
                 onPress={() => setSelectedModel("flash")}
                 className={`flex-1 rounded-xl border-2 p-4 ${
                   selectedModel === "flash"
-                    ? "border-primary-blue bg-primary-blue/5"
+                    ? "border-primary-orange bg-primary-orange/5"
                     : "border-gray-200 bg-gray-50"
                 }`}
               >
@@ -264,12 +260,12 @@ export default function Discover() {
                   <Ionicons
                     name="flash"
                     size={20}
-                    color={selectedModel === "flash" ? "#4A90E2" : "#9CA3AF"}
+                    color={selectedModel === "flash" ? "#FFB347" : "#9CA3AF"}
                   />
                   <Text
                     className={`ml-2 font-semibold ${
                       selectedModel === "flash"
-                        ? "text-primary-blue"
+                        ? "text-primary-orange"
                         : "text-gray-600"
                     }`}
                   >
@@ -285,7 +281,7 @@ export default function Discover() {
                 onPress={() => setSelectedModel("pro")}
                 className={`flex-1 rounded-xl border-2 p-4 ${
                   selectedModel === "pro"
-                    ? "border-primary-blue bg-primary-blue/5"
+                    ? "border-primary-orange bg-primary-orange/5"
                     : "border-gray-200 bg-gray-50"
                 }`}
               >
@@ -293,12 +289,12 @@ export default function Discover() {
                   <Ionicons
                     name="star"
                     size={20}
-                    color={selectedModel === "pro" ? "#4A90E2" : "#9CA3AF"}
+                    color={selectedModel === "pro" ? "#FFB347" : "#9CA3AF"}
                   />
                   <Text
                     className={`ml-2 font-semibold ${
                       selectedModel === "pro"
-                        ? "text-primary-blue"
+                        ? "text-primary-orange"
                         : "text-gray-600"
                     }`}
                   >

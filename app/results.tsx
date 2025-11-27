@@ -6,6 +6,7 @@ import {
   saveRecommendation,
   unsaveRecommendation,
 } from "@/services/savedItems";
+import { generateRecommendationId } from "@/utils/recommendationId";
 import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -70,7 +71,7 @@ export default function Results() {
     ? JSON.parse(params.categories as string)
     : [];
   const styles = params.styles ? JSON.parse(params.styles as string) : [];
-  const location = (params.location as string) || "Shanghai Jing'an District";
+  const location = (params.location as string) || "All over the world";
 
   // Parse AI-generated recommendations from params
   const parseRecommendations = (): Recommendation[] => {
@@ -104,7 +105,7 @@ export default function Results() {
               : [];
 
           return {
-            id: `rec-${index}`,
+            id: generateRecommendationId(rec.name, rec.address),
             name: rec.name,
             description: rec.vibeSummary,
             distance: "Nearby", // Distance can be calculated later with geocoding
@@ -190,7 +191,7 @@ export default function Results() {
     } else if (styles.length > 0) {
       return styles.join(", ");
     }
-    return "All Categories";
+    return " All Categories";
   };
 
   const renderRecommendationItem = (item: Recommendation, index: number) => {

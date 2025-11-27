@@ -1,11 +1,15 @@
 import { useAuth } from "@/contexts/AuthContext";
-import { getSavedItems, unsaveRecommendation } from "@/services/savedItems";
+import {
+  getSavedItemIds,
+  getSavedItems,
+  unsaveRecommendation,
+} from "@/services/savedItems";
 import { Ionicons } from "@expo/vector-icons";
-import { useFocusEffect } from "@react-navigation/native";
 import { Image } from "expo-image";
-import { useRouter } from "expo-router";
+import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
+  ActivityIndicator,
   Alert,
   Dimensions,
   Modal,
@@ -45,6 +49,7 @@ export default function Collection() {
   const [selectedImageIndex, setSelectedImageIndex] = useState<number>(0);
   const [selectedImageList, setSelectedImageList] = useState<string[]>([]);
   const imageScrollViewRef = useRef<ScrollView>(null);
+  const currentItemIdsRef = useRef<Set<string>>(new Set());
 
   const screenWidth = Dimensions.get("window").width;
   const screenHeight = Dimensions.get("window").height;
@@ -60,6 +65,8 @@ export default function Collection() {
         isSaved: true,
       }));
       setSavedItems(recommendations);
+      // Update ref with current IDs
+      currentItemIdsRef.current = new Set(recommendations.map((rec) => rec.id));
     } catch (error: any) {
       Alert.alert("Error", error?.message || "Failed to load saved items");
     } finally {
@@ -67,19 +74,44 @@ export default function Collection() {
     }
   }, [user]);
 
+  const checkAndReloadIfChanged = useCallback(async () => {
+    if (!user) return;
+
+    try {
+      // Get current saved item IDs from database
+      const currentIds = await getSavedItemIds(user.id);
+      const currentIdsSet = new Set(currentIds);
+
+      // Compare with stored IDs
+      const storedIds = currentItemIdsRef.current;
+      const hasChanged =
+        storedIds.size !== currentIdsSet.size ||
+        ![...storedIds].every((id) => currentIdsSet.has(id)) ||
+        ![...currentIdsSet].every((id) => storedIds.has(id));
+
+      // Only reload if there are actual changes
+      if (hasChanged) {
+        loadSavedItems();
+      }
+    } catch (error: any) {
+      // If check fails, reload to be safe
+      loadSavedItems();
+    }
+  }, [user, loadSavedItems]);
+
   useEffect(() => {
     if (user && !authLoading) {
       loadSavedItems();
     }
   }, [user, authLoading, loadSavedItems]);
 
-  // Reload saved items when screen comes into focus
+  // Check for changes when screen comes into focus, only reload if changed
   useFocusEffect(
     useCallback(() => {
       if (user && !authLoading) {
-        loadSavedItems();
+        checkAndReloadIfChanged();
       }
-    }, [user, authLoading, loadSavedItems])
+    }, [user, authLoading, checkAndReloadIfChanged])
   );
 
   const toggleSave = async (item: Recommendation) => {
@@ -91,6 +123,8 @@ export default function Collection() {
     try {
       await unsaveRecommendation(user.id, item.id);
       setSavedItems((prev) => prev.filter((i) => i.id !== item.id));
+      // Update ref to reflect the change
+      currentItemIdsRef.current.delete(item.id);
     } catch (error: any) {
       Alert.alert("Error", error?.message || "Failed to remove item");
     }
@@ -237,8 +271,14 @@ export default function Collection() {
 
   if (authLoading || isLoading) {
     return (
-      <View className="flex-1 items-center justify-center bg-white">
-        <Text className="text-gray-500">Loading...</Text>
+      <View className="absolute inset-0 z-10 items-center justify-center bg-white/95">
+        <ActivityIndicator size="large" color="#FFB347" className="mb-4" />
+        <Text className="text-sm text-gray-500 text-center">
+          Loading your collection...
+        </Text>
+        <Text className="text-xs text-gray-400 text-center mt-4">
+          This may take a few moments...
+        </Text>
       </View>
     );
   }

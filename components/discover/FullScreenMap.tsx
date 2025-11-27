@@ -27,10 +27,10 @@ interface FullScreenMapProps {
   onLocationSelect: (location: string) => void;
 }
 
-// Default fallback coordinates (Shanghai, China)
+// Default fallback coordinates (Tokyo, Japan)
 const DEFAULT_COORDINATES = {
-  latitude: 31.2304,
-  longitude: 121.4474,
+  latitude: 35.6762,
+  longitude: 139.6503,
 };
 
 export function FullScreenMap({
@@ -162,9 +162,7 @@ export function FullScreenMap({
           setIsSearching(false);
           return;
         }
-        console.log("Searching for places:", searchQuery);
         const results = await searchPlaces(searchQuery);
-        console.log("Search results:", results.length, "suggestions found");
         setSuggestions(results);
         setShowSuggestions(results.length > 0);
       } catch (error) {
@@ -276,10 +274,20 @@ export function FullScreenMap({
   };
 
   const handleClear = () => {
+    // Clear any pending search timeouts
+    if (searchTimeoutRef.current) {
+      clearTimeout(searchTimeoutRef.current);
+      searchTimeoutRef.current = null;
+    }
+
+    // Reset all search-related state
     setSearchQuery("");
     setSuggestions([]);
     setShowSuggestions(false);
     setIsLocationValidated(false);
+    setIsSearching(false);
+    setIsGeocoding(false);
+    isSelectingLocationRef.current = false;
   };
 
   const updateLocationFromCoordinates = async (
@@ -329,7 +337,13 @@ export function FullScreenMap({
     const { coordinate, placeId, name } = event.nativeEvent;
     if (!coordinate || !coordinate.latitude || !coordinate.longitude) return;
 
-    // Update marker to POI location
+    // Immediately update marker to POI location to replace POI icon
+    setSelectedCoordinate({
+      latitude: coordinate.latitude,
+      longitude: coordinate.longitude,
+    });
+
+    // Update region and animate map
     const newRegion: Region = {
       latitude: coordinate.latitude,
       longitude: coordinate.longitude,
@@ -496,6 +510,7 @@ export function FullScreenMap({
               coordinate={selectedCoordinate}
               description={searchQuery}
               draggable={true}
+              anchor={{ x: 0.5, y: 1 }}
               onDragEnd={async (event) => {
                 const { latitude, longitude } = event.nativeEvent.coordinate;
                 await updateLocationFromCoordinates(latitude, longitude);
