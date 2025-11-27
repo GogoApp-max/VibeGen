@@ -5,7 +5,6 @@ import { useRouter } from "expo-router";
 import { useState } from "react";
 import {
   Alert,
-  Image,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
@@ -80,13 +79,13 @@ export default function SignIn() {
 
         {/* Logo */}
         <View className="items-center mb-8">
-          <View className="w-20 h-20 rounded-2xl bg-primary-blue items-center justify-center mb-4">
+          {/* <View className="w-20 h-20 rounded-2xl bg-primary-blue items-center justify-center mb-4">
             <Image
-              source={require("../assets/images/icon.jpg")}
+              source={require("../assets/images/icon.png")}
               style={{ width: 80, height: 80 }}
               resizeMode="contain"
             />
-          </View>
+          </View> */}
           <Text className="text-3xl font-bold text-gray-900 mb-2">VibeGen</Text>
           <Text className="text-lg font-semibold text-gray-700">
             Let AI generate your next adventure

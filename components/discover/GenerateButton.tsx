@@ -21,7 +21,7 @@ export function GenerateButton({
       <TouchableOpacity
         onPress={onGenerate}
         disabled={isGenerating}
-        className={`bg-primary-blue rounded-xl py-4 px-6 flex-row items-center justify-center ${
+        className={`bg-primary-orange rounded-xl py-4 px-6 flex-row items-center justify-center ${
           isGenerating ? "opacity-80" : ""
         }`}
       >

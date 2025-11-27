@@ -37,7 +37,7 @@ export function SpotsSelector({
             </Text>
           </View>
           <View className="flex-row items-center">
-            <Text className="text-2xl font-bold text-primary-blue mr-1">
+            <Text className="text-2xl font-bold text-primary-orange mr-1">
               {numberOfSpots}
             </Text>
             <Text className="text-sm text-gray-500">

@@ -4,7 +4,7 @@
     "slug": "vibegen",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/images/icon.jpg",
+    "icon": "./assets/images/icon.png",
     "scheme": "vibegen",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
