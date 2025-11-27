@@ -2,16 +2,28 @@ import { categories } from "@/constants/discover";
 import { splitIntoRows } from "@/utils/arrayUtils";
 import { Ionicons } from "@expo/vector-icons";
 import { ScrollView, Text, View } from "react-native";
+import { CustomCategoryChip } from "./CustomCategoryChip";
+import { CustomCategoryInput } from "./CustomCategoryInput";
 import { SelectionChip } from "./SelectionChip";
 
 interface CategorySectionProps {
   selectedCategories: string[];
+  customCategories: string[];
+  customCategoryInput: string;
   onToggleCategory: (category: string) => void;
+  onAddCustomCategory: () => void;
+  onRemoveCustomCategory: (category: string) => void;
+  onCustomCategoryInputChange: (text: string) => void;
 }
 
 export function CategorySection({
   selectedCategories,
+  customCategories,
+  customCategoryInput,
   onToggleCategory,
+  onAddCustomCategory,
+  onRemoveCustomCategory,
+  onCustomCategoryInputChange,
 }: CategorySectionProps) {
   const categoryRows = splitIntoRows(categories, 3);
 
@@ -54,8 +66,36 @@ export function CategorySection({
               })}
             </View>
           ))}
+          {/* Custom categories row */}
+          {customCategories.length > 0 && (
+            <View className="flex-row mb-2.5 flex-wrap">
+              {customCategories.map((customCategory) => {
+                const isSelected = selectedCategories.includes(customCategory);
+                const isDisabled =
+                  !isSelected && selectedCategories.length >= 5;
+                return (
+                  <CustomCategoryChip
+                    key={customCategory}
+                    label={customCategory}
+                    isSelected={isSelected}
+                    isDisabled={isDisabled}
+                    onPress={() => onToggleCategory(customCategory)}
+                    onRemove={() => onRemoveCustomCategory(customCategory)}
+                  />
+                );
+              })}
+            </View>
+          )}
         </View>
       </ScrollView>
+      <CustomCategoryInput
+        value={customCategoryInput}
+        onChangeText={onCustomCategoryInputChange}
+        onSubmit={onAddCustomCategory}
+        customCategories={customCategories}
+        selectedCategoriesCount={selectedCategories.length}
+        existingCategories={categories}
+      />
     </View>
   );
 }

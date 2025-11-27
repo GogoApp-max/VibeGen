@@ -44,18 +44,18 @@ const _layout = () => {
         }}
       />
       <Tabs.Screen
-        name="results"
+        name="collection"
         options={{
-          title: "Results",
+          title: "Collection",
           tabBarIcon: ({ color, size }) => (
             <Ionicons name="list" size={size} color={color} />
           ),
         }}
       />
       <Tabs.Screen
-        name="profile"
+        name="setting"
         options={{
-          title: "Profile",
+          title: "Setting",
           tabBarIcon: ({ color, size }) => (
             <Ionicons name="person" size={size} color={color} />
           ),

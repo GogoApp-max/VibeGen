@@ -1,0 +1,153 @@
+import { supabase } from "@/lib/supabase";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { Session, User as SupabaseUser } from "@supabase/supabase-js";
+import { createContext, useContext, useEffect, useState } from "react";
+
+interface User {
+  id: string;
+  email: string;
+  name?: string;
+}
+
+interface AuthContextType {
+  user: User | null;
+  isLoading: boolean;
+  signIn: (email: string, password: string) => Promise<void>;
+  signUp: (email: string, password: string, name: string) => Promise<void>;
+  signOut: () => Promise<void>;
+  resetPassword: (email: string) => Promise<void>;
+  session: Session | undefined;
+}
+
+const AuthContext = createContext<AuthContextType | undefined>(undefined);
+
+const USER_STORAGE_KEY = "@vibefinder_user";
+
+const mapSupabaseUser = (supabaseUser: SupabaseUser): User => {
+  return {
+    id: supabaseUser.id,
+    email: supabaseUser.email || "",
+    name: supabaseUser.user_metadata?.name || supabaseUser.email?.split("@")[0],
+  };
+};
+
+export function AuthProvider({ children }: { children: React.ReactNode }) {
+  const [user, setUser] = useState<User | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [session, setSession] = useState<Session | undefined>(undefined);
+
+  useEffect(() => {
+    // Check active session
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      setSession(session || undefined);
+      if (session?.user) {
+        setUser(mapSupabaseUser(session.user));
+      }
+      setIsLoading(false);
+    });
+
+    // Listen for auth changes
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      setSession(session || undefined);
+      if (session?.user) {
+        const mappedUser = mapSupabaseUser(session.user);
+        setUser(mappedUser);
+        AsyncStorage.setItem(USER_STORAGE_KEY, JSON.stringify(mappedUser));
+      } else {
+        setUser(null);
+        AsyncStorage.removeItem(USER_STORAGE_KEY);
+      }
+      setIsLoading(false);
+    });
+
+    return () => {
+      subscription.unsubscribe();
+    };
+  }, []);
+
+  const signIn = async (email: string, password: string) => {
+    const { data, error } = await supabase.auth.signInWithPassword({
+      email,
+      password,
+    });
+
+    if (error) {
+      throw new Error(error.message);
+    }
+
+    if (data.session) {
+      setSession(data.session);
+    }
+
+    if (data.user) {
+      const mappedUser = mapSupabaseUser(data.user);
+      setUser(mappedUser);
+      await AsyncStorage.setItem(USER_STORAGE_KEY, JSON.stringify(mappedUser));
+    }
+  };
+
+  const signUp = async (email: string, password: string, name: string) => {
+    const { data, error } = await supabase.auth.signUp({
+      email: email,
+      password: password,
+      options: {
+        data: {
+          name: name,
+        },
+        emailRedirectTo: undefined, // No redirect URL needed for mobile
+      },
+    });
+
+    if (error) {
+      throw new Error(error.message);
+    }
+
+    // Don't automatically log in after signup
+    // User needs to sign in manually after account creation
+    // This allows for email confirmation flow if enabled
+    // and gives users control over when they sign in
+  };
+
+  const signOut = async () => {
+    await supabase.auth.signOut();
+    setSession(undefined);
+    setUser(null);
+    await AsyncStorage.removeItem(USER_STORAGE_KEY);
+  };
+
+  const resetPassword = async (email: string) => {
+    const { error } = await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: undefined, // For mobile apps, email will contain instructions
+    });
+
+    if (error) {
+      throw new Error(error.message);
+    }
+  };
+
+  return (
+    <AuthContext.Provider
+      value={{
+        user,
+        isLoading,
+        signIn,
+        signUp,
+        signOut,
+        resetPassword,
+        session,
+      }}
+    >
+      {children}
+    </AuthContext.Provider>
+  );
+}
+
+export function useAuth() {
+  const context = useContext(AuthContext);
+  if (context === undefined) {
+    throw new Error("useAuth must be used within an AuthProvider");
+  }
+  return context;
+}

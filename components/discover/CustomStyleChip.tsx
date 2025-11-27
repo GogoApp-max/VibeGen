@@ -20,7 +20,7 @@ export function CustomStyleChip({
     <TouchableOpacity
       onPress={onPress}
       disabled={isDisabled}
-      className={`px-4 py-2 rounded-full border mr-2.5 mb-2.5 ${
+      className={`pl-4 pr-2 py-1 rounded-full border mb-2.5 ${
         isSelected
           ? "bg-primary-blue border-primary-blue"
           : isDisabled
@@ -45,11 +45,11 @@ export function CustomStyleChip({
             e.stopPropagation();
             onRemove();
           }}
-          className="ml-2"
+          className="ml-4"
         >
           <Ionicons
             name="close-circle"
-            size={16}
+            size={26}
             color={isSelected ? "white" : isDisabled ? "#9CA3AF" : "#6B7280"}
           />
         </TouchableOpacity>

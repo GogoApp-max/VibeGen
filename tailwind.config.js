@@ -5,17 +5,17 @@ module.exports = {
   presets: [require("nativewind/preset")],
   theme: {
     extend: {
-      colors:{
+      colors: {
         tab: {
           active: "#4A90E2",
           inactive: "#AAAAAA",
           background: "#F7F7F7",
         },
         primary: {
-          blue: "#87CEEB",
+          blue: "#4A90E2", //"#4A90E2"    "#87CEEB"
           orange: "#FFB347",
         },
-      }
+      },
     },
   },
   plugins: [],

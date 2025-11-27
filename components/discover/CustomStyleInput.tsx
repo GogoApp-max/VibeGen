@@ -18,7 +18,7 @@ export function CustomStyleInput({
   customStyles,
   selectedStylesCount,
   existingStyles,
-  maxCustomStyles = 10,
+  maxCustomStyles = 5,
 }: CustomStyleInputProps) {
   const trimmedValue = value.trim();
   const canAdd =
@@ -35,9 +35,10 @@ export function CustomStyleInput({
           onChangeText={onChangeText}
           placeholder="Add your own style/vibe..."
           placeholderTextColor="#9CA3AF"
-          className="flex-1 px-4 py-2.5 border border-gray-300 rounded-full bg-white text-gray-800 text-sm"
+          className="flex-1 px-4 py-2.5 border border-gray-300 rounded-full bg-white text-gray-800"
           onSubmitEditing={onSubmit}
           editable={customStyles.length < maxCustomStyles}
+          maxLength={20}
         />
         <TouchableOpacity
           onPress={onSubmit}
@@ -57,6 +58,11 @@ export function CustomStyleInput({
       {customStyles.length >= maxCustomStyles && (
         <Text className="text-xs text-gray-500 mt-2 ml-2">
           Maximum {maxCustomStyles} custom styles added
+        </Text>
+      )}
+      {value.length >= 20 && (
+        <Text className="text-xs text-gray-500 mt-2 ml-2">
+          Maximum 20 characters
         </Text>
       )}
     </View>
