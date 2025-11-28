@@ -18,8 +18,11 @@ function RootLayoutNav() {
   return (
     <Stack screenOptions={{ headerShown: false }}>
       <Stack.Screen name="index" />
-      <Stack.Screen name="subscription" />
-      <Stack.Screen name="subscription-yearly" />
+      <Stack.Screen name="subscription" options={{ animation: "none" }} />
+      <Stack.Screen
+        name="subscription-yearly"
+        options={{ animation: "none" }}
+      />
       {user ? (
         <>
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />

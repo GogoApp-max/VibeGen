@@ -362,7 +362,7 @@ export default function Collection() {
           </TouchableOpacity>
 
           {selectedImageList.length > 1 && (
-            <View className="absolute top-12 bg-primary-orange/90 rounded-full px-4 py-2 z-10">
+            <View className="absolute top-24 bg-primary-orange/90 rounded-full px-4 py-2 z-10">
               <Text className="text-white text-sm font-semibold">
                 {selectedImageIndex + 1} / {selectedImageList.length}
               </Text>

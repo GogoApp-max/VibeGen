@@ -368,6 +368,9 @@ export function FullScreenMap({
     !isCoordinateFormat(searchQuery) &&
     suggestions.length === 0;
 
+  // Show hint when there's no selection
+  const showNoSelectionHint = !isLocationValidated;
+
   return (
     <Modal
       visible={visible}
@@ -431,7 +434,7 @@ export function FullScreenMap({
                     />
                   </View>
                 )}
-                {needsValidationWarning && (
+                {(needsValidationWarning || showNoSelectionHint) && (
                   <View className="ml-2">
                     <Ionicons
                       name="information-circle-outline"
@@ -454,7 +457,7 @@ export function FullScreenMap({
           </View>
 
           {/* Validation Hint */}
-          {needsValidationWarning && (
+          {(needsValidationWarning || showNoSelectionHint) && (
             <View className="mt-2 flex-row items-center">
               <Ionicons name="information-circle" size={16} color="#F59E0B" />
               <Text className="ml-1 text-xs text-amber-600">

@@ -4,6 +4,7 @@ import * as Haptics from "expo-haptics";
 import { useRouter } from "expo-router";
 import { useState } from "react";
 import {
+  ActivityIndicator,
   Alert,
   KeyboardAvoidingView,
   Platform,
@@ -33,7 +34,6 @@ export default function SignIn() {
 
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     setIsLoading(true);
-    console.log("signing in", email, password);
     try {
       await signIn(email, password);
       router.push("/(tabs)");
@@ -157,13 +157,14 @@ export default function SignIn() {
         <TouchableOpacity
           onPress={handleSignIn}
           disabled={isLoading}
-          className={`bg-primary-blue rounded-xl py-4 px-6 items-center justify-center mb-6 mt-2 ${
+          className={`bg-primary-blue rounded-xl py-4 px-6 flex-row items-center justify-center mb-6 mt-2 ${
             isLoading ? "opacity-70" : ""
           }`}
           style={{ minHeight: 56 }}
           activeOpacity={0.8}
         >
-          <Text className="text-white font-semibold text-lg">Login</Text>
+          {isLoading && <ActivityIndicator size="small" color="white" />}
+          <Text className="text-white font-semibold text-lg ml-2">Login</Text>
         </TouchableOpacity>
 
         {/* Sign Up Link */}

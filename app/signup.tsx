@@ -10,6 +10,7 @@ import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
 import { useState } from "react";
 import {
+  ActivityIndicator,
   Alert,
   KeyboardAvoidingView,
   Platform,
@@ -349,12 +350,13 @@ export default function SignUp() {
         <TouchableOpacity
           onPress={handleSignUp}
           disabled={isLoading}
-          className={`bg-primary-blue rounded-xl py-4 px-6 items-center justify-center mb-6 mt-2${
+          className={`bg-primary-blue rounded-xl py-4 px-6 flex-row items-center justify-center mb-6 mt-2 min-h-14${
             isLoading ? "opacity-70" : ""
           }`}
           activeOpacity={0.8}
         >
-          <Text className="text-white font-semibold text-lg">Sign Up</Text>
+          {isLoading && <ActivityIndicator size="small" color="white" />}
+          <Text className="text-white font-semibold text-lg ml-2">Sign Up</Text>
         </TouchableOpacity>
 
         {/* Log In Link */}
