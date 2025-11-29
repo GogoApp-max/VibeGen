@@ -5,9 +5,8 @@ import { SpotsSelector } from "@/components/discover/SpotsSelector";
 import { StyleSection } from "@/components/discover/StyleSection";
 import { categories, styles } from "@/constants/discover";
 import { useAuth } from "@/contexts/AuthContext";
-import { GeminiModel, generateVibeRecommendations } from "@/services/gemini";
+import { generateVibeRecommendations } from "@/services/gemini";
 import { getSavedItems } from "@/services/savedItems";
-import { Ionicons } from "@expo/vector-icons";
 import * as Location from "expo-location";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
@@ -18,7 +17,6 @@ import {
   Platform,
   ScrollView,
   Text,
-  TouchableOpacity,
   View,
 } from "react-native";
 
@@ -34,7 +32,6 @@ export default function Discover() {
   const [customCategories, setCustomCategories] = useState<string[]>([]);
   const [customCategoryInput, setCustomCategoryInput] = useState("");
   const [location, setLocation] = useState("");
-  const [selectedModel, setSelectedModel] = useState<GeminiModel>("pro");
 
   // Check location permission every time screen is focused
   useFocusEffect(
@@ -170,7 +167,6 @@ export default function Discover() {
         selectedStyles,
         numberOfSpots,
         location,
-        selectedModel,
         excludedItems.length > 0 ? excludedItems : undefined
       );
       //Return mock data instead of calling API
@@ -256,7 +252,7 @@ export default function Discover() {
       >
         <ScrollView
           className="flex-1"
-          contentContainerStyle={{ paddingBottom: 100 }}
+          contentContainerStyle={{ paddingBottom: 50 }}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
         >
@@ -290,71 +286,6 @@ export default function Discover() {
               onRemoveCustomStyle={removeCustomStyle}
               onCustomStyleInputChange={setCustomStyleInput}
             />
-            {/* AI Model Selection */}
-            <View className="mb-6">
-              <Text className="text-sm font-semibold text-gray-700 mb-3">
-                AI Model Selection
-              </Text>
-              <View className="flex-row gap-3">
-                <TouchableOpacity
-                  onPress={() => setSelectedModel("flash")}
-                  className={`flex-1 rounded-xl border-2 p-4 ${
-                    selectedModel === "flash"
-                      ? "border-primary-orange bg-primary-orange/5"
-                      : "border-gray-200 bg-gray-50"
-                  }`}
-                >
-                  <View className="flex-row items-center mb-2">
-                    <Ionicons
-                      name="flash"
-                      size={20}
-                      color={selectedModel === "flash" ? "#FFB347" : "#9CA3AF"}
-                    />
-                    <Text
-                      className={`ml-2 font-semibold ${
-                        selectedModel === "flash"
-                          ? "text-primary-orange"
-                          : "text-gray-600"
-                      }`}
-                    >
-                      Gemini Flash
-                    </Text>
-                  </View>
-                  <Text className="text-xs text-gray-500 leading-4">
-                    Fast speed, quick results. Images may not be included.
-                  </Text>
-                </TouchableOpacity>
-
-                <TouchableOpacity
-                  onPress={() => setSelectedModel("pro")}
-                  className={`flex-1 rounded-xl border-2 p-4 ${
-                    selectedModel === "pro"
-                      ? "border-primary-orange bg-primary-orange/5"
-                      : "border-gray-200 bg-gray-50"
-                  }`}
-                >
-                  <View className="flex-row items-center mb-2">
-                    <Ionicons
-                      name="star"
-                      size={20}
-                      color={selectedModel === "pro" ? "#FFB347" : "#9CA3AF"}
-                    />
-                    <Text
-                      className={`ml-2 font-semibold ${
-                        selectedModel === "pro"
-                          ? "text-primary-orange"
-                          : "text-gray-600"
-                      }`}
-                    >
-                      Gemini Pro
-                    </Text>
-                  </View>
-                  <Text className="text-xs text-gray-500 leading-4">
-                    Higher quality, personalized recommendations
-                  </Text>
-                </TouchableOpacity>
-              </View>
-            </View>
           </View>
         </ScrollView>
       </KeyboardAvoidingView>

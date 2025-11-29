@@ -96,13 +96,28 @@ export default function Details() {
   };
 
   const handleNavigation = () => {
+    // Use address if available (most accurate), otherwise fall back to name
+    let searchQuery = "";
+
     if (recommendation.address) {
-      const encodedAddress = encodeURIComponent(recommendation.address);
-      const url = `https://maps.google.com/?q=${encodedAddress}`;
-      Linking.openURL(url);
+      // Address is most accurate for navigation
+      searchQuery = recommendation.address;
+    } else if (recommendation.name) {
+      // Fall back to name if address not available
+      searchQuery = recommendation.name;
     } else {
-      Alert.alert("Error", "Address not available");
+      Alert.alert("Error", "Location information not available");
+      return;
     }
+
+    // Combine name and address for better accuracy if both are available
+    if (recommendation.name && recommendation.address) {
+      searchQuery = `${recommendation.name}, ${recommendation.address}`;
+    }
+
+    const encodedQuery = encodeURIComponent(searchQuery);
+    const url = `https://maps.google.com/?q=${encodedQuery}`;
+    Linking.openURL(url);
   };
 
   return (
