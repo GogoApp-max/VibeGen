@@ -1,18 +1,7 @@
 import { geocodeAddress } from "@/utils/geocoding";
 import { Ionicons } from "@expo/vector-icons";
-import * as Location from "expo-location";
 import { useEffect, useRef, useState } from "react";
-import {
-  ActivityIndicator,
-  Alert,
-  AppState,
-  AppStateStatus,
-  Linking,
-  Platform,
-  Text,
-  TouchableOpacity,
-  View,
-} from "react-native";
+import { Text, TouchableOpacity, View } from "react-native";
 import MapView, { Marker, PROVIDER_GOOGLE, Region } from "react-native-maps";
 import { FullScreenMap } from "./FullScreenMap";
 
@@ -42,146 +31,31 @@ export function MapSection({
     latitude: number;
     longitude: number;
   } | null>(null);
-  const [isLoadingLocation, setIsLoadingLocation] = useState(true);
-  const [isGeocoding, setIsGeocoding] = useState(false);
-  const [permissionStatus, setPermissionStatus] = useState<
-    "undetermined" | "granted" | "denied"
-  >("undetermined");
   const mapRef = useRef<MapView | null>(null);
 
-  // Request location permission (shows iOS dialog if undetermined)
-  const requestLocationPermission = async (): Promise<boolean> => {
-    try {
-      // Directly request permission - this will show the iOS dialog if undetermined
-      const { status } = await Location.requestForegroundPermissionsAsync();
-
-      if (status === "granted") {
-        setPermissionStatus("granted");
-        return true;
-      } else {
-        setPermissionStatus("denied");
-        return false;
-      }
-    } catch (error) {
-      console.error("Error requesting location permission:", error);
-      setPermissionStatus("denied");
-      return false;
-    }
-  };
-
-  // Check current permission status (without requesting)
-  const checkPermissionStatus = async (): Promise<boolean> => {
-    try {
-      const { status } = await Location.getForegroundPermissionsAsync();
-      if (status === "granted") {
-        setPermissionStatus("granted");
-        return true;
-      } else {
-        setPermissionStatus("denied");
-        return false;
-      }
-    } catch (error) {
-      console.error("Error checking location permission:", error);
-      setPermissionStatus("denied");
-      return false;
-    }
-  };
-
-  // Get user's current location
-  const getUserLocation = async () => {
-    try {
-      setIsLoadingLocation(true);
-      const hasPermission = await requestLocationPermission();
-
-      if (!hasPermission) {
-        console.warn("Location permission not granted, using default location");
-        setIsLoadingLocation(false);
-        return;
-      }
-
-      const location = await Location.getCurrentPositionAsync({
-        accuracy: Location.Accuracy.Balanced,
-      });
-
-      const { latitude, longitude } = location.coords;
-      const newRegion: Region = {
-        latitude,
-        longitude,
-        latitudeDelta: 0.01,
-        longitudeDelta: 0.01,
-      };
-
-      setRegion(newRegion);
-      mapRef.current?.animateToRegion(newRegion, 1000);
-    } catch (error) {
-      console.error("Error getting current location:", error);
-      // Fallback to default location on error
-    } finally {
-      setIsLoadingLocation(false);
-    }
-  };
-
-  // Open app settings for permission
-  const openSettings = async () => {
-    try {
-      if (Platform.OS === "ios") {
-        await Linking.openURL("app-settings:");
-      } else {
-        await Linking.openSettings();
-      }
-    } catch (error) {
-      console.error("Error opening settings:", error);
-      Alert.alert(
-        "Permission Required",
-        "Please enable location permissions in your device settings to use this feature."
-      );
-    }
-  };
-
-  // Show permission alert with option to open settings
-  const showPermissionAlert = () => {
-    Alert.alert(
-      "Location Permission Required",
-      "To show your current location on the map, please enable location permissions in your device settings.",
-      [
-        {
-          text: "Cancel",
-          style: "cancel",
-        },
-        {
-          text: "Open Settings",
-          onPress: openSettings,
-        },
-      ]
-    );
-  };
-
-  // Get user's current location on mount
-  useEffect(() => {
-    getUserLocation();
-  }, []);
-
-  // Recheck permission when app comes to foreground (user might have enabled it in settings)
-  useEffect(() => {
-    const subscription = AppState.addEventListener(
-      "change",
-      (nextAppState: AppStateStatus) => {
-        if (nextAppState === "active" && permissionStatus === "denied") {
-          // Recheck permission when app becomes active (don't request, just check)
-          checkPermissionStatus().then((hasPermission) => {
-            if (hasPermission) {
-              getUserLocation();
-            }
-          });
-        }
-      }
-    );
-
-    return () => {
-      subscription.remove();
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [permissionStatus]);
+  // useEffect(() => {
+  //   const checkPermissionStatus = async () => {
+  //     const { status } = await Location.getForegroundPermissionsAsync();
+  //     if (status !== "granted") {
+  //       const { status: newStatus } =
+  //         await Location.requestForegroundPermissionsAsync();
+  //       if (newStatus !== "granted") {
+  //         Alert.alert(
+  //           "Location Permission Required",
+  //           "Please enable location permissions in your device settings.",
+  //           [
+  //             { text: "Cancel" },
+  //             {
+  //               text: "Open Settings",
+  //               onPress: () => Linking.openSettings(),
+  //             },
+  //           ]
+  //         );
+  //       }
+  //     }
+  //   };
+  //   checkPermissionStatus();
+  // }, []);
 
   // Sync currentLocation with location prop when it changes from parent
   useEffect(() => {
@@ -198,7 +72,6 @@ export function MapSection({
       return;
     }
 
-    setIsGeocoding(true);
     (async () => {
       try {
         const coordinates = await geocodeAddress(currentLocation);
@@ -215,8 +88,6 @@ export function MapSection({
         }
       } catch (error) {
         console.error("Error geocoding location:", error);
-      } finally {
-        setIsGeocoding(false);
       }
     })();
   }, [currentLocation]);
@@ -249,36 +120,6 @@ export function MapSection({
             />
           )}
         </MapView>
-
-        {/* Loading Indicators */}
-        {(isLoadingLocation || isGeocoding) && (
-          <View className="absolute top-2 left-0 right-0 items-center">
-            <View className="bg-white/90 rounded-lg px-3 py-2 flex-row items-center shadow-sm">
-              <ActivityIndicator size="small" color="#87CEEB" />
-              <Text className="ml-2 text-xs text-gray-700">
-                {isLoadingLocation
-                  ? "Getting your location..."
-                  : "Finding location..."}
-              </Text>
-            </View>
-          </View>
-        )}
-
-        {/* Permission Denied Banner */}
-        {permissionStatus === "denied" && !isLoadingLocation && (
-          <View className="absolute top-2 left-4 right-4">
-            <TouchableOpacity
-              onPress={showPermissionAlert}
-              className="bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 flex-row items-center shadow-sm"
-            >
-              <Ionicons name="warning" size={16} color="#F59E0B" />
-              <Text className="ml-2 flex-1 text-xs text-amber-800">
-                Location permission denied. Tap to enable in settings.
-              </Text>
-              <Ionicons name="chevron-forward" size={16} color="#F59E0B" />
-            </TouchableOpacity>
-          </View>
-        )}
 
         {/* Location Input Field */}
         <View className="absolute bottom-4 left-4 right-4">

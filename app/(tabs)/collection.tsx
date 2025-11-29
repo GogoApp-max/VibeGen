@@ -145,7 +145,7 @@ export default function Collection() {
     };
 
     const handleImagePress = (imageUrl: string, imageIndex: number) => {
-      const validImages = item.images.filter(
+      const validImages = (item.images || []).filter(
         (url) => !failedImageUrls.has(url)
       );
       setSelectedImageList(validImages);
@@ -156,7 +156,9 @@ export default function Collection() {
       }, 100);
     };
 
-    const validImages = item.images.filter((url) => !failedImageUrls.has(url));
+    const validImages = (item.images || []).filter(
+      (url) => !failedImageUrls.has(url)
+    );
 
     return (
       <TouchableOpacity
@@ -266,7 +268,19 @@ export default function Collection() {
   };
 
   if (!user) {
-    router.push("/signin");
+    return (
+      <View className="flex-1 items-center justify-center bg-white">
+        <Text className="text-gray-500 mb-4">
+          Please sign in to view your collection
+        </Text>
+        <TouchableOpacity
+          onPress={() => router.push("/signin")}
+          className="bg-primary-blue px-6 py-3 rounded-full"
+        >
+          <Text className="text-white font-semibold">Sign In</Text>
+        </TouchableOpacity>
+      </View>
+    );
   }
 
   if (authLoading || isLoading) {
@@ -279,22 +293,6 @@ export default function Collection() {
         <Text className="text-xs text-gray-400 text-center mt-4">
           This may take a few moments...
         </Text>
-      </View>
-    );
-  }
-
-  if (!user) {
-    return (
-      <View className="flex-1 items-center justify-center bg-white">
-        <Text className="text-gray-500 mb-4">
-          Please sign in to view your collection
-        </Text>
-        <TouchableOpacity
-          onPress={() => router.push("/signin")}
-          className="bg-primary-blue px-6 py-3 rounded-full"
-        >
-          <Text className="text-white font-semibold">Sign In</Text>
-        </TouchableOpacity>
       </View>
     );
   }
@@ -330,7 +328,7 @@ export default function Collection() {
               renderRecommendationItem(item, index)
             )
           ) : (
-            <View className="items-center justify-center py-16">
+            <View className="items-center justify-center py-32">
               <View className="bg-primary-blue/10 rounded-full p-6 mb-4">
                 <Ionicons name="bookmark-outline" size={48} color="#87CEEB" />
               </View>
@@ -338,7 +336,7 @@ export default function Collection() {
                 No saved items yet
               </Text>
               <Text className="text-sm text-gray-500 text-center">
-                Save recommendations from the results page to see them here
+                Save recommendations to see them here
               </Text>
             </View>
           )}

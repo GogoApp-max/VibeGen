@@ -503,7 +503,45 @@ $$ LANGUAGE plpgsql SECURITY DEFINER;
 -- Note: This should typically be called by backend after subscription verification
 
 -- ============================================
--- 14. VIEW: User subscription summary
+-- 14. FUNCTION: Delete user account (deletes all user data and auth user)
+-- ============================================
+CREATE OR REPLACE FUNCTION public.delete_user_account()
+RETURNS void AS $$
+DECLARE
+  v_user_id UUID;
+BEGIN
+  -- Get the current user's ID
+  v_user_id := auth.uid();
+  
+  IF v_user_id IS NULL THEN
+    RAISE EXCEPTION 'User must be authenticated to delete account';
+  END IF;
+
+  -- Delete user's saved items
+  DELETE FROM saved_items WHERE user_id = v_user_id;
+  
+  -- Delete user's subscriptions
+  DELETE FROM subscriptions WHERE user_id = v_user_id;
+  
+  -- Delete user's login sessions
+  DELETE FROM login_sessions WHERE user_id = v_user_id;
+  
+  -- Delete user's password reset requests
+  DELETE FROM password_reset_requests WHERE user_id = v_user_id;
+  
+  -- Delete user's profile (will cascade from auth.users deletion, but explicit for clarity)
+  DELETE FROM user_profiles WHERE id = v_user_id;
+  
+  -- Delete the auth user (this will cascade delete related records)
+  DELETE FROM auth.users WHERE id = v_user_id;
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER;
+
+-- Grant execute permission to authenticated users (they can only delete their own account)
+GRANT EXECUTE ON FUNCTION public.delete_user_account() TO authenticated;
+
+-- ============================================
+-- 15. VIEW: User subscription summary
 -- ============================================
 CREATE OR REPLACE VIEW user_subscription_summary AS
 SELECT 

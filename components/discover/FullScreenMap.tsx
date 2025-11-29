@@ -9,7 +9,9 @@ import * as Location from "expo-location";
 import { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
+  Alert,
   FlatList,
+  Linking,
   Modal,
   Text,
   TextInput,
@@ -62,7 +64,7 @@ export function FullScreenMap({
   const hasInitializedLocation = useRef(false);
   const isSelectingLocationRef = useRef(false);
 
-  // Get current location when modal opens
+  // Get current location when modal opens - only for map centering, not auto-fill
   useEffect(() => {
     if (visible && !hasInitializedLocation.current) {
       hasInitializedLocation.current = true;
@@ -91,9 +93,8 @@ export function FullScreenMap({
             longitudeDelta: 0.01,
           };
 
-          // Update region and selected coordinate
+          // Update region for map centering only, don't auto-fill selected coordinate
           setRegion(newRegion);
-          setSelectedCoordinate({ latitude, longitude });
 
           // Animate map to current location
           mapRef.current?.animateToRegion(newRegion, 1000);
@@ -119,11 +120,8 @@ export function FullScreenMap({
       setSuggestions([]);
       setIsLocationValidated(false);
       isSelectingLocationRef.current = false; // Reset selection flag
-      // Reset selected coordinate to current region when modal opens
-      setSelectedCoordinate({
-        latitude: region.latitude,
-        longitude: region.longitude,
-      });
+      // Don't auto-fill selected coordinate - keep it null initially
+      setSelectedCoordinate(DEFAULT_COORDINATES);
     } else {
       // Reset search query when modal closes
       setSearchQuery("");
@@ -361,6 +359,70 @@ export function FullScreenMap({
     );
   };
 
+  // Handle user location button click - check permission first
+  const handleUserLocationRequest = async () => {
+    try {
+      // Check current permission status
+      const { status } = await Location.getForegroundPermissionsAsync();
+
+      if (status !== "granted") {
+        // Request permission if not granted
+        const { status: newStatus } =
+          await Location.requestForegroundPermissionsAsync();
+
+        if (newStatus !== "granted") {
+          Alert.alert(
+            "Location Permission Required",
+            "Please enable location permissions in your device settings.",
+            [
+              { text: "Cancel" },
+              {
+                text: "Open Settings",
+                onPress: () => Linking.openSettings(),
+              },
+            ]
+          );
+          return;
+        }
+      }
+
+      // Permission granted, get current location
+      setIsLoadingLocation(true);
+      try {
+        const location = await Location.getCurrentPositionAsync({
+          accuracy: Location.Accuracy.Balanced,
+        });
+
+        const { latitude, longitude } = location.coords;
+        const newRegion: Region = {
+          latitude,
+          longitude,
+          latitudeDelta: 0.01,
+          longitudeDelta: 0.01,
+        };
+
+        setRegion(newRegion);
+        setSelectedCoordinate({ latitude, longitude });
+        mapRef.current?.animateToRegion(newRegion, 1000);
+
+        // Update search query with current location
+        const result = await reverseGeocode(latitude, longitude);
+        setSearchQuery(result.name);
+        setIsLocationValidated(true);
+      } catch (error) {
+        console.error("Error getting current location:", error);
+        Alert.alert(
+          "Error",
+          "Unable to get your current location. Please try again."
+        );
+      } finally {
+        setIsLoadingLocation(false);
+      }
+    } catch (error) {
+      console.error("Error handling location request:", error);
+    }
+  };
+
   // Determine if location needs validation warning
   const needsValidationWarning =
     searchQuery.length > 0 &&
@@ -405,54 +467,83 @@ export function FullScreenMap({
         </View>
 
         {/* Search Input */}
-        <View className="px-4 py-3 bg-white border-b border-gray-200 relative">
-          <View className="flex-row items-center bg-gray-100 rounded-lg px-4 py-3">
-            <Ionicons name="search" size={20} color="#9CA3AF" />
-            <TextInput
-              value={searchQuery}
-              onChangeText={handleSearchChange}
-              placeholder="Search for a location..."
-              placeholderTextColor="#9CA3AF"
-              className="flex-1 ml-3 text-gray-900"
-              autoFocus={false}
-              onFocus={() => {
-                if (suggestions.length > 0) {
-                  setShowSuggestions(true);
-                }
-              }}
-            />
-            {isSearching ? (
-              <ActivityIndicator size="small" color="#87CEEB" />
-            ) : (
-              <>
-                {isLocationValidated && searchQuery.length > 0 && (
-                  <View className="ml-2">
-                    <Ionicons
-                      name="checkmark-circle"
-                      size={20}
-                      color="#10B981"
-                    />
-                  </View>
-                )}
-                {(needsValidationWarning || showNoSelectionHint) && (
-                  <View className="ml-2">
-                    <Ionicons
-                      name="information-circle-outline"
-                      size={20}
-                      color="#F59E0B"
-                    />
-                  </View>
-                )}
-                {searchQuery.length > 0 && (
-                  <TouchableOpacity
-                    onPress={handleClear}
-                    className="ml-2"
-                    hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-                  >
-                    <Ionicons name="close-circle" size={20} color="#9CA3AF" />
-                  </TouchableOpacity>
-                )}
-              </>
+        <View className="px-4 py-3 bg-white border-b border-gray-200">
+          <View className="relative">
+            <View className="flex-row items-center bg-gray-100 rounded-lg px-4 py-3">
+              <Ionicons name="search" size={20} color="#9CA3AF" />
+              <TextInput
+                value={searchQuery}
+                onChangeText={handleSearchChange}
+                placeholder="Search for a location..."
+                placeholderTextColor="#9CA3AF"
+                className="flex-1 ml-3 text-gray-900"
+                autoFocus={false}
+                onFocus={() => {
+                  if (suggestions.length > 0) {
+                    setShowSuggestions(true);
+                  }
+                }}
+              />
+              {isSearching ? (
+                <ActivityIndicator size="small" color="#87CEEB" />
+              ) : (
+                <>
+                  {isLocationValidated && searchQuery.length > 0 && (
+                    <View className="ml-2">
+                      <Ionicons
+                        name="checkmark-circle"
+                        size={20}
+                        color="#10B981"
+                      />
+                    </View>
+                  )}
+                  {(needsValidationWarning || showNoSelectionHint) && (
+                    <View className="ml-2">
+                      <Ionicons
+                        name="information-circle-outline"
+                        size={20}
+                        color="#F59E0B"
+                      />
+                    </View>
+                  )}
+                  {searchQuery.length > 0 && (
+                    <TouchableOpacity
+                      onPress={handleClear}
+                      className="ml-2"
+                      hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                    >
+                      <Ionicons name="close-circle" size={20} color="#9CA3AF" />
+                    </TouchableOpacity>
+                  )}
+                </>
+              )}
+            </View>
+
+            {/* Suggestions Dropdown */}
+            {showSuggestions && suggestions.length > 0 && (
+              <View className="absolute top-full left-0 right-0 mt-1 bg-white rounded-lg shadow-lg border border-gray-200 max-h-64 z-50">
+                <FlatList
+                  data={suggestions}
+                  keyExtractor={(item) => item.placeId}
+                  renderItem={({ item }) => (
+                    <TouchableOpacity
+                      onPress={() => handleSuggestionSelect(item)}
+                      className="px-4 py-3 border-b border-gray-100 active:bg-gray-50"
+                    >
+                      <Text className="text-gray-900 font-medium">
+                        {item.mainText}
+                      </Text>
+                      {item.secondaryText && (
+                        <Text className="text-gray-500 text-sm mt-1">
+                          {item.secondaryText}
+                        </Text>
+                      )}
+                    </TouchableOpacity>
+                  )}
+                  keyboardShouldPersistTaps="handled"
+                  nestedScrollEnabled={true}
+                />
+              </View>
             )}
           </View>
 
@@ -463,33 +554,6 @@ export function FullScreenMap({
               <Text className="ml-1 text-xs text-amber-600">
                 Select from suggestions for best results
               </Text>
-            </View>
-          )}
-
-          {/* Suggestions Dropdown */}
-          {showSuggestions && suggestions.length > 0 && (
-            <View className="absolute top-full left-4 right-4 mt-1 bg-white rounded-lg shadow-lg border border-gray-200 max-h-64 z-50">
-              <FlatList
-                data={suggestions}
-                keyExtractor={(item) => item.placeId}
-                renderItem={({ item }) => (
-                  <TouchableOpacity
-                    onPress={() => handleSuggestionSelect(item)}
-                    className="px-4 py-3 border-b border-gray-100 active:bg-gray-50"
-                  >
-                    <Text className="text-gray-900 font-medium">
-                      {item.mainText}
-                    </Text>
-                    {item.secondaryText && (
-                      <Text className="text-gray-500 text-sm mt-1">
-                        {item.secondaryText}
-                      </Text>
-                    )}
-                  </TouchableOpacity>
-                )}
-                keyboardShouldPersistTaps="handled"
-                nestedScrollEnabled={true}
-              />
             </View>
           )}
         </View>
@@ -507,19 +571,38 @@ export function FullScreenMap({
             }}
             onPoiClick={handlePoiClick}
             showsUserLocation={true}
-            showsMyLocationButton={true}
+            showsMyLocationButton={false}
           >
-            <Marker
-              coordinate={selectedCoordinate}
-              description={searchQuery}
-              draggable={true}
-              anchor={{ x: 0.5, y: 1 }}
-              onDragEnd={async (event) => {
-                const { latitude, longitude } = event.nativeEvent.coordinate;
-                await updateLocationFromCoordinates(latitude, longitude);
-              }}
-            />
+            {searchQuery && (
+              <Marker
+                coordinate={selectedCoordinate}
+                description={searchQuery}
+                draggable={true}
+                anchor={{ x: 0.5, y: 1 }}
+                onDragEnd={async (event) => {
+                  const { latitude, longitude } = event.nativeEvent.coordinate;
+                  await updateLocationFromCoordinates(latitude, longitude);
+                }}
+              />
+            )}
           </MapView>
+
+          {/* Custom Location Button */}
+          <TouchableOpacity
+            onPress={handleUserLocationRequest}
+            className="absolute bottom-12 right-8 bg-white rounded-full p-3"
+            style={{
+              elevation: 5, // Android shadow
+              shadowColor: "#000", // iOS shadow
+              shadowOffset: { width: 0, height: 2 },
+              shadowOpacity: 0.25,
+              shadowRadius: 4,
+            }}
+            hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+          >
+            <Ionicons name="locate" size={42} color="#87CEEB" />
+          </TouchableOpacity>
+
           {isLoadingLocation && (
             <View className="absolute top-4 left-0 right-0 items-center">
               <View className="bg-white/90 rounded-lg px-4 py-2 flex-row items-center shadow-sm">

@@ -1,7 +1,9 @@
 import { supabase } from "@/lib/supabase";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Session, User as SupabaseUser } from "@supabase/supabase-js";
+import { router } from "expo-router";
 import { createContext, useContext, useEffect, useState } from "react";
+import { Alert } from "react-native";
 
 interface User {
   id: string;
@@ -17,6 +19,7 @@ interface AuthContextType {
   signOut: () => Promise<void>;
   resetPassword: (email: string) => Promise<void>;
   session: Session | undefined;
+  deleteAccount: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -142,6 +145,38 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     // and gives users control over when they sign in
   };
 
+  const deleteAccount = async () => {
+    if (!user || !session) {
+      throw new Error("No user session found");
+    }
+
+    try {
+      // Call the database function to delete the user account
+      // This function deletes all user data and the auth user record
+      const { error } = await supabase.rpc("delete_user_account");
+
+      if (error) {
+        throw new Error(error.message);
+      }
+
+      // Clean up local state
+      setSession(undefined);
+      setUser(null);
+      await AsyncStorage.removeItem(USER_STORAGE_KEY);
+
+      Alert.alert(
+        "Account deleted",
+        "Your account has been deleted successfully."
+      );
+      router.push("/signin");
+    } catch (error: any) {
+      const errorMessage =
+        error?.message || "Failed to delete account. Please try again.";
+      Alert.alert("Error", errorMessage);
+      throw new Error(errorMessage);
+    }
+  };
+
   const signOut = async () => {
     await supabase.auth.signOut();
     setSession(undefined);
@@ -169,6 +204,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         signOut,
         resetPassword,
         session,
+        deleteAccount,
       }}
     >
       {children}

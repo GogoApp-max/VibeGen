@@ -4,13 +4,18 @@ import { MapSection } from "@/components/discover/MapSection";
 import { SpotsSelector } from "@/components/discover/SpotsSelector";
 import { StyleSection } from "@/components/discover/StyleSection";
 import { categories, styles } from "@/constants/discover";
-import { GeminiModel } from "@/services/gemini";
+import { useAuth } from "@/contexts/AuthContext";
+import { GeminiModel, generateVibeRecommendations } from "@/services/gemini";
+import { getSavedItems } from "@/services/savedItems";
 import { Ionicons } from "@expo/vector-icons";
-import { useRouter } from "expo-router";
-import { useEffect, useState } from "react";
+import * as Location from "expo-location";
+import { useFocusEffect, useRouter } from "expo-router";
+import { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
+  KeyboardAvoidingView,
+  Platform,
   ScrollView,
   Text,
   TouchableOpacity,
@@ -19,14 +24,10 @@ import {
 
 export default function Discover() {
   const router = useRouter();
-  const [selectedCategories, setSelectedCategories] = useState<string[]>([
-    "Restaurant",
-  ]);
-  const [selectedStyles, setSelectedStyles] = useState<string[]>([
-    "SNS Popular",
-    "Family-Friendly",
-  ]);
-  const [numberOfSpots, setNumberOfSpots] = useState(3);
+  const { user } = useAuth();
+  const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
+  const [selectedStyles, setSelectedStyles] = useState<string[]>([]);
+  const [numberOfSpots, setNumberOfSpots] = useState(1);
   const [isGenerating, setIsGenerating] = useState(false);
   const [customStyles, setCustomStyles] = useState<string[]>([]);
   const [customStyleInput, setCustomStyleInput] = useState("");
@@ -34,6 +35,29 @@ export default function Discover() {
   const [customCategoryInput, setCustomCategoryInput] = useState("");
   const [location, setLocation] = useState("");
   const [selectedModel, setSelectedModel] = useState<GeminiModel>("pro");
+
+  // Check location permission every time screen is focused
+  useFocusEffect(
+    useCallback(() => {
+      const checkLocationPermission = async () => {
+        try {
+          const { status } = await Location.getForegroundPermissionsAsync();
+          if (status !== "granted") {
+            // Request permission if not granted
+            const { status: newStatus } =
+              await Location.requestForegroundPermissionsAsync();
+            if (newStatus !== "granted") {
+              console.warn("Location permission denied");
+            }
+          }
+        } catch (error) {
+          console.error("Error checking location permission:", error);
+        }
+      };
+
+      checkLocationPermission();
+    }, [])
+  );
 
   const toggleCategory = (category: string) => {
     setSelectedCategories((prev) => {
@@ -123,49 +147,67 @@ export default function Discover() {
     setIsGenerating(true);
 
     try {
+      // Get saved items to exclude from recommendations
+      let excludedItems: Array<{ name: string; address: string }> = [];
+      if (user) {
+        try {
+          const savedItems = await getSavedItems(user.id);
+          excludedItems = savedItems
+            .map((item) => ({
+              name: item.recommendation.name,
+              address: item.recommendation.address || "",
+            }))
+            .filter((item) => item.address); // Only include items with addresses
+        } catch (error) {
+          console.warn("Failed to fetch saved items for exclusion:", error);
+          // Continue without exclusion if fetch fails
+        }
+      }
+
       // Call Gemini API to generate recommendations
-      // const recommendations = await generateVibeRecommendations(
-      //   selectedCategories,
-      //   selectedStyles,
-      //   numberOfSpots,
-      //   location,
-      //   selectedModel
-      // );
-      // Return mock data instead of calling API
-      const recommendations = [
-        {
-          name: "Shibuya Sky",
-          vibeSummary:
-            "A stunning rooftop observation deck offering panoramic views of Tokyo's skyline, perfect for capturing Instagram-worthy moments with friends and family.",
-          address: "1-1-2 Shibuya, Shibuya City, Tokyo 150-0002, Japan",
-          tags: ["SNS Popular", "Family-Friendly", "Scenic Views", "Modern"],
-          category: "Attraction",
-          images: [
-            "https://images.unsplash.com/photo-1540959733332-eab4deabeeaf?w=800",
-            "https://images.unsplash.com/photo-1493514789931-683cb2d8921b?w=800",
-            "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=800",
-          ],
-          website: "https://www.shibuya-scramble-square.com/sky/",
-          openHours: "Daily: 10:00 AM - 10:30 PM",
-          phoneNumber: "+81-3-4221-4000",
-        },
-        {
-          name: "Tsukiji Outer Market",
-          vibeSummary:
-            "A vibrant food market experience where you can sample fresh sushi, street food, and local delicacies while immersing yourself in Tokyo's culinary culture.",
-          address: "4 Chome-16-2 Tsukiji, Chuo City, Tokyo 104-0045, Japan",
-          tags: ["Foodie", "Local Experience", "Authentic", "Street Food"],
-          category: "Market",
-          images: [
-            "https://images.unsplash.com/photo-1574071318508-1cdbab80d002?w=800",
-            "https://images.unsplash.com/photo-1559339352-11d035aa65de?w=800",
-            "https://images.unsplash.com/photo-1556910103-1c02745aae4d?w=800",
-          ],
-          website: "https://www.tsukiji.or.jp/english/",
-          openHours: "Daily: 5:00 AM - 2:00 PM",
-          phoneNumber: "+81-3-3542-1111",
-        },
-      ];
+      const recommendations = await generateVibeRecommendations(
+        selectedCategories,
+        selectedStyles,
+        numberOfSpots,
+        location,
+        selectedModel,
+        excludedItems.length > 0 ? excludedItems : undefined
+      );
+      //Return mock data instead of calling API
+      // const recommendations = [
+      //   {
+      //     name: "Shibuya Sky",
+      //     vibeSummary:
+      //       "A stunning rooftop observation deck offering panoramic views of Tokyo's skyline, perfect for capturing Instagram-worthy moments with friends and family.",
+      //     address: "1-1-2 Shibuya, Shibuya City, Tokyo 150-0002, Japan",
+      //     tags: ["SNS Popular", "Family-Friendly", "Scenic Views", "Modern"],
+      //     category: "Attraction",
+      //     images: [
+      //       "https://images.unsplash.com/photo-1540959733332-eab4deabeeaf?w=800",
+      //       "https://images.unsplash.com/photo-1493514789931-683cb2d8921b?w=800",
+      //       "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=800",
+      //     ],
+      //     website: "https://www.shibuya-scramble-square.com/sky/",
+      //     openHours: "Daily: 10:00 AM - 10:30 PM",
+      //     phoneNumber: "+81-3-4221-4000",
+      //   },
+      //   {
+      //     name: "Tsukiji Outer Market",
+      //     vibeSummary:
+      //       "A vibrant food market experience where you can sample fresh sushi, street food, and local delicacies while immersing yourself in Tokyo's culinary culture.",
+      //     address: "4 Chome-16-2 Tsukiji, Chuo City, Tokyo 104-0045, Japan",
+      //     tags: ["Foodie", "Local Experience", "Authentic", "Street Food"],
+      //     category: "Market",
+      //     images: [
+      //       "https://images.unsplash.com/photo-1574071318508-1cdbab80d002?w=800",
+      //       "https://images.unsplash.com/photo-1559339352-11d035aa65de?w=800",
+      //       "https://images.unsplash.com/photo-1556910103-1c02745aae4d?w=800",
+      //     ],
+      //     website: "https://www.tsukiji.or.jp/english/",
+      //     openHours: "Daily: 5:00 AM - 2:00 PM",
+      //     phoneNumber: "+81-3-3542-1111",
+      //   },
+      // ];
 
       // Navigate to results modal with parameters and recommendations
       router.push({
@@ -207,108 +249,115 @@ export default function Discover() {
         </View>
       )}
 
-      <ScrollView
+      <KeyboardAvoidingView
         className="flex-1"
-        contentContainerStyle={{ paddingBottom: 24 }}
-        showsVerticalScrollIndicator={false}
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
+        keyboardVerticalOffset={Platform.OS === "ios" ? 0 : 20}
       >
-        <View className="px-4 pt-6">
-          <Text className="text-3xl font-bold text-black mb-8">
-            What's your Vibe?
-          </Text>
-
-          <SpotsSelector
-            numberOfSpots={numberOfSpots}
-            minSpots={selectedCategories.length}
-            onSpotSelect={handleSpotSelect}
-          />
-
-          <CategorySection
-            selectedCategories={selectedCategories}
-            customCategories={customCategories}
-            customCategoryInput={customCategoryInput}
-            onToggleCategory={toggleCategory}
-            onAddCustomCategory={addCustomCategory}
-            onRemoveCustomCategory={removeCustomCategory}
-            onCustomCategoryInputChange={setCustomCategoryInput}
-          />
-
-          <StyleSection
-            selectedStyles={selectedStyles}
-            customStyles={customStyles}
-            customStyleInput={customStyleInput}
-            onToggleStyle={toggleStyle}
-            onAddCustomStyle={addCustomStyle}
-            onRemoveCustomStyle={removeCustomStyle}
-            onCustomStyleInputChange={setCustomStyleInput}
-          />
-          {/* AI Model Selection */}
-          <View className="mb-6">
-            <Text className="text-sm font-semibold text-gray-700 mb-3">
-              AI Model Selection
+        <ScrollView
+          className="flex-1"
+          contentContainerStyle={{ paddingBottom: 100 }}
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+        >
+          <View className="px-4 pt-6">
+            <Text className="text-3xl font-bold text-black mb-8">
+              What's your Vibe?
             </Text>
-            <View className="flex-row gap-3">
-              <TouchableOpacity
-                onPress={() => setSelectedModel("flash")}
-                className={`flex-1 rounded-xl border-2 p-4 ${
-                  selectedModel === "flash"
-                    ? "border-primary-orange bg-primary-orange/5"
-                    : "border-gray-200 bg-gray-50"
-                }`}
-              >
-                <View className="flex-row items-center mb-2">
-                  <Ionicons
-                    name="flash"
-                    size={20}
-                    color={selectedModel === "flash" ? "#FFB347" : "#9CA3AF"}
-                  />
-                  <Text
-                    className={`ml-2 font-semibold ${
-                      selectedModel === "flash"
-                        ? "text-primary-orange"
-                        : "text-gray-600"
-                    }`}
-                  >
-                    Gemini Flash
-                  </Text>
-                </View>
-                <Text className="text-xs text-gray-500 leading-4">
-                  Fast speed, quick results. Images may not be included.
-                </Text>
-              </TouchableOpacity>
 
-              <TouchableOpacity
-                onPress={() => setSelectedModel("pro")}
-                className={`flex-1 rounded-xl border-2 p-4 ${
-                  selectedModel === "pro"
-                    ? "border-primary-orange bg-primary-orange/5"
-                    : "border-gray-200 bg-gray-50"
-                }`}
-              >
-                <View className="flex-row items-center mb-2">
-                  <Ionicons
-                    name="star"
-                    size={20}
-                    color={selectedModel === "pro" ? "#FFB347" : "#9CA3AF"}
-                  />
-                  <Text
-                    className={`ml-2 font-semibold ${
-                      selectedModel === "pro"
-                        ? "text-primary-orange"
-                        : "text-gray-600"
-                    }`}
-                  >
-                    Gemini Pro
+            <SpotsSelector
+              numberOfSpots={numberOfSpots}
+              minSpots={selectedCategories.length}
+              onSpotSelect={handleSpotSelect}
+            />
+
+            <CategorySection
+              selectedCategories={selectedCategories}
+              customCategories={customCategories}
+              customCategoryInput={customCategoryInput}
+              onToggleCategory={toggleCategory}
+              onAddCustomCategory={addCustomCategory}
+              onRemoveCustomCategory={removeCustomCategory}
+              onCustomCategoryInputChange={setCustomCategoryInput}
+            />
+
+            <StyleSection
+              selectedStyles={selectedStyles}
+              customStyles={customStyles}
+              customStyleInput={customStyleInput}
+              onToggleStyle={toggleStyle}
+              onAddCustomStyle={addCustomStyle}
+              onRemoveCustomStyle={removeCustomStyle}
+              onCustomStyleInputChange={setCustomStyleInput}
+            />
+            {/* AI Model Selection */}
+            <View className="mb-6">
+              <Text className="text-sm font-semibold text-gray-700 mb-3">
+                AI Model Selection
+              </Text>
+              <View className="flex-row gap-3">
+                <TouchableOpacity
+                  onPress={() => setSelectedModel("flash")}
+                  className={`flex-1 rounded-xl border-2 p-4 ${
+                    selectedModel === "flash"
+                      ? "border-primary-orange bg-primary-orange/5"
+                      : "border-gray-200 bg-gray-50"
+                  }`}
+                >
+                  <View className="flex-row items-center mb-2">
+                    <Ionicons
+                      name="flash"
+                      size={20}
+                      color={selectedModel === "flash" ? "#FFB347" : "#9CA3AF"}
+                    />
+                    <Text
+                      className={`ml-2 font-semibold ${
+                        selectedModel === "flash"
+                          ? "text-primary-orange"
+                          : "text-gray-600"
+                      }`}
+                    >
+                      Gemini Flash
+                    </Text>
+                  </View>
+                  <Text className="text-xs text-gray-500 leading-4">
+                    Fast speed, quick results. Images may not be included.
                   </Text>
-                </View>
-                <Text className="text-xs text-gray-500 leading-4">
-                  Higher quality, personalized recommendations
-                </Text>
-              </TouchableOpacity>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  onPress={() => setSelectedModel("pro")}
+                  className={`flex-1 rounded-xl border-2 p-4 ${
+                    selectedModel === "pro"
+                      ? "border-primary-orange bg-primary-orange/5"
+                      : "border-gray-200 bg-gray-50"
+                  }`}
+                >
+                  <View className="flex-row items-center mb-2">
+                    <Ionicons
+                      name="star"
+                      size={20}
+                      color={selectedModel === "pro" ? "#FFB347" : "#9CA3AF"}
+                    />
+                    <Text
+                      className={`ml-2 font-semibold ${
+                        selectedModel === "pro"
+                          ? "text-primary-orange"
+                          : "text-gray-600"
+                      }`}
+                    >
+                      Gemini Pro
+                    </Text>
+                  </View>
+                  <Text className="text-xs text-gray-500 leading-4">
+                    Higher quality, personalized recommendations
+                  </Text>
+                </TouchableOpacity>
+              </View>
             </View>
           </View>
-        </View>
-      </ScrollView>
+        </ScrollView>
+      </KeyboardAvoidingView>
 
       <GenerateButton isGenerating={isGenerating} onGenerate={handleGenerate} />
     </View>

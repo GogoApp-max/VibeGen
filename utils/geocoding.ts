@@ -219,3 +219,134 @@ export async function getPlaceDetails(placeId: string): Promise<{
     return null;
   }
 }
+
+/**
+ * Search for a place by name and address to get place_id
+ * Tries multiple search strategies for better results
+ */
+export async function findPlaceId(
+  name: string,
+  address: string
+): Promise<string | null> {
+  const API_KEY =
+    process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY ||
+    process.env.EXPO_PUBLIC_GEMINI_API_KEY;
+
+  if (!API_KEY) {
+    console.warn("No Google Maps API key found for place search.");
+    return null;
+  }
+
+  // Try multiple search strategies
+  const searchQueries = [
+    `${name} ${address}`, // Full search
+    name, // Name only
+    address, // Address only
+    name.split(",")[0], // First part of name (in case it has location info)
+  ];
+
+  for (const query of searchQueries) {
+    if (!query || query.trim().length === 0) continue;
+
+    try {
+      const response = await fetch(
+        `https://maps.googleapis.com/maps/api/place/textsearch/json?query=${encodeURIComponent(
+          query.trim()
+        )}&key=${API_KEY}`
+      );
+
+      if (!response.ok) {
+        console.warn(`Place search failed for "${query}": ${response.status}`);
+        continue;
+      }
+
+      const data = await response.json();
+
+      if (data.status === "OK" && data.results && data.results.length > 0) {
+        // Return the first result's place_id
+        return data.results[0].place_id;
+      } else if (data.status !== "ZERO_RESULTS") {
+        console.warn(
+          `Place search returned status "${data.status}" for "${query}":`,
+          data.error_message || ""
+        );
+      }
+    } catch (error) {
+      console.warn(`Place search error for "${query}":`, error);
+      continue;
+    }
+  }
+
+  return null;
+}
+
+/**
+ * Get photos for a place using place_id
+ * Returns up to 5 photo URLs
+ */
+export async function getPlacePhotos(
+  placeId: string,
+  maxPhotos: number = 5
+): Promise<string[]> {
+  const API_KEY =
+    process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY ||
+    process.env.EXPO_PUBLIC_GEMINI_API_KEY;
+
+  if (!API_KEY) {
+    console.warn("No Google Maps API key found for place photos.");
+    return [];
+  }
+
+  try {
+    // Get place details with photos field
+    const response = await fetch(
+      `https://maps.googleapis.com/maps/api/place/details/json?place_id=${placeId}&fields=photos&key=${API_KEY}`
+    );
+
+    if (!response.ok) {
+      console.warn(
+        `Place details API failed for place_id ${placeId}: ${response.status}`
+      );
+      return [];
+    }
+
+    const data = await response.json();
+
+    if (data.status === "OK" && data.result?.photos) {
+      const photos = data.result.photos.slice(0, maxPhotos);
+      // Generate photo URLs using Place Photos API
+      return photos
+        .filter((photo: any) => photo.photo_reference)
+        .map(
+          (photo: any) =>
+            `https://maps.googleapis.com/maps/api/place/photo?maxwidth=800&photoreference=${photo.photo_reference}&key=${API_KEY}`
+        );
+    } else if (data.status !== "ZERO_RESULTS") {
+      console.warn(
+        `Place details returned status "${data.status}" for place_id ${placeId}:`,
+        data.error_message || ""
+      );
+    }
+
+    return [];
+  } catch (error) {
+    console.error(`Place photos error for place_id ${placeId}:`, error);
+    return [];
+  }
+}
+
+/**
+ * Get photos for a location by name and address
+ * This is a convenience function that combines findPlaceId and getPlacePhotos
+ */
+export async function getLocationPhotos(
+  name: string,
+  address: string,
+  maxPhotos: number = 5
+): Promise<string[]> {
+  const placeId = await findPlaceId(name, address);
+  if (!placeId) {
+    return [];
+  }
+  return getPlacePhotos(placeId, maxPhotos);
+}

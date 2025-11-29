@@ -13,50 +13,50 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 export default function Setting() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { user, signOut } = useAuth();
-  const [isDarkTheme, setIsDarkTheme] = useState(false);
-  const [selectedLanguage, setSelectedLanguage] = useState("English");
+  const { user, signOut, deleteAccount } = useAuth();
+  // const [isDarkTheme, setIsDarkTheme] = useState(false);
+  // const [selectedLanguage, setSelectedLanguage] = useState("English");
   const userName = user?.name;
   const [subscription] = useState<string | null>(null);
 
-  const handleLanguagePress = () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    Alert.alert(
-      "Language",
-      "Select your preferred language",
-      [
-        { text: "Cancel", style: "cancel" },
-        {
-          text: "English",
-          onPress: () => {
-            setSelectedLanguage("English");
-            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-          },
-        },
-        {
-          text: "中文",
-          onPress: () => {
-            setSelectedLanguage("中文");
-            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-          },
-        },
-        {
-          text: "日本語",
-          onPress: () => {
-            setSelectedLanguage("日本語");
-            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-          },
-        },
-      ],
-      { cancelable: true }
-    );
-  };
+  // const handleLanguagePress = () => {
+  //   Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+  //   Alert.alert(
+  //     "Language",
+  //     "Select your preferred language",
+  //     [
+  //       { text: "Cancel", style: "cancel" },
+  //       {
+  //         text: "English",
+  //         onPress: () => {
+  //           setSelectedLanguage("English");
+  //           Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+  //         },
+  //       },
+  //       {
+  //         text: "中文",
+  //         onPress: () => {
+  //           setSelectedLanguage("中文");
+  //           Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+  //         },
+  //       },
+  //       {
+  //         text: "日本語",
+  //         onPress: () => {
+  //           setSelectedLanguage("日本語");
+  //           Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+  //         },
+  //       },
+  //     ],
+  //     { cancelable: true }
+  //   );
+  // };
 
-  const handleThemeToggle = (value: boolean) => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    setIsDarkTheme(value);
-    // TODO: Implement actual theme switching with AsyncStorage or context
-  };
+  // const handleThemeToggle = (value: boolean) => {
+  //   Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+  //   setIsDarkTheme(value);
+  //   // TODO: Implement actual theme switching with AsyncStorage or context
+  // };
 
   const handleHelpCenter = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -128,8 +128,6 @@ export default function Setting() {
       ]
     );
   };
-
-  const handleDeleteAccount = () => {};
 
   const handleSubscriptionPress = () => {
     router.push("/subscription");
@@ -326,7 +324,7 @@ export default function Setting() {
                       text: "Delete Account",
                       style: "destructive",
                       onPress: async () => {
-                        await handleDeleteAccount();
+                        await deleteAccount();
                       },
                     },
                   ]

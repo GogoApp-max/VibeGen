@@ -3,13 +3,15 @@
  * Uses structured output with JSON Schema and Google Search grounding
  */
 
+import { getLocationPhotos } from "@/utils/geocoding";
+
 export interface GeminiRecommendation {
   name: string;
   vibeSummary: string;
   address: string;
   tags: string[];
   category: string;
-  images: string[];
+  images?: string[];
   website?: string;
   openHours?: string;
   phoneNumber?: string;
@@ -20,18 +22,7 @@ export interface GeminiResponse {
 }
 
 // System Instruction: Defines AI role and behavior
-const SYSTEM_INSTRUCTION = `
-You are 'VibeGen AI', a world-class, local destination expert specializing in personalized recommendations.
-Your task is to analyze user-specified categories, styles (vibe), and a location, and recommend exactly the requested number of spots.
-
-CRITICAL RULES:
-1. Use real, existing locations. If uncertain, you must use the Google Search tool to verify.
-2. The recommendation must be a genuine match for the requested 'styles/vibe'.
-3. Respond strictly in the required JSON format. DO NOT include any introductory text, apologies, or explanations outside the JSON block.
-4. Each recommendation must have a vivid, engaging vibeSummary that captures the essence of the place.
-5. Tags should be specific and relevant (3-5 tags per recommendation).
-6. Ensure addresses are complete and verifiable.
-`;
+const SYSTEM_INSTRUCTION = `You are a destination expert. Recommend real locations matching user criteria. Return ONLY valid JSON. Keep responses concise. Do not include images field.`;
 
 // JSON Schema for structured output
 // Note: Gemini API uses uppercase type names (STRING, ARRAY, OBJECT)
@@ -46,58 +37,44 @@ const RESPONSE_SCHEMA = {
         properties: {
           name: {
             type: "STRING",
-            description: "The official name of the destination.",
+            description: "Location name",
           },
           vibeSummary: {
             type: "STRING",
-            description:
-              "A one-sentence, vivid description of the destination's Vibe, tailored to the user's requested styles.",
+            description: "One sentence description",
           },
           address: {
             type: "STRING",
-            description: "The full, verifiable address of the location.",
+            description: "Full address",
           },
           tags: {
             type: "ARRAY",
-            description:
-              "3 to 5 core Vibe keywords (e.g., 'Pet-Friendly', 'Minimalist Design').",
+            description: "3-5 keywords",
             items: { type: "STRING" },
           },
           category: {
             type: "STRING",
-            description:
-              "The primary category of the spot (e.g., Coffee Shop, Park).",
+            description: "Category",
           },
           images: {
             type: "ARRAY",
-            description:
-              "An array of exactly 3 image URLs for this location. Use real image URLs from Google Places Photos API, Unsplash, or other reliable sources. If images are not available, use placeholder URLs.",
+            description: "Omit this field",
             items: { type: "STRING" },
           },
           website: {
             type: "STRING",
-            description:
-              "The official website URL of the location, if available. Leave empty if not available.",
+            description: "Website URL if available",
           },
           openHours: {
             type: "STRING",
-            description:
-              "The opening hours of the location (e.g., 'Mon-Fri: 9AM-6PM, Sat-Sun: 10AM-8PM'), if available. Leave empty if not available.",
+            description: "Hours if available",
           },
           phoneNumber: {
             type: "STRING",
-            description:
-              "The phone number of the location, if available. Leave empty if not available.",
+            description: "Phone if available",
           },
         },
-        required: [
-          "name",
-          "vibeSummary",
-          "address",
-          "tags",
-          "category",
-          "images",
-        ],
+        required: ["name", "vibeSummary", "address", "tags", "category"],
       },
     },
   },
@@ -111,45 +88,41 @@ function buildUserQuery(
   categories: string[],
   styles: string[],
   numberOfSpots: number,
-  location: string
+  location: string,
+  excludedItems?: Array<{ name: string; address: string }>
 ): string {
-  let query = `Please recommend exactly ${numberOfSpots} location${
-    numberOfSpots > 1 ? "s" : ""
-  }.\n`;
+  const parts: string[] = [];
+
+  parts.push(
+    `Recommend ${numberOfSpots} location${numberOfSpots > 1 ? "s" : ""}.`
+  );
 
   if (location && location.trim() !== "") {
-    query += `The destinations MUST be located in or very near **${location}**.\n`;
-  } else {
-    query += `The destinations can be anywhere.\n`;
+    parts.push(`Location: ${location}`);
   }
 
   if (categories.length > 0) {
-    const categoriesText =
-      categories.length === 1
-        ? categories[0]
-        : categories.slice(0, -1).join(", ") +
-          " and " +
-          categories[categories.length - 1];
-    query += `The primary categories I am looking for are: ${categoriesText}.\n`;
+    const categoriesText = categories.join(", ");
+    parts.push(`Categories: ${categoriesText}`);
+    if (categories.length > 1) {
+      parts.push(`Return at least one per category.`);
+    }
   }
 
   if (styles.length > 0) {
-    const stylesText =
-      styles.length === 1
-        ? styles[0]
-        : styles.slice(0, -1).join(", ") + " and " + styles[styles.length - 1];
-    query += `The required style/vibe for these spots is: ${stylesText}.\n`;
+    parts.push(`Style: ${styles.join(", ")}`);
   }
 
-  query += "\nFor each recommendation, please provide:\n";
-  query +=
-    "- Exactly 3 image URLs (use real photos from Google Places, Unsplash, or similar sources)\n";
-  query += "- Website URL (if available)\n";
-  query += "- Opening hours (if available)\n";
-  query += "- Phone number (if available)\n";
-  query += "\nEnsure your response adheres to the JSON schema.";
+  if (excludedItems && excludedItems.length > 0) {
+    const excludedList = excludedItems.map((item) => `${item.name}`).join(", ");
+    parts.push(`Exclude: ${excludedList}`);
+  }
 
-  return query.trim();
+  parts.push(
+    `Include: name, vibeSummary (1 sentence), address, tags (3-5), category, website, openHours, phoneNumber if available.`
+  );
+
+  return parts.join("\n");
 }
 
 export type GeminiModel = "flash" | "pro";
@@ -162,7 +135,8 @@ export async function generateVibeRecommendations(
   styles: string[],
   numberOfSpots: number,
   location: string,
-  model: GeminiModel = "pro"
+  model: GeminiModel = "pro",
+  excludedItems?: Array<{ name: string; address: string }>
 ): Promise<GeminiRecommendation[]> {
   const apiKey = process.env.EXPO_PUBLIC_GEMINI_API_KEY;
 
@@ -181,23 +155,30 @@ export async function generateVibeRecommendations(
 
   const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${apiKey}`;
 
-  const userQuery = buildUserQuery(categories, styles, numberOfSpots, location);
+  const userQuery = buildUserQuery(
+    categories,
+    styles,
+    numberOfSpots,
+    location,
+    excludedItems
+  );
 
   const payload = {
     contents: [{ parts: [{ text: userQuery }] }],
 
-    // Force model to use Google Search tool for information verification
-    // Note: googleSearch grounding may not be available in all models/regions
-    // tools: [{ googleSearch: {} }], // Commented out - may cause errors if not supported
+    // Google Search grounding disabled for faster responses
+    // The model can use its knowledge base to provide image URLs
+    // tools: [{ googleSearch: {} }], // Disabled to improve speed and reliability
 
     // Force model to return JSON following our Schema
     // Note: responseSchema requires gemini-1.5-pro or newer models
     generationConfig: {
       responseMimeType: "application/json",
       responseSchema: RESPONSE_SCHEMA,
-      temperature: 0.7,
-      topP: 0.95,
-      topK: 40,
+      temperature: 0.5, // Lower temperature for more focused responses
+      topP: 0.8, // Lower topP for less randomness
+      topK: 20, // Lower topK for more focused token selection
+      maxOutputTokens: Math.max(700, numberOfSpots * 300), // ~300 tokens per recommendation
     } as any, // Type assertion needed for responseSchema
 
     // Set AI role and behavior rules
@@ -219,7 +200,11 @@ export async function generateVibeRecommendations(
       let errorMessage = `API request failed: ${response.status}`;
       try {
         const errorData = JSON.parse(errorText);
-        errorMessage = errorData.error?.message || errorMessage;
+        errorMessage =
+          errorData.error?.message || errorData.errorMessage || errorMessage;
+        if (errorData.error?.details) {
+          console.error("Error details:", errorData.error.details);
+        }
       } catch {
         // If error text is not JSON, use the text as is
         if (errorText) {
@@ -231,16 +216,39 @@ export async function generateVibeRecommendations(
 
     const result = await response.json();
 
-    // Parse JSON text result
-    const jsonText = result.candidates?.[0]?.content?.parts?.[0]?.text;
+    // Handle different response formats
+    let parsedData: GeminiResponse;
 
-    if (!jsonText) {
-      console.error("No text in response:", result);
-      throw new Error("No response text from API");
+    // Check if response is already JSON (when using responseMimeType: "application/json")
+    if (result.recommendations && Array.isArray(result.recommendations)) {
+      parsedData = result as GeminiResponse;
+    } else {
+      // Try to get text from candidates (legacy format)
+      const jsonText = result.candidates?.[0]?.content?.parts?.[0]?.text;
+
+      if (!jsonText) {
+        console.error("No text in response:", JSON.stringify(result, null, 2));
+        throw new Error(
+          `No response text from API. Response structure: ${JSON.stringify(
+            result,
+            null,
+            2
+          )}`
+        );
+      }
+
+      // Parse the JSON text response
+      try {
+        parsedData = JSON.parse(jsonText);
+      } catch (parseError) {
+        console.error("Failed to parse JSON:", jsonText);
+        throw new Error(
+          `Failed to parse JSON response: ${
+            parseError instanceof Error ? parseError.message : "Unknown error"
+          }`
+        );
+      }
     }
-
-    // Parse the JSON response
-    const parsedData: GeminiResponse = JSON.parse(jsonText);
 
     if (
       !parsedData.recommendations ||
@@ -250,8 +258,52 @@ export async function generateVibeRecommendations(
       throw new Error("Invalid response structure");
     }
 
+    // Filter out recommendations that match saved items (by name and address)
+    let filteredRecommendations = parsedData.recommendations;
+    if (excludedItems && excludedItems.length > 0) {
+      const excludedSet = new Set(
+        excludedItems.map(
+          (item) =>
+            `${item.name.toLowerCase().trim()}|${item.address
+              .toLowerCase()
+              .trim()}`
+        )
+      );
+
+      filteredRecommendations = parsedData.recommendations.filter((rec) => {
+        const recKey = `${rec.name.toLowerCase().trim()}|${rec.address
+          .toLowerCase()
+          .trim()}`;
+        return !excludedSet.has(recKey);
+      });
+    }
+
+    // Always fetch images from Google Places Photos (faster and more reliable)
+    const enrichedRecommendations = await Promise.all(
+      filteredRecommendations.slice(0, numberOfSpots).map(async (rec) => {
+        try {
+          // Always fetch from Google Places for consistent, location-specific photos
+          const photos = await getLocationPhotos(rec.name, rec.address, 5);
+          if (photos.length > 0) {
+            console.log(`✓ Fetched ${photos.length} photos for ${rec.name}`);
+            return { ...rec, images: photos };
+          } else {
+            console.warn(`⚠ No photos found for ${rec.name} at ${rec.address}`);
+          }
+        } catch (error) {
+          console.error(
+            `✗ Failed to fetch photos for ${rec.name}:`,
+            error instanceof Error ? error.message : error
+          );
+        }
+
+        // Return without images if fetch fails
+        return { ...rec, images: [] };
+      })
+    );
+
     // Return exactly the requested number of spots
-    return parsedData.recommendations.slice(0, numberOfSpots);
+    return enrichedRecommendations;
   } catch (error) {
     console.error("AI Recommendation Error:", error);
     throw error;

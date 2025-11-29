@@ -69,7 +69,7 @@ export default function Details() {
     );
   }
 
-  const validImages = recommendation.images.filter(
+  const validImages = (recommendation.images || []).filter(
     (url) => !failedImageUrls.has(url) && url
   );
 

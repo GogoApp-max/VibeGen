@@ -220,8 +220,8 @@ export default function Subscription() {
           return (
             <View
               key={plan.id}
-              className="bg-white rounded-2xl shadow-sm border-2 mb-4 overflow-hidden"
-              style={{ borderColor: plan.iconColor }}
+              className="bg-white rounded-2xl shadow-sm border-2 mb-4 overflow-hidden "
+              style={{ borderColor: "#E5E7EB" }}
             >
               {plan.popular && (
                 <View className="bg-primary-orange py-1.5">
