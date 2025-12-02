@@ -57,7 +57,7 @@ const _layout = () => {
         options={{
           title: "Setting",
           tabBarIcon: ({ color, size }) => (
-            <Ionicons name="person" size={size} color={color} />
+            <Ionicons name="settings" size={size} color={color} />
           ),
         }}
       />
