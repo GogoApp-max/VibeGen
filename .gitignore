@@ -34,6 +34,15 @@ yarn-error.*
 .env
 .env*.local
 
+# secrets and credentials
+*.secret
+*.key
+secrets.json
+credentials.json
+*.pem
+*.cert
+*.crt
+
 # typescript
 *.tsbuildinfo
 
