@@ -332,7 +332,7 @@ export function FullScreenMap({
   };
 
   const handlePoiClick = async (event: any) => {
-    const { coordinate, placeId, name } = event.nativeEvent;
+    const { coordinate, name } = event.nativeEvent;
     if (!coordinate || !coordinate.latitude || !coordinate.longitude) return;
 
     // Immediately update marker to POI location to replace POI icon

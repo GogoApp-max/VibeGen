@@ -61,7 +61,7 @@ export default function SendFeedback() {
       } else {
         throw new Error("Cannot open email client");
       }
-    } catch (error) {
+    } catch {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
       Alert.alert(
         "Error",
@@ -91,11 +91,11 @@ export default function SendFeedback() {
         >
           <View className="mb-6">
             <Text className="text-2xl font-bold text-gray-900 mb-2">
-              We'd love to hear from you!
+              We&apos;d love to hear from you!
             </Text>
             <Text className="text-base text-gray-600">
               Your feedback helps us improve VibeGen. Share your thoughts,
-              suggestions, or report any issues you've encountered.
+              suggestions, or report any issues you&apos;ve encountered.
             </Text>
           </View>
 
@@ -133,10 +133,10 @@ export default function SendFeedback() {
                   What happens next?
                 </Text>
                 <Text className="text-sm text-blue-800 leading-5">
-                  Tapping "Send Feedback" will open your email app with a
-                  pre-filled message. You can review and edit it before sending.
-                  Your app version and device information will be included to
-                  help us better assist you.
+                  Tapping &quot;Send Feedback&quot; will open your email app
+                  with a pre-filled message. You can review and edit it before
+                  sending. Your app version and device information will be
+                  included to help us better assist you.
                 </Text>
               </View>
             </View>

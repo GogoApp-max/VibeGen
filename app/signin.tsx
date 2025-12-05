@@ -38,7 +38,7 @@ export default function SignIn() {
       await signIn(email, password);
       router.push("/(tabs)");
       // Navigation will happen automatically via auth state change
-    } catch (error) {
+    } catch {
       Alert.alert("Error", "Failed to sign in. Please try again.");
       setIsLoading(false);
     }
@@ -170,7 +170,7 @@ export default function SignIn() {
         {/* Sign Up Link */}
         <View className="flex-row justify-center items-center mb-8">
           <Text className="text-gray-600 text-base">
-            Don't have an account?{" "}
+            Don&apos;t have an account?{" "}
           </Text>
           <TouchableOpacity
             onPress={() => {

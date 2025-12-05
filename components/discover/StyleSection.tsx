@@ -39,7 +39,7 @@ export function StyleSection({
           </Text>
         </View>
         <Text className="text-xs text-gray-500">
-          Set the atmosphere you're looking for
+          Set the atmosphere you&apos;re looking for
         </Text>
       </View>
       <ScrollView

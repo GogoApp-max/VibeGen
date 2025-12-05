@@ -258,8 +258,8 @@ export default function HelpCenter() {
                 Still need help?
               </Text>
               <Text className="text-base text-gray-600 mb-3">
-                Can't find what you're looking for? Contact our support team and
-                we'll get back to you as soon as possible.
+                Can&apos;t find what you&apos;re looking for? Contact our
+                support team and we&apos;ll get back to you as soon as possible.
               </Text>
               <Text className="text-base text-gray-900">
                 Email:{" "}

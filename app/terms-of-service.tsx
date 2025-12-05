@@ -64,7 +64,8 @@ export default function TermsOfService() {
           </View>
           <View className="mb-2">
             <Text className="text-base text-gray-900 leading-6">
-              • Interfere with or disrupt the App's functionality or servers
+              • Interfere with or disrupt the App&apos;s functionality or
+              servers
             </Text>
           </View>
           <View className="mb-2">
@@ -153,7 +154,8 @@ export default function TermsOfService() {
             <Text className="text-base text-gray-900 leading-6">
               Any unused portion of a free trial period, if offered, will be
               forfeited when you purchase a subscription. All purchases are
-              final, and refunds are handled according to Apple's refund policy.
+              final, and refunds are handled according to Apple&apos;s refund
+              policy.
             </Text>
           </View>
         </View>
@@ -164,13 +166,13 @@ export default function TermsOfService() {
           </Text>
           <Text className="text-base text-gray-900 leading-6">
             The App and its content (including destination suggestions, travel
-            recommendations, and location information) are provided "as is"
-            without warranty of any kind, either express or implied. We do not
-            guarantee the accuracy, completeness, safety, or accessibility of
-            suggested locations. You acknowledge that travel recommendations are
-            generated using artificial intelligence and may contain errors or
-            inaccuracies. You are solely responsible for verifying information
-            about any location before visiting.
+            recommendations, and location information) are provided &quot;as
+            is&quot; without warranty of any kind, either express or implied. We
+            do not guarantee the accuracy, completeness, safety, or
+            accessibility of suggested locations. You acknowledge that travel
+            recommendations are generated using artificial intelligence and may
+            contain errors or inaccuracies. You are solely responsible for
+            verifying information about any location before visiting.
           </Text>
         </View>
 

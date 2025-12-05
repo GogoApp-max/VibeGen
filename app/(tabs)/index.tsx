@@ -44,7 +44,6 @@ export default function Discover() {
   const [customCategories, setCustomCategories] = useState<string[]>([]);
   const [customCategoryInput, setCustomCategoryInput] = useState("");
   const [location, setLocation] = useState("");
-  const [isLoadingPreferences, setIsLoadingPreferences] = useState(false);
 
   // Load custom categories and styles when user is available
   useEffect(() => {
@@ -55,8 +54,6 @@ export default function Discover() {
         setCustomStyles([]);
         return;
       }
-
-      setIsLoadingPreferences(true);
       try {
         // Load custom categories
         const categories = await getCustomCategories(user.id);
@@ -68,7 +65,6 @@ export default function Discover() {
       } catch (error) {
         console.error("Failed to load custom preferences:", error);
       } finally {
-        setIsLoadingPreferences(false);
       }
     };
 
@@ -234,14 +230,14 @@ export default function Discover() {
       }
     }
     // Removed auto-reset to 1 when no categories - only spots is required
-  }, [selectedCategories]);
+  }, [selectedCategories, numberOfSpots]);
 
   const handleGenerate = async () => {
     setIsGenerating(true);
 
     try {
       // Get excluded items from multiple sources
-      let excludedItems: Array<{ name: string; address: string }> = [];
+      let excludedItems: { name: string; address: string }[] = [];
 
       if (user) {
         try {
@@ -400,7 +396,7 @@ export default function Discover() {
         >
           <View className="px-4 pt-6">
             <Text className="text-3xl font-bold text-black mb-8">
-              What's your Vibe?
+              What&apos;s your Vibe?
             </Text>
 
             <SpotsSelector

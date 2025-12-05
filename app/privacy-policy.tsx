@@ -30,7 +30,7 @@ export default function PrivacyPolicy() {
             <Text className="font-semibold">VibeGen</Text> respects your
             privacy. This Privacy Policy describes how we collect, use, and
             protect your information when you use our mobile application (the
-            "App").
+            &quot;App&quot;).
           </Text>
         </View>
 
@@ -96,8 +96,8 @@ export default function PrivacyPolicy() {
           </View>
           <View className="mb-2">
             <Text className="text-base text-gray-900 leading-6">
-              • To process subscription payments via Apple's in-app purchase
-              system.
+              • To process subscription payments via Apple&apos;s in-app
+              purchase system.
             </Text>
           </View>
           <View className="mb-2">
@@ -157,23 +157,23 @@ export default function PrivacyPolicy() {
               • <Text className="font-semibold">Supabase</Text> - We use
               Supabase for user authentication and database storage. Your
               account information and saved data are stored securely on
-              Supabase's infrastructure.
+              Supabase&apos;s infrastructure.
             </Text>
           </View>
           <View className="mb-2">
             <Text className="text-base text-gray-900 leading-6">
               • <Text className="font-semibold">Google Gemini API</Text> - We
-              use Google's Gemini API to generate personalized travel
+              use Google&apos;s Gemini API to generate personalized travel
               recommendations based on your preferences. Your search queries and
               preferences may be processed by Google to provide recommendations.
             </Text>
           </View>
           <View className="mb-2">
             <Text className="text-base text-gray-900 leading-6">
-              • <Text className="font-semibold">Apple</Text> - We use Apple's
-              in-app purchase system for subscription payments. Payment
-              information is processed by Apple and is subject to Apple's
-              privacy policy.
+              • <Text className="font-semibold">Apple</Text> - We use
+              Apple&apos;s in-app purchase system for subscription payments.
+              Payment information is processed by Apple and is subject to
+              Apple&apos;s privacy policy.
             </Text>
           </View>
         </View>
@@ -234,7 +234,7 @@ export default function PrivacyPolicy() {
 
         <View className="mb-6">
           <Text className="text-lg font-bold text-gray-900 mb-3">
-            7. Children's Privacy
+            7. Children&apos;s Privacy
           </Text>
           <Text className="text-base text-gray-900 leading-6">
             Our App is not intended for children under the age of 13. We do not
@@ -255,9 +255,10 @@ export default function PrivacyPolicy() {
             We may update this Privacy Policy from time to time to reflect
             changes in our practices or for other operational, legal, or
             regulatory reasons. We will notify you of any material changes by
-            posting the new Privacy Policy in the App and updating the "Last
-            Updated" date. Your continued use of the App after such changes
-            constitutes your acceptance of the updated Privacy Policy.
+            posting the new Privacy Policy in the App and updating the
+            &quot;Last Updated&quot; date. Your continued use of the App after
+            such changes constitutes your acceptance of the updated Privacy
+            Policy.
           </Text>
         </View>
 

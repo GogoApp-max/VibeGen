@@ -93,7 +93,7 @@ export default function Collection() {
       if (hasChanged) {
         loadSavedItems();
       }
-    } catch (error: any) {
+    } catch {
       // If check fails, reload to be safe
       loadSavedItems();
     }

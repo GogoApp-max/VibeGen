@@ -33,7 +33,7 @@ export function SpotsSelector({
               </Text>
             </View>
             <Text className="text-xs text-gray-500">
-              Select how many places you'd like to visit
+              Select how many places you&apos;d like to visit
             </Text>
           </View>
           <View className="flex-row items-center">

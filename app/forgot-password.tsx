@@ -100,7 +100,7 @@ export default function ForgotPassword() {
               Check your email
             </Text>
             <Text className="text-base text-gray-600 text-center px-4">
-              We've sent a password reset link to{" "}
+              We&apos;ve sent a password reset link to{" "}
               <Text className="font-semibold">{email}</Text>
             </Text>
           </View>
@@ -169,7 +169,7 @@ export default function ForgotPassword() {
           Forgot Password?
         </Text>
         <Text className="text-base text-gray-600 mb-8 text-center px-4">
-          Enter your email address and we'll send you a link to reset your
+          Enter your email address and we&apos;ll send you a link to reset your
           password.
         </Text>
 

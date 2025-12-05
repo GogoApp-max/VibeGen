@@ -90,7 +90,15 @@ export function RevenueCatProvider({
           setCustomerInfo(null);
           setSubscriptionStatus(null);
           setIsPro(false);
-        } catch (error) {
+        } catch (error: any) {
+          // Handle rate limit errors gracefully - they're not critical
+          if (error?.code === 16 && error?.info?.backendErrorCode === 7638) {
+            console.log("Reset already in progress, clearing local state");
+            setCustomerInfo(null);
+            setSubscriptionStatus(null);
+            setIsPro(false);
+            return;
+          }
           console.error("Error resetting RevenueCat user:", error);
         }
       };

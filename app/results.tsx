@@ -144,7 +144,7 @@ export default function Results() {
             if (saved) {
               savedIds.add(rec.id);
             }
-          } catch (error) {
+          } catch {
             // Silently fail - item is not saved
           }
         }
@@ -152,7 +152,7 @@ export default function Results() {
       };
       checkSavedItems();
     }
-  }, [user, allRecommendations.length]);
+  }, [user, allRecommendations]);
 
   const toggleSave = async (item: Recommendation) => {
     if (!user) {
@@ -391,7 +391,7 @@ export default function Results() {
       } else if (result.action === Share.dismissedAction) {
         // Dismissed
       }
-    } catch (error) {
+    } catch {
       Alert.alert("Error", "Failed to share recommendations");
     }
   };

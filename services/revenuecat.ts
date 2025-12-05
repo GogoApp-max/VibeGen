@@ -47,16 +47,44 @@ export async function initializeRevenueCat(userId?: string): Promise<void> {
   }
 }
 
+// Track if getCustomerInfo is in progress
+let isGettingCustomerInfo = false;
+
 /**
  * Get current customer info
  */
 export async function getCustomerInfo(): Promise<CustomerInfo> {
+  // Prevent concurrent calls
+  if (isGettingCustomerInfo) {
+    // Wait a bit and retry
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    if (isGettingCustomerInfo) {
+      // Still in progress, retry once more
+      await new Promise((resolve) => setTimeout(resolve, 200));
+    }
+  }
+
   try {
+    isGettingCustomerInfo = true;
     const customerInfo = await Purchases.getCustomerInfo();
     return customerInfo;
-  } catch (error) {
+  } catch (error: any) {
+    // Handle rate limit error (429) gracefully
+    if (error?.code === 16 && error?.info?.backendErrorCode === 7638) {
+      console.log("Customer info request already in progress, retrying...");
+      // Wait and retry once
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      try {
+        return await Purchases.getCustomerInfo();
+      } catch (retryError) {
+        console.error("Error getting customer info on retry:", retryError);
+        throw retryError;
+      }
+    }
     console.error("Error getting customer info:", error);
     throw error;
+  } finally {
+    isGettingCustomerInfo = false;
   }
 }
 
@@ -189,15 +217,39 @@ export async function identifyUser(userId: string): Promise<CustomerInfo> {
   }
 }
 
+// Track if reset is in progress to prevent concurrent calls
+let isResetting = false;
+
 /**
  * Reset user (logout)
  */
 export async function resetUser(): Promise<void> {
+  // Prevent concurrent reset calls
+  if (isResetting) {
+    console.log("Reset already in progress, skipping...");
+    return;
+  }
+
   try {
+    isResetting = true;
     await Purchases.logOut();
-  } catch (error) {
+  } catch (error: any) {
+    // Handle rate limit error (429) gracefully - this happens when another request is in flight
+    if (error?.code === 16 && error?.info?.backendErrorCode === 7638) {
+      console.log("Reset request already in progress, ignoring duplicate call");
+      return;
+    }
     console.error("Error resetting user:", error);
+    // Don't throw for concurrent request errors
+    if (
+      error?.underlyingErrorMessage?.includes("429") ||
+      error?.underlyingErrorMessage?.includes("7638")
+    ) {
+      return;
+    }
     throw error;
+  } finally {
+    isResetting = false;
   }
 }
 
