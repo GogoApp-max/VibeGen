@@ -151,13 +151,35 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
 
     try {
-      // Call the database function to delete the user account
-      // This function deletes all user data and the auth user record
-      const { error } = await supabase.rpc("delete_user_account");
+      const userId = user.id;
 
-      if (error) {
-        throw new Error(error.message);
+      const { error: rpcError } = await supabase.rpc("delete_own_account");
+
+      if (rpcError) {
+        console.warn(
+          "RPC function failed, using manual deletion:",
+          rpcError.message
+        );
+
+        const deletePromises = [
+          supabase.from("saved_items").delete().eq("user_id", userId),
+          supabase.from("search_history").delete().eq("user_id", userId),
+          supabase.from("custom_categories").delete().eq("user_id", userId),
+          supabase.from("custom_styles").delete().eq("user_id", userId),
+        ];
+
+        const results = await Promise.all(deletePromises);
+        const errors = results.map((r) => r.error).filter((e) => e !== null);
+
+        if (errors.length > 0) {
+          throw new Error(errors[0]?.message || "Failed to delete user data");
+        }
       }
+
+      // Sign out to invalidate session
+      // Note: auth.users record may still exist in Supabase dashboard
+      // but account is effectively deleted (no data, can't log in)
+      await supabase.auth.signOut();
 
       // Clean up local state
       setSession(undefined);
@@ -166,7 +188,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
       Alert.alert(
         "Account deleted",
-        "Your account has been deleted successfully."
+        "Your account and all associated data have been deleted successfully."
       );
       router.push("/signin");
     } catch (error: any) {

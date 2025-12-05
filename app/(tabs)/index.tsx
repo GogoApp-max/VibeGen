@@ -5,8 +5,20 @@ import { SpotsSelector } from "@/components/discover/SpotsSelector";
 import { StyleSection } from "@/components/discover/StyleSection";
 import { categories, styles } from "@/constants/discover";
 import { useAuth } from "@/contexts/AuthContext";
+import {
+  removeCustomCategory as deleteCustomCategory,
+  removeCustomStyle as deleteCustomStyle,
+  getCustomCategories,
+  getCustomStyles,
+  addCustomCategory as saveCustomCategory,
+  addCustomStyle as saveCustomStyle,
+} from "@/services/customPreferences";
 import { generateVibeRecommendations } from "@/services/gemini";
 import { getSavedItems } from "@/services/savedItems";
+import {
+  getExcludedPlacesFromHistory,
+  saveSearchHistory,
+} from "@/services/searchHistory";
 import * as Location from "expo-location";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
@@ -32,6 +44,36 @@ export default function Discover() {
   const [customCategories, setCustomCategories] = useState<string[]>([]);
   const [customCategoryInput, setCustomCategoryInput] = useState("");
   const [location, setLocation] = useState("");
+  const [isLoadingPreferences, setIsLoadingPreferences] = useState(false);
+
+  // Load custom categories and styles when user is available
+  useEffect(() => {
+    const loadCustomPreferences = async () => {
+      if (!user) {
+        // Clear custom preferences if user logs out
+        setCustomCategories([]);
+        setCustomStyles([]);
+        return;
+      }
+
+      setIsLoadingPreferences(true);
+      try {
+        // Load custom categories
+        const categories = await getCustomCategories(user.id);
+        setCustomCategories(categories);
+
+        // Load custom styles
+        const styles = await getCustomStyles(user.id);
+        setCustomStyles(styles);
+      } catch (error) {
+        console.error("Failed to load custom preferences:", error);
+      } finally {
+        setIsLoadingPreferences(false);
+      }
+    };
+
+    loadCustomPreferences();
+  }, [user]);
 
   // Check location permission every time screen is focused
   useFocusEffect(
@@ -84,7 +126,7 @@ export default function Discover() {
     });
   };
 
-  const addCustomStyle = () => {
+  const addCustomStyle = async () => {
     const trimmedInput = customStyleInput.trim();
     if (
       trimmedInput &&
@@ -92,17 +134,44 @@ export default function Discover() {
       !styles.includes(trimmedInput) &&
       customStyles.length < 10
     ) {
+      // Update local state immediately for better UX
       setCustomStyles((prev) => [...prev, trimmedInput]);
       setCustomStyleInput("");
+
+      // Save to database (only if user is logged in)
+      if (user) {
+        try {
+          await saveCustomStyle(user.id, trimmedInput);
+        } catch (error) {
+          console.error("Failed to save custom style:", error);
+          // Revert local state if save fails
+          setCustomStyles((prev) => prev.filter((s) => s !== trimmedInput));
+          Alert.alert(
+            "Error",
+            "Failed to save custom style. Please try again."
+          );
+        }
+      }
     }
   };
 
-  const removeCustomStyle = (styleToRemove: string) => {
+  const removeCustomStyle = async (styleToRemove: string) => {
+    // Update local state immediately
     setCustomStyles((prev) => prev.filter((s) => s !== styleToRemove));
     setSelectedStyles((prev) => prev.filter((s) => s !== styleToRemove));
+
+    // Delete from database (only if user is logged in)
+    if (user) {
+      try {
+        await deleteCustomStyle(user.id, styleToRemove);
+      } catch (error) {
+        console.error("Failed to delete custom style:", error);
+        // Could reload from database here if needed
+      }
+    }
   };
 
-  const addCustomCategory = () => {
+  const addCustomCategory = async () => {
     const trimmedInput = customCategoryInput.trim();
     if (
       trimmedInput &&
@@ -110,14 +179,41 @@ export default function Discover() {
       !categories.includes(trimmedInput) &&
       customCategories.length < 5
     ) {
+      // Update local state immediately for better UX
       setCustomCategories((prev) => [...prev, trimmedInput]);
       setCustomCategoryInput("");
+
+      // Save to database (only if user is logged in)
+      if (user) {
+        try {
+          await saveCustomCategory(user.id, trimmedInput);
+        } catch (error) {
+          console.error("Failed to save custom category:", error);
+          // Revert local state if save fails
+          setCustomCategories((prev) => prev.filter((c) => c !== trimmedInput));
+          Alert.alert(
+            "Error",
+            "Failed to save custom category. Please try again."
+          );
+        }
+      }
     }
   };
 
-  const removeCustomCategory = (categoryToRemove: string) => {
+  const removeCustomCategory = async (categoryToRemove: string) => {
+    // Update local state immediately
     setCustomCategories((prev) => prev.filter((c) => c !== categoryToRemove));
     setSelectedCategories((prev) => prev.filter((c) => c !== categoryToRemove));
+
+    // Delete from database (only if user is logged in)
+    if (user) {
+      try {
+        await deleteCustomCategory(user.id, categoryToRemove);
+      } catch (error) {
+        console.error("Failed to delete custom category:", error);
+        // Could reload from database here if needed
+      }
+    }
   };
 
   const handleSpotSelect = (num: number) => {
@@ -144,19 +240,43 @@ export default function Discover() {
     setIsGenerating(true);
 
     try {
-      // Get saved items to exclude from recommendations
+      // Get excluded items from multiple sources
       let excludedItems: Array<{ name: string; address: string }> = [];
+
       if (user) {
         try {
+          // 1. Get saved items to exclude
           const savedItems = await getSavedItems(user.id);
-          excludedItems = savedItems
+          const savedExclusions = savedItems
             .map((item) => ({
               name: item.recommendation.name,
               address: item.recommendation.address || "",
             }))
             .filter((item) => item.address); // Only include items with addresses
+
+          // 2. Get places from search history to exclude (prevents repetitive results)
+          const historyExclusions = await getExcludedPlacesFromHistory(
+            user.id,
+            7
+          ); // Last 7 days
+
+          // Combine both exclusion lists
+          excludedItems = [...savedExclusions, ...historyExclusions];
+
+          // Remove duplicates (same name and address)
+          const uniqueExclusions = new Map<
+            string,
+            { name: string; address: string }
+          >();
+          excludedItems.forEach((item) => {
+            const key = `${item.name.toLowerCase()}|${item.address.toLowerCase()}`;
+            if (!uniqueExclusions.has(key)) {
+              uniqueExclusions.set(key, item);
+            }
+          });
+          excludedItems = Array.from(uniqueExclusions.values());
         } catch (error) {
-          console.warn("Failed to fetch saved items for exclusion:", error);
+          console.warn("Failed to fetch excluded items:", error);
           // Continue without exclusion if fetch fails
         }
       }
@@ -169,6 +289,28 @@ export default function Discover() {
         location,
         excludedItems.length > 0 ? excludedItems : undefined
       );
+
+      // Save search to history (for future exclusion)
+      if (user && recommendations.length > 0) {
+        try {
+          const shownPlaces = recommendations.map((rec) => ({
+            name: rec.name,
+            address: rec.address || "",
+          }));
+
+          await saveSearchHistory(
+            user.id,
+            selectedCategories,
+            selectedStyles,
+            location,
+            numberOfSpots,
+            shownPlaces
+          );
+        } catch (error) {
+          console.warn("Failed to save search history:", error);
+          // Don't block the user if history save fails
+        }
+      }
       //Return mock data instead of calling API
       // const recommendations = [
       //   {

@@ -1,4 +1,5 @@
 import { AuthProvider, useAuth } from "@/contexts/AuthContext";
+import { RevenueCatProvider } from "@/contexts/RevenueCatContext";
 import { Stack } from "expo-router";
 import { ActivityIndicator, View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
@@ -22,6 +23,34 @@ function RootLayoutNav() {
       <Stack.Screen
         name="subscription-yearly"
         options={{ animation: "none" }}
+      />
+      <Stack.Screen
+        name="privacy-policy"
+        options={{
+          headerShown: false,
+          animation: "default",
+        }}
+      />
+      <Stack.Screen
+        name="terms-of-service"
+        options={{
+          headerShown: false,
+          animation: "default",
+        }}
+      />
+      <Stack.Screen
+        name="help-center"
+        options={{
+          headerShown: false,
+          animation: "default",
+        }}
+      />
+      <Stack.Screen
+        name="send-feedback"
+        options={{
+          headerShown: false,
+          animation: "default",
+        }}
       />
       {user ? (
         <>
@@ -77,7 +106,9 @@ export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <AuthProvider>
-        <RootLayoutNav />
+        <RevenueCatProvider>
+          <RootLayoutNav />
+        </RevenueCatProvider>
       </AuthProvider>
     </SafeAreaProvider>
   );

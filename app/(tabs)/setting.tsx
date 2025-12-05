@@ -1,23 +1,44 @@
 import { SettingsHeader } from "@/components/settings/SettingsHeader";
 import { SettingsItem } from "@/components/settings/SettingsItem";
 import { SettingsSection } from "@/components/settings/SettingsSection";
+import { RevenueCatPaywall } from "@/components/subscription/RevenueCatPaywall";
 import { useAuth } from "@/contexts/AuthContext";
+import { useRevenueCat } from "@/contexts/RevenueCatContext";
+import { formatExpirationDate } from "@/utils/subscription";
 import { Ionicons } from "@expo/vector-icons";
 import Constants from "expo-constants";
 import * as Haptics from "expo-haptics";
 import { useRouter } from "expo-router";
 import { useState } from "react";
-import { Alert, ScrollView, Text, TouchableOpacity, View } from "react-native";
+import {
+  ActivityIndicator,
+  Alert,
+  Linking,
+  Platform,
+  ScrollView,
+  Text,
+  TouchableOpacity,
+  View,
+} from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+// Note: RevenueCat UI Customer Center is available via the PaywallView component
+// For direct Customer Center access, we'll use platform-specific URLs as fallback
 
 export default function Setting() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { user, signOut, deleteAccount } = useAuth();
+  const {
+    isPro,
+    subscriptionStatus,
+    isLoading: revenueCatLoading,
+    restoreUserPurchases,
+  } = useRevenueCat();
+  const [showPaywall, setShowPaywall] = useState(false);
+  const [isRestoring, setIsRestoring] = useState(false);
   // const [isDarkTheme, setIsDarkTheme] = useState(false);
   // const [selectedLanguage, setSelectedLanguage] = useState("English");
   const userName = user?.name;
-  const [subscription] = useState<string | null>(null);
 
   // const handleLanguagePress = () => {
   //   Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -60,77 +81,112 @@ export default function Setting() {
 
   const handleHelpCenter = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    Alert.alert(
-      "Help Center",
-      "Visit our help center for FAQs and support articles.",
-      [
-        { text: "Cancel", style: "cancel" },
-        {
-          text: "Open",
-          onPress: () => {
-            // TODO: Navigate to help center or open web browser
-            Alert.alert("Info", "Help center will open in your browser");
-          },
-        },
-      ]
-    );
+    router.push({
+      pathname: "/help-center" as any,
+    });
   };
 
   const handleSendFeedback = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    Alert.alert("Send Feedback", "We'd love to hear your thoughts!", [
-      { text: "Cancel", style: "cancel" },
-      {
-        text: "Email Us",
-        onPress: () => {
-          // TODO: Open email client or feedback form
-          Alert.alert(
-            "Feedback",
-            "Email: feedback@vibefinder.com\n\nThank you for your feedback!"
-          );
-        },
-      },
-    ]);
+    router.push({
+      pathname: "/send-feedback" as any,
+    });
   };
 
   const handleTermsOfService = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    Alert.alert(
-      "Terms of Service",
-      "View our terms of service and user agreement.",
-      [
-        { text: "Cancel", style: "cancel" },
-        {
-          text: "View",
-          onPress: () => {
-            // TODO: Navigate to terms page or open web browser
-            Alert.alert("Info", "Terms of Service will open in your browser");
-          },
-        },
-      ]
-    );
+    router.push({
+      pathname: "/terms-of-service" as any,
+    });
   };
 
   const handlePrivacyPolicy = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    Alert.alert(
-      "Privacy Policy",
-      "Learn how we protect and handle your data.",
-      [
-        { text: "Cancel", style: "cancel" },
-        {
-          text: "View",
-          onPress: () => {
-            // TODO: Navigate to privacy policy page or open web browser
-            Alert.alert("Info", "Privacy Policy will open in your browser");
-          },
-        },
-      ]
-    );
+    router.push({
+      pathname: "/privacy-policy" as any,
+    });
   };
 
   const handleSubscriptionPress = () => {
-    router.push("/subscription");
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    if (!user) {
+      // Redirect to signin if not logged in
+      router.push("/signin");
+      return;
+    }
+    if (isPro) {
+      // If user has subscription, open Customer Center
+      handleManageSubscription();
+    } else {
+      // If no subscription, show paywall or navigate to subscription page
+      setShowPaywall(true);
+    }
+  };
+
+  const handleManageSubscription = async () => {
+    try {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+
+      // Open platform-specific subscription management
+      // RevenueCat Customer Center can be integrated via PaywallView component
+      // For now, we'll direct users to platform subscription management
+      if (Platform.OS === "ios") {
+        Linking.openURL("https://apps.apple.com/account/subscriptions");
+      } else if (Platform.OS === "android") {
+        Linking.openURL("https://play.google.com/store/account/subscriptions");
+      } else {
+        Alert.alert(
+          "Manage Subscription",
+          "Please manage your subscription through your App Store or Play Store account settings.",
+          [{ text: "OK" }]
+        );
+      }
+    } catch (error: any) {
+      console.error("Error opening subscription management:", error);
+      Alert.alert(
+        "Error",
+        "Failed to open subscription management. Please go to your App Store or Play Store account settings.",
+        [{ text: "OK" }]
+      );
+    }
+  };
+
+  const handleRestorePurchases = async () => {
+    try {
+      setIsRestoring(true);
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+      await restoreUserPurchases();
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      Alert.alert("Success", "Purchases restored successfully.", [
+        { text: "OK" },
+      ]);
+    } catch (error: any) {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+      Alert.alert(
+        "Restore Failed",
+        error.message || "Failed to restore purchases. Please try again.",
+        [{ text: "OK" }]
+      );
+    } finally {
+      setIsRestoring(false);
+    }
+  };
+
+  const getSubscriptionDisplayText = (): string => {
+    if (revenueCatLoading) {
+      return "Loading...";
+    }
+
+    if (isPro && subscriptionStatus) {
+      if (subscriptionStatus.expirationDate) {
+        return `VibeGen Pro - ${formatExpirationDate(
+          subscriptionStatus.expirationDate
+        )}`;
+      }
+      return "VibeGen Pro - Active";
+    }
+
+    return "Free tier";
   };
 
   return (
@@ -199,26 +255,69 @@ export default function Setting() {
             </View>
             <View className="flex-row items-center justify-between mb-3">
               <View className="flex-row items-center flex-1">
-                <Text
-                  className={`text-lg font-semibold ${
-                    subscription ? "text-tab-active" : "text-tab-inactive"
-                  }`}
-                >
-                  {subscription || "Free tier"}
-                </Text>
+                {revenueCatLoading ? (
+                  <ActivityIndicator size="small" color="#4A90E2" />
+                ) : (
+                  <Text
+                    className={`text-lg font-semibold ${
+                      isPro ? "text-tab-active" : "text-tab-inactive"
+                    }`}
+                  >
+                    {getSubscriptionDisplayText()}
+                  </Text>
+                )}
               </View>
             </View>
-            {!subscription && (
+            {isPro ? (
               <TouchableOpacity
-                onPress={handleSubscriptionPress}
+                onPress={handleManageSubscription}
                 activeOpacity={0.7}
                 className="bg-tab-active rounded-xl py-3 px-4 flex-row items-center justify-center"
               >
-                <Ionicons name="rocket" size={18} color="#FFFFFF" />
+                <Ionicons name="settings-outline" size={18} color="#FFFFFF" />
                 <Text className="text-white font-semibold text-base ml-2">
-                  View Subscription Plans
+                  Manage Subscription
                 </Text>
               </TouchableOpacity>
+            ) : (
+              <>
+                <TouchableOpacity
+                  onPress={handleSubscriptionPress}
+                  activeOpacity={0.7}
+                  className="bg-tab-active rounded-xl py-3 px-4 flex-row items-center justify-center mb-2"
+                >
+                  <Ionicons name="rocket" size={18} color="#FFFFFF" />
+                  <Text className="text-white font-semibold text-base ml-2">
+                    View Subscription Plans
+                  </Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  onPress={handleRestorePurchases}
+                  activeOpacity={0.7}
+                  disabled={isRestoring}
+                  className="bg-gray-200 rounded-xl py-3 px-4 flex-row items-center justify-center"
+                >
+                  {isRestoring ? (
+                    <>
+                      <ActivityIndicator size="small" color="#666666" />
+                      <Text className="text-gray-700 font-semibold text-base ml-2">
+                        Restoring...
+                      </Text>
+                    </>
+                  ) : (
+                    <>
+                      <Ionicons
+                        name="refresh-outline"
+                        size={18}
+                        color="#666666"
+                      />
+                      <Text className="text-gray-700 font-semibold text-base ml-2">
+                        Restore Purchases
+                      </Text>
+                    </>
+                  )}
+                </TouchableOpacity>
+              </>
             )}
           </View>
         </SettingsSection>
@@ -346,6 +445,15 @@ export default function Setting() {
           </Text>
         </View>
       </ScrollView>
+
+      {/* RevenueCat Paywall Modal */}
+      <RevenueCatPaywall
+        visible={showPaywall}
+        onClose={() => setShowPaywall(false)}
+        onPurchaseComplete={() => {
+          // Subscription status will be updated via context
+        }}
+      />
     </View>
   );
 }
