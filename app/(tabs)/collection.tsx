@@ -120,14 +120,30 @@ export default function Collection() {
       return;
     }
 
-    try {
-      await unsaveRecommendation(user.id, item.id);
-      setSavedItems((prev) => prev.filter((i) => i.id !== item.id));
-      // Update ref to reflect the change
-      currentItemIdsRef.current.delete(item.id);
-    } catch (error: any) {
-      Alert.alert("Error", error?.message || "Failed to remove item");
-    }
+    Alert.alert(
+      "Remove from Collection",
+      `Are you sure you want to remove "${item.name}" from your collection?`,
+      [
+        {
+          text: "Cancel",
+          style: "cancel",
+        },
+        {
+          text: "Remove",
+          style: "destructive",
+          onPress: async () => {
+            try {
+              await unsaveRecommendation(user.id, item.id);
+              setSavedItems((prev) => prev.filter((i) => i.id !== item.id));
+              // Update ref to reflect the change
+              currentItemIdsRef.current.delete(item.id);
+            } catch (error: any) {
+              Alert.alert("Error", error?.message || "Failed to remove item");
+            }
+          },
+        },
+      ]
+    );
   };
 
   const scrollToImage = (index: number) => {

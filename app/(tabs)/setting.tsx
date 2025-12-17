@@ -43,48 +43,7 @@ export default function Setting() {
     limit: number;
     used: number;
   } | null>(null);
-  // const [isDarkTheme, setIsDarkTheme] = useState(false);
-  // const [selectedLanguage, setSelectedLanguage] = useState("English");
   const userName = user?.name;
-
-  // const handleLanguagePress = () => {
-  //   Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-  //   Alert.alert(
-  //     "Language",
-  //     "Select your preferred language",
-  //     [
-  //       { text: "Cancel", style: "cancel" },
-  //       {
-  //         text: "English",
-  //         onPress: () => {
-  //           setSelectedLanguage("English");
-  //           Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-  //         },
-  //       },
-  //       {
-  //         text: "中文",
-  //         onPress: () => {
-  //           setSelectedLanguage("中文");
-  //           Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-  //         },
-  //       },
-  //       {
-  //         text: "日本語",
-  //         onPress: () => {
-  //           setSelectedLanguage("日本語");
-  //           Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-  //         },
-  //       },
-  //     ],
-  //     { cancelable: true }
-  //   );
-  // };
-
-  // const handleThemeToggle = (value: boolean) => {
-  //   Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-  //   setIsDarkTheme(value);
-  //   // TODO: Implement actual theme switching with AsyncStorage or context
-  // };
 
   const handleHelpCenter = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -394,29 +353,6 @@ export default function Setting() {
         </SettingsSection>
 
         {/* App Settings */}
-        {/* <SettingsSection>
-          <SettingsItem
-            icon="globe-outline"
-            iconColor="#4A90E2"
-            label="Language"
-            value={selectedLanguage}
-            onPress={handleLanguagePress}
-            showChevron={true}
-            isLast={false}
-          />
-          <View className="flex-row items-center justify-between py-4 px-4">
-            <View className="flex-row items-center flex-1">
-              <View className="w-10 h-10 rounded-full items-center justify-center mr-3 bg-tab-active/20">
-                <Ionicons name="moon-outline" size={20} color="#4A90E2" />
-              </View>
-              <Text className="text-base text-gray-900 flex-1">Theme</Text>
-            </View>
-            <ThemeToggle
-              value={isDarkTheme}
-              onValueChange={handleThemeToggle}
-            />
-          </View>
-        </SettingsSection> */}
 
         {/* Help & Support */}
         <SettingsSection>

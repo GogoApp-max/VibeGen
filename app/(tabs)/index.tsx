@@ -73,7 +73,6 @@ export default function Discover() {
         setCustomStyles(styles);
       } catch (error) {
         console.error("Failed to load custom preferences:", error);
-      } finally {
       }
     };
 
@@ -399,41 +398,7 @@ export default function Discover() {
           // Don't block the user if history save fails
         }
       }
-      //Return mock data instead of calling API
-      // const recommendations = [
-      //   {
-      //     name: "Shibuya Sky",
-      //     vibeSummary:
-      //       "A stunning rooftop observation deck offering panoramic views of Tokyo's skyline, perfect for capturing Instagram-worthy moments with friends and family.",
-      //     address: "1-1-2 Shibuya, Shibuya City, Tokyo 150-0002, Japan",
-      //     tags: ["SNS Popular", "Family-Friendly", "Scenic Views", "Modern"],
-      //     category: "Attraction",
-      //     images: [
-      //       "https://images.unsplash.com/photo-1540959733332-eab4deabeeaf?w=800",
-      //       "https://images.unsplash.com/photo-1493514789931-683cb2d8921b?w=800",
-      //       "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=800",
-      //     ],
-      //     website: "https://www.shibuya-scramble-square.com/sky/",
-      //     openHours: "Daily: 10:00 AM - 10:30 PM",
-      //     phoneNumber: "+81-3-4221-4000",
-      //   },
-      //   {
-      //     name: "Tsukiji Outer Market",
-      //     vibeSummary:
-      //       "A vibrant food market experience where you can sample fresh sushi, street food, and local delicacies while immersing yourself in Tokyo's culinary culture.",
-      //     address: "4 Chome-16-2 Tsukiji, Chuo City, Tokyo 104-0045, Japan",
-      //     tags: ["Foodie", "Local Experience", "Authentic", "Street Food"],
-      //     category: "Market",
-      //     images: [
-      //       "https://images.unsplash.com/photo-1574071318508-1cdbab80d002?w=800",
-      //       "https://images.unsplash.com/photo-1559339352-11d035aa65de?w=800",
-      //       "https://images.unsplash.com/photo-1556910103-1c02745aae4d?w=800",
-      //     ],
-      //     website: "https://www.tsukiji.or.jp/english/",
-      //     openHours: "Daily: 5:00 AM - 2:00 PM",
-      //     phoneNumber: "+81-3-3542-1111",
-      //   },
-      // ];
+      
 
       // Navigate to results modal with parameters and recommendations
       router.push({
@@ -462,22 +427,26 @@ export default function Discover() {
     <View className="flex-1 bg-white">
       <MapSection location={location} onLocationChange={setLocation} />
       {rateLimitError && (
-        <View className="absolute top-4 left-4 right-4 z-20 bg-yellow-50 border border-yellow-200 rounded-lg p-3">
-          <Text className="text-yellow-800 text-sm">{rateLimitError}</Text>
+        <View className="absolute top-4 left-4 right-4 z-20 bg-yellow-50 border border-yellow-200 rounded-lg p-3 shadow-sm">
+          <Text className="text-yellow-800 text-sm font-medium">
+            {rateLimitError}
+          </Text>
         </View>
       )}
       {isGenerating && (
         <View className="absolute inset-0 z-10 items-center justify-center bg-white/95">
-          <ActivityIndicator size="large" color="#FFB347" className="mb-4" />
-          <Text className="text-base font-semibold text-gray-900">
-            Generating Your Vibe
-          </Text>
-          <Text className="text-sm text-gray-500 text-center">
-            AI is exploring the best Vibe for you
-          </Text>
-          <Text className="text-xs text-gray-400 text-center mt-4">
-            This may take a few moments...
-          </Text>
+          <View className="items-center">
+            <ActivityIndicator size="large" color="#FFB347" />
+            <Text className="text-lg font-semibold text-gray-900 mt-4">
+              Generating Your Vibe
+            </Text>
+            <Text className="text-sm text-gray-500 text-center mt-2 px-4">
+              AI is exploring the best Vibe for you
+            </Text>
+            <Text className="text-xs text-gray-400 text-center mt-3">
+              This may take a few moments...
+            </Text>
+          </View>
         </View>
       )}
 

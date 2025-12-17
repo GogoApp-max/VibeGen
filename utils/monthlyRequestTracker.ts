@@ -174,7 +174,7 @@ export async function getMonthlyRequestStatus(
     if (stored) {
       entry = JSON.parse(stored);
       // Check if we're in a new month
-      if (entry.monthYear !== currentMonthYear || now >= entry.resetAt) {
+      if (entry && (entry.monthYear !== currentMonthYear || now >= entry.resetAt)) {
         entry = null; // Month has reset
       }
     }

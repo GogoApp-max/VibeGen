@@ -4,7 +4,7 @@
  */
 
 interface DebounceEntry {
-  timeoutId: NodeJS.Timeout | null;
+  timeoutId: ReturnType<typeof setTimeout> | null;
   lastCallTime: number;
 }
 

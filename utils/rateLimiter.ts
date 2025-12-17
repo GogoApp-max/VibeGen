@@ -238,7 +238,7 @@ export async function getRateLimitStatus(
     let minuteEntry: RateLimitEntry | null = null;
     if (minuteStored) {
       minuteEntry = JSON.parse(minuteStored);
-      if (now >= minuteEntry.resetAt) {
+      if (minuteEntry && now >= minuteEntry.resetAt) {
         minuteEntry = null;
       }
     }
@@ -249,7 +249,7 @@ export async function getRateLimitStatus(
     let dailyEntry: RateLimitEntry | null = null;
     if (dailyStored) {
       dailyEntry = JSON.parse(dailyStored);
-      if (now >= dailyEntry.resetAt) {
+      if (dailyEntry && now >= dailyEntry.resetAt) {
         dailyEntry = null;
       }
     }

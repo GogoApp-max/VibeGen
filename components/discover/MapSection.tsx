@@ -33,30 +33,6 @@ export function MapSection({
   } | null>(null);
   const mapRef = useRef<MapView | null>(null);
 
-  // useEffect(() => {
-  //   const checkPermissionStatus = async () => {
-  //     const { status } = await Location.getForegroundPermissionsAsync();
-  //     if (status !== "granted") {
-  //       const { status: newStatus } =
-  //         await Location.requestForegroundPermissionsAsync();
-  //       if (newStatus !== "granted") {
-  //         Alert.alert(
-  //           "Location Permission Required",
-  //           "Please enable location permissions in your device settings.",
-  //           [
-  //             { text: "Cancel" },
-  //             {
-  //               text: "Open Settings",
-  //               onPress: () => Linking.openSettings(),
-  //             },
-  //           ]
-  //         );
-  //       }
-  //     }
-  //   };
-  //   checkPermissionStatus();
-  // }, []);
-
   // Sync currentLocation with location prop when it changes from parent
   useEffect(() => {
     if (location !== currentLocation) {

@@ -227,7 +227,7 @@ export default function Details() {
                   key={index}
                   className="bg-primary-blue/10 px-3 py-1.5 rounded-full"
                 >
-                  <Text className="text-xs font-medium text-primary-blue">
+                  <Text className="text-xs font-medium text-primary-classicBlue">
                     {tag}
                   </Text>
                 </View>
