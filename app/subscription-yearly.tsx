@@ -57,7 +57,7 @@ const plans: Plan[] = [
       "Unlimited location searches",
       "Save unlimited favorites",
       "Priority support",
-      "Export recommendations",
+      "Share recommendations",
     ],
     icon: "diamond-outline",
     iconColor: "#FFB347",

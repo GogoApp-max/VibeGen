@@ -176,6 +176,14 @@ export default function PrivacyPolicy() {
               Apple&apos;s privacy policy.
             </Text>
           </View>
+          <View className="mb-2">
+            <Text className="text-base text-gray-900 leading-6">
+              • <Text className="font-semibold">RevenueCat</Text> - We use
+              RevenueCat to manage subscriptions and in-app purchases.
+              RevenueCat processes subscription data and purchase information in
+              accordance with their privacy policy.
+            </Text>
+          </View>
         </View>
 
         <View className="mb-6">

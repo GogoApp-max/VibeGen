@@ -36,7 +36,7 @@ const faqSections: { title: string; items: FAQItem[] }[] = [
       {
         question: "What subscription plans are available?",
         answer:
-          "VibeGen offers two subscription tiers: Basic ($2.99/month or $29.99/year) with 30 AI recommendations per month, and Pro ($4.99/month or $49.99/year) with 100 AI recommendations per month. Both plans include unlimited location searches, unlimited favorites, and support.",
+          "VibeGen offers a free tier with 3 AI recommendations per month, plus two subscription tiers: Basic ($2.99/month or $29.99/year) with 30 AI recommendations per month, and Pro ($4.99/month or $49.99/year) with 100 AI recommendations per month. Free users can save up to 10 favorites, while Basic and Pro plans include unlimited location searches, unlimited favorites, and support.",
       },
       {
         question: "How do I cancel my subscription?",
@@ -56,7 +56,7 @@ const faqSections: { title: string; items: FAQItem[] }[] = [
       {
         question: "What happens if I exceed my monthly recommendation limit?",
         answer:
-          "If you reach your monthly limit, you'll need to wait until the next billing cycle or upgrade to a higher tier. Premium subscribers have unlimited recommendations.",
+          "If you reach your monthly limit, you'll need to wait until the next billing cycle (monthly limits reset at the start of each month) or upgrade to a higher tier. Free users get 3 recommendations per month, Basic users get 30, and Pro users get 100.",
       },
     ],
   },
@@ -76,7 +76,7 @@ const faqSections: { title: string; items: FAQItem[] }[] = [
       {
         question: "How do I save recommendations?",
         answer:
-          "After generating recommendations, you can tap the save icon on any recommendation you like. Saved recommendations are stored in your Collection tab and can be accessed anytime, even offline.",
+          "After generating recommendations, you can tap the save icon on any recommendation you like. Saved recommendations are stored in your Collection tab and can be accessed anytime, even offline. Free users can save up to 10 favorites, while Basic and Pro subscribers can save unlimited favorites.",
       },
       {
         question: "Can I share recommendations with others?",

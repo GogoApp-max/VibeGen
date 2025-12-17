@@ -1,6 +1,7 @@
 import { supabase } from "@/lib/supabase";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Session, User as SupabaseUser } from "@supabase/supabase-js";
+import Constants from "expo-constants";
 import { router } from "expo-router";
 import { createContext, useContext, useEffect, useState } from "react";
 import { Alert } from "react-native";
@@ -207,8 +208,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const resetPassword = async (email: string) => {
+    // IMPORTANT: Supabase password reset requires dashboard configuration
+    // The redirect URL must be whitelisted in Supabase Dashboard
+
+    // Option 1: Use deep link (requires whitelisting in Supabase Dashboard)
+    const appScheme = Constants.expoConfig?.scheme || "vibegen";
+    const redirectUrl = `${appScheme}://reset-password`;
+
+    // Option 2: If deep links don't work, you can use your Supabase project URL
+    // which will show a web page that can then redirect to the app
+    // const supabaseUrl = Constants.expoConfig?.extra?.supabaseUrl || process.env.EXPO_PUBLIC_SUPABASE_URL || "";
+    // const redirectUrl = `${supabaseUrl}/auth/v1/verify?redirect_to=${appScheme}://reset-password`;
+
     const { error } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: undefined, // For mobile apps, email will contain instructions
+      redirectTo: redirectUrl,
     });
 
     if (error) {
