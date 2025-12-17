@@ -5,6 +5,7 @@ import { SpotsSelector } from "@/components/discover/SpotsSelector";
 import { StyleSection } from "@/components/discover/StyleSection";
 import { categories, styles } from "@/constants/discover";
 import { useAuth } from "@/contexts/AuthContext";
+import { useRevenueCat } from "@/contexts/RevenueCatContext";
 import {
   removeCustomCategory as deleteCustomCategory,
   removeCustomStyle as deleteCustomStyle,
@@ -19,6 +20,12 @@ import {
   getExcludedPlacesFromHistory,
   saveSearchHistory,
 } from "@/services/searchHistory";
+import {
+  checkMonthlyRequestLimit,
+  incrementMonthlyRequestCount,
+} from "@/utils/monthlyRequestTracker";
+import { checkRateLimit } from "@/utils/rateLimiter";
+import { debounceRequest } from "@/utils/requestDebouncer";
 import * as Location from "expo-location";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
@@ -35,6 +42,7 @@ import {
 export default function Discover() {
   const router = useRouter();
   const { user } = useAuth();
+  const { isPro, subscriptionTier } = useRevenueCat();
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
   const [selectedStyles, setSelectedStyles] = useState<string[]>([]);
   const [numberOfSpots, setNumberOfSpots] = useState(1);
@@ -44,6 +52,7 @@ export default function Discover() {
   const [customCategories, setCustomCategories] = useState<string[]>([]);
   const [customCategoryInput, setCustomCategoryInput] = useState("");
   const [location, setLocation] = useState("");
+  const [rateLimitError, setRateLimitError] = useState<string | null>(null);
 
   // Load custom categories and styles when user is available
   useEffect(() => {
@@ -233,6 +242,81 @@ export default function Discover() {
   }, [selectedCategories, numberOfSpots]);
 
   const handleGenerate = async () => {
+    // Clear any previous rate limit errors
+    setRateLimitError(null);
+
+    // Check monthly request limit first
+    const monthlyLimitCheck = await checkMonthlyRequestLimit(
+      user?.id || null,
+      subscriptionTier || "FREE"
+    );
+    if (!monthlyLimitCheck.allowed) {
+      const resetDate = new Date(monthlyLimitCheck.resetAt);
+      const resetDateStr = resetDate.toLocaleDateString("en-US", {
+        month: "short",
+        day: "numeric",
+      });
+      const resetTimeStr = resetDate.toLocaleTimeString("en-US", {
+        hour: "numeric",
+        minute: "2-digit",
+      });
+
+      Alert.alert(
+        "Monthly Request Limit Reached",
+        `You've used all ${monthlyLimitCheck.limit} requests for this month. Your requests will reset on ${resetDateStr} at ${resetTimeStr}. Please upgrade your plan for more requests.`,
+        [
+          { text: "OK", style: "default" },
+          {
+            text: "View Plans",
+            style: "default",
+            onPress: () => router.push("/subscription"),
+          },
+        ]
+      );
+      return;
+    }
+
+    // Check rate limit before proceeding
+    const rateLimitCheck = await checkRateLimit(user?.id || null, isPro);
+    if (!rateLimitCheck.allowed) {
+      const resetDate = new Date(rateLimitCheck.resetAt);
+      const timeUntilReset = Math.ceil(
+        (rateLimitCheck.resetAt - Date.now()) / 1000 / 60
+      );
+      const limitType =
+        rateLimitCheck.limitType === "minute" ? "minute" : "day";
+
+      setRateLimitError(
+        `Rate limit exceeded. You've reached your ${limitType}ly limit. Please try again in ${timeUntilReset} minute(s).`
+      );
+      Alert.alert(
+        "Rate Limit Exceeded",
+        `You've reached your ${limitType}ly API call limit (${rateLimitCheck.remaining} remaining). Please try again later.`
+      );
+      return;
+    }
+
+    // Debounce the request to prevent rapid-fire calls
+    try {
+      await debounceRequest(
+        `generate_${user?.id || "anonymous"}`,
+        async () => {
+          await executeGenerate();
+        },
+        1000
+      );
+    } catch (error: any) {
+      // Handle debounce errors (rate too high)
+      if (error.message?.includes("rate too high")) {
+        Alert.alert("Too Fast", error.message);
+        return;
+      }
+      // Re-throw other errors
+      throw error;
+    }
+  };
+
+  const executeGenerate = async () => {
     setIsGenerating(true);
 
     try {
@@ -285,6 +369,14 @@ export default function Discover() {
         location,
         excludedItems.length > 0 ? excludedItems : undefined
       );
+
+      // Increment monthly request count after successful generation
+      try {
+        await incrementMonthlyRequestCount(user?.id || null);
+      } catch (error) {
+        console.warn("Failed to increment monthly request count:", error);
+        // Don't block the user if increment fails
+      }
 
       // Save search to history (for future exclusion)
       if (user && recommendations.length > 0) {
@@ -356,6 +448,7 @@ export default function Discover() {
       });
     } catch (error: any) {
       console.error("Failed to generate recommendations:", error);
+      // Error messages are already sanitized in the service layer
       const errorMessage =
         error?.message ||
         "Failed to generate recommendations. Please try again.";
@@ -368,6 +461,11 @@ export default function Discover() {
   return (
     <View className="flex-1 bg-white">
       <MapSection location={location} onLocationChange={setLocation} />
+      {rateLimitError && (
+        <View className="absolute top-4 left-4 right-4 z-20 bg-yellow-50 border border-yellow-200 rounded-lg p-3">
+          <Text className="text-yellow-800 text-sm">{rateLimitError}</Text>
+        </View>
+      )}
       {isGenerating && (
         <View className="absolute inset-0 z-10 items-center justify-center bg-white/95">
           <ActivityIndicator size="large" color="#FFB347" className="mb-4" />

@@ -5,23 +5,52 @@ import Purchases, {
 } from "react-native-purchases";
 
 // RevenueCat API Key
-const REVENUECAT_API_KEY = "test_jQDPSOlfQZSNZAAsbAUWwVirHaK";
+// Note: In Expo, environment variables must be prefixed with EXPO_PUBLIC_ to be accessible in client-side code
+const REVENUECAT_API_KEY =
+  process.env.EXPO_PUBLIC_REVENUECAT_API_KEY ||
+  process.env.EXPO_REVENUECAT_API_KEY; // Fallback for backward compatibility
 
-// Entitlement identifier
-export const ENTITLEMENT_ID = "VibeGen Pro";
+if (!REVENUECAT_API_KEY) {
+  console.error(
+    "REVENUECAT_API_KEY is not set. Please add EXPO_PUBLIC_REVENUECAT_API_KEY to your .env file"
+  );
+  throw new Error(
+    "REVENUECAT_API_KEY is not set. Please add EXPO_PUBLIC_REVENUECAT_API_KEY to your .env file"
+  );
+}
 
-// Product identifiers - these should match your RevenueCat dashboard
-export const PRODUCT_IDS = {
-  MONTHLY: "monthly",
-  YEARLY: "yearly",
-};
+// Entitlement identifiers - must match RevenueCat dashboard exactly
+export const ENTITLEMENTS = {
+  PRO: "pro_access", // Highest priority - 100 requests/month
+  BASIC: "basic_access", // Lower priority - 30 requests/month
+} as const;
+
+// Legacy support - keeping for backward compatibility
+export const ENTITLEMENT_ID = ENTITLEMENTS.PRO;
+
+// Package identifiers - must match RevenueCat dashboard exactly
+// Based on your RevenueCat configuration, packages are: basic_monthly, basic_yearly, pro_monthly, pro_yearly
+export const PACKAGE_IDS = {
+  PRO_MONTHLY: "pro_monthly",
+  PRO_YEARLY: "pro_yearly",
+  BASIC_MONTHLY: "basic_monthly",
+  BASIC_YEARLY: "basic_yearly",
+} as const;
+
+// Offering identifier
+export const OFFERING_ID = "default";
+
+// Subscription tier type
+export type SubscriptionTier = "FREE" | "BASIC" | "PRO";
 
 export interface SubscriptionStatus {
   isActive: boolean;
+  tier: SubscriptionTier;
   entitlementId: string | null;
   expirationDate: Date | null;
   productIdentifier: string | null;
   willRenew: boolean;
+  requestsPerMonth: number;
 }
 
 /**
@@ -31,7 +60,7 @@ export async function initializeRevenueCat(userId?: string): Promise<void> {
   try {
     // Configure RevenueCat
     await Purchases.configure({
-      apiKey: REVENUECAT_API_KEY,
+      apiKey: REVENUECAT_API_KEY as string,
       appUserID: userId || undefined,
     });
 
@@ -92,7 +121,7 @@ export async function getCustomerInfo(): Promise<CustomerInfo> {
  * Check if user has active entitlement
  */
 export async function hasActiveEntitlement(
-  entitlementId: string = ENTITLEMENT_ID
+  entitlementId: string = ENTITLEMENTS.PRO
 ): Promise<boolean> {
   try {
     const customerInfo = await getCustomerInfo();
@@ -104,50 +133,114 @@ export async function hasActiveEntitlement(
 }
 
 /**
- * Get subscription status
+ * Get user's subscription tier based on entitlements
+ * Priority: PRO > BASIC > FREE
+ */
+export async function getSubscriptionTier(): Promise<SubscriptionTier> {
+  try {
+    const customerInfo = await getCustomerInfo();
+    const activeEntitlements = customerInfo.entitlements.active;
+
+    // Check for PRO first (highest priority)
+    if (activeEntitlements[ENTITLEMENTS.PRO]) {
+      return "PRO";
+    }
+
+    // Check for BASIC
+    if (activeEntitlements[ENTITLEMENTS.BASIC]) {
+      return "BASIC";
+    }
+
+    // No active subscription
+    return "FREE";
+  } catch (error) {
+    console.error("Error getting subscription tier:", error);
+    return "FREE";
+  }
+}
+
+/**
+ * Get requests per month based on subscription tier
+ */
+export function getRequestsPerMonth(tier: SubscriptionTier): number {
+  switch (tier) {
+    case "PRO":
+      return 100;
+    case "BASIC":
+      return 30;
+    case "FREE":
+      return 3;
+    default:
+      return 3;
+  }
+}
+
+/**
+ * Get subscription status with tier information
  */
 export async function getSubscriptionStatus(): Promise<SubscriptionStatus> {
   try {
     const customerInfo = await getCustomerInfo();
-    const entitlement = customerInfo.entitlements.active[ENTITLEMENT_ID];
+    const tier = await getSubscriptionTier();
+    const activeEntitlements = customerInfo.entitlements.active;
 
+    // Get the highest priority entitlement (PRO > BASIC)
+    let entitlement = activeEntitlements[ENTITLEMENTS.PRO];
     if (!entitlement) {
+      entitlement = activeEntitlements[ENTITLEMENTS.BASIC];
+    }
+
+    if (!entitlement || tier === "FREE") {
       return {
         isActive: false,
+        tier: "FREE",
         entitlementId: null,
         expirationDate: null,
         productIdentifier: null,
         willRenew: false,
+        requestsPerMonth: getRequestsPerMonth("FREE"),
       };
     }
 
     return {
       isActive: true,
+      tier,
       entitlementId: entitlement.identifier,
       expirationDate: entitlement.expirationDate
         ? new Date(entitlement.expirationDate)
         : null,
       productIdentifier: entitlement.productIdentifier || null,
       willRenew: entitlement.willRenew || false,
+      requestsPerMonth: getRequestsPerMonth(tier),
     };
   } catch (error) {
     console.error("Error getting subscription status:", error);
     return {
       isActive: false,
+      tier: "FREE",
       entitlementId: null,
       expirationDate: null,
       productIdentifier: null,
       willRenew: false,
+      requestsPerMonth: 3,
     };
   }
 }
 
 /**
  * Get available offerings
+ * Returns the "default" offering if available
  */
 export async function getOfferings(): Promise<PurchasesOffering | null> {
   try {
     const offerings = await Purchases.getOfferings();
+
+    // Try to get the "default" offering first
+    if (offerings.all[OFFERING_ID]) {
+      return offerings.all[OFFERING_ID];
+    }
+
+    // Fallback to current offering
     return offerings.current;
   } catch (error) {
     console.error("Error getting offerings:", error);
@@ -169,6 +262,31 @@ export async function getPackages(): Promise<PurchasesPackage[]> {
     console.error("Error getting packages:", error);
     return [];
   }
+}
+
+/**
+ * Filter packages by tier (Basic or Pro)
+ */
+export function filterPackagesByTier(
+  packages: PurchasesPackage[],
+  tier: "basic" | "pro"
+): PurchasesPackage[] {
+  const tierPrefix = tier === "pro" ? "pro_" : "basic_";
+  return packages.filter((pkg) =>
+    pkg.identifier.toLowerCase().startsWith(tierPrefix)
+  );
+}
+
+/**
+ * Find package by identifier
+ */
+export function findPackageByIdentifier(
+  packages: PurchasesPackage[],
+  identifier: string
+): PurchasesPackage | undefined {
+  return packages.find(
+    (pkg) => pkg.identifier.toLowerCase() === identifier.toLowerCase()
+  );
 }
 
 /**

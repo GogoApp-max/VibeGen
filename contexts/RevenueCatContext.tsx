@@ -1,15 +1,15 @@
 import { useAuth } from "@/contexts/AuthContext";
 import {
-  ENTITLEMENT_ID,
   getCustomerInfo,
   getOfferings,
   getSubscriptionStatus,
-  hasActiveEntitlement,
+  getSubscriptionTier,
   identifyUser,
   initializeRevenueCat,
   resetUser,
   restorePurchases,
   SubscriptionStatus,
+  SubscriptionTier,
 } from "@/services/revenuecat";
 import { createContext, useContext, useEffect, useState } from "react";
 import {
@@ -21,7 +21,8 @@ import {
 interface RevenueCatContextType {
   // State
   isLoading: boolean;
-  isPro: boolean;
+  isPro: boolean; // Legacy support - true if tier is PRO
+  subscriptionTier: SubscriptionTier;
   subscriptionStatus: SubscriptionStatus | null;
   customerInfo: CustomerInfo | null;
   currentOffering: PurchasesOffering | null;
@@ -45,7 +46,9 @@ export function RevenueCatProvider({
 }) {
   const { user } = useAuth();
   const [isLoading, setIsLoading] = useState(true);
-  const [isPro, setIsPro] = useState(false);
+  const [subscriptionTier, setSubscriptionTier] =
+    useState<SubscriptionTier>("FREE");
+  const [isPro, setIsPro] = useState(false); // Legacy support
   const [subscriptionStatus, setSubscriptionStatus] =
     useState<SubscriptionStatus | null>(null);
   const [customerInfo, setCustomerInfo] = useState<CustomerInfo | null>(null);
@@ -89,6 +92,7 @@ export function RevenueCatProvider({
           await resetUser();
           setCustomerInfo(null);
           setSubscriptionStatus(null);
+          setSubscriptionTier("FREE");
           setIsPro(false);
         } catch (error: any) {
           // Handle rate limit errors gracefully - they're not critical
@@ -96,6 +100,7 @@ export function RevenueCatProvider({
             console.log("Reset already in progress, clearing local state");
             setCustomerInfo(null);
             setSubscriptionStatus(null);
+            setSubscriptionTier("FREE");
             setIsPro(false);
             return;
           }
@@ -111,9 +116,10 @@ export function RevenueCatProvider({
       const info = await getCustomerInfo();
       setCustomerInfo(info);
 
-      // Check entitlement
-      const hasPro = await hasActiveEntitlement(ENTITLEMENT_ID);
-      setIsPro(hasPro);
+      // Get subscription tier
+      const tier = await getSubscriptionTier();
+      setSubscriptionTier(tier);
+      setIsPro(tier === "PRO"); // Legacy support
 
       // Get subscription status
       const status = await getSubscriptionStatus();
@@ -129,12 +135,21 @@ export function RevenueCatProvider({
       setCurrentOffering(offering);
 
       if (offering) {
-        setPackages(offering.availablePackages);
+        const availablePackages = offering.availablePackages;
+        console.log("✅ RevenueCat offering loaded:", {
+          identifier: offering.identifier,
+          packageCount: availablePackages.length,
+          packages: availablePackages.map((p) => p.identifier),
+        });
+        setPackages(availablePackages);
       } else {
+        console.warn(
+          "⚠️ No RevenueCat offering found. Check that 'default' offering exists and is set as current."
+        );
         setPackages([]);
       }
     } catch (error) {
-      console.error("Error refreshing offerings:", error);
+      console.error("❌ Error refreshing offerings:", error);
     }
   };
 
@@ -154,8 +169,9 @@ export function RevenueCatProvider({
 
   const checkEntitlement = async () => {
     try {
-      const hasPro = await hasActiveEntitlement(ENTITLEMENT_ID);
-      setIsPro(hasPro);
+      const tier = await getSubscriptionTier();
+      setSubscriptionTier(tier);
+      setIsPro(tier === "PRO"); // Legacy support
       await refreshCustomerInfo();
     } catch (error) {
       console.error("Error checking entitlement:", error);
@@ -167,6 +183,7 @@ export function RevenueCatProvider({
       value={{
         isLoading,
         isPro,
+        subscriptionTier,
         subscriptionStatus,
         customerInfo,
         currentOffering,

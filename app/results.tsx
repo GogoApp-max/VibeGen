@@ -1,5 +1,6 @@
 import { ConfirmationDialog } from "@/components/common/ConfirmationDialog";
 import { useAuth } from "@/contexts/AuthContext";
+import { useRevenueCat } from "@/contexts/RevenueCatContext";
 import { GeminiRecommendation } from "@/services/gemini";
 import {
   isItemSaved,
@@ -52,6 +53,7 @@ export default function Results() {
   const [selectedImageList, setSelectedImageList] = useState<string[]>([]);
   const [showBackConfirmation, setShowBackConfirmation] = useState(false);
   const { user } = useAuth();
+  const { subscriptionTier } = useRevenueCat();
   const imageScrollViewRef = useRef<ScrollView>(null);
 
   const screenWidth = Dimensions.get("window").width;
@@ -171,7 +173,7 @@ export default function Results() {
           return newSet;
         });
       } else {
-        await saveRecommendation(user.id, item);
+        await saveRecommendation(user.id, item, subscriptionTier || "FREE");
         setSavedItems((prev) => {
           const newSet = new Set(prev);
           newSet.add(item.id);
@@ -179,7 +181,25 @@ export default function Results() {
         });
       }
     } catch (error: any) {
-      Alert.alert("Error", error?.message || "Failed to save item");
+      const errorMessage = error?.message || "Failed to save item";
+      
+      // Check if it's a collection limit error
+      if (errorMessage.includes("Free plan users can save up to")) {
+        Alert.alert(
+          "Collection Limit Reached",
+          errorMessage,
+          [
+            { text: "OK", style: "default" },
+            {
+              text: "Upgrade Plan",
+              style: "default",
+              onPress: () => router.push("/subscription"),
+            },
+          ]
+        );
+      } else {
+        Alert.alert("Error", errorMessage);
+      }
     }
   };
 

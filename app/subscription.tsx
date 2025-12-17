@@ -1,6 +1,11 @@
 import { useAuth } from "@/contexts/AuthContext";
 import { useRevenueCat } from "@/contexts/RevenueCatContext";
-import { purchasePackage } from "@/services/revenuecat";
+import {
+  filterPackagesByTier,
+  findPackageByIdentifier,
+  PACKAGE_IDS,
+  purchasePackage,
+} from "@/services/revenuecat";
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { Redirect, useRouter } from "expo-router";
@@ -31,8 +36,8 @@ const plans: Plan[] = [
   {
     id: "basic",
     name: "Basic",
-    monthlyPrice: 4.99,
-    yearlyPrice: 49.99,
+    monthlyPrice: 2.99,
+    yearlyPrice: 29.99,
     features: [
       "30 AI recommendations per month",
       "Unlimited location searches",
@@ -45,8 +50,8 @@ const plans: Plan[] = [
   {
     id: "pro",
     name: "Pro",
-    monthlyPrice: 9.99,
-    yearlyPrice: 99.99,
+    monthlyPrice: 4.99,
+    yearlyPrice: 49.99,
     features: [
       "100 AI recommendations per month",
       "Unlimited location searches",
@@ -58,23 +63,6 @@ const plans: Plan[] = [
     iconColor: "#FFB347",
     popular: true,
   },
-  {
-    id: "premium",
-    name: "Premium",
-    monthlyPrice: 19.99,
-    yearlyPrice: 199.99,
-    features: [
-      "Unlimited AI recommendations",
-      "Unlimited location searches",
-      "Save unlimited favorites",
-      "Priority support",
-      "Export recommendations",
-      "Advanced filters",
-      "Multi-city planning",
-    ],
-    icon: "trophy-outline",
-    iconColor: "#9B59B6",
-  },
 ];
 
 export default function Subscription() {
@@ -84,14 +72,15 @@ export default function Subscription() {
   const {
     packages,
     refreshCustomerInfo,
+    subscriptionTier,
+    subscriptionStatus,
     isLoading: revenueCatLoading,
   } = useRevenueCat();
   const [purchasingPackageId, setPurchasingPackageId] = useState<string | null>(
     null
   );
-  const [monthlyPackages, setMonthlyPackages] = useState<PurchasesPackage[]>(
-    []
-  );
+  const [basicPackages, setBasicPackages] = useState<PurchasesPackage[]>([]);
+  const [proPackages, setProPackages] = useState<PurchasesPackage[]>([]);
 
   // Redirect to signin if not authenticated
   useEffect(() => {
@@ -101,13 +90,31 @@ export default function Subscription() {
   }, [user, authLoading, router]);
 
   useEffect(() => {
-    // Filter monthly packages
-    const monthly = packages.filter(
-      (pkg) =>
-        pkg.identifier.toLowerCase().includes("monthly") ||
-        pkg.identifier.toLowerCase().includes("month")
+    // Debug: Log all available packages
+    if (packages.length > 0) {
+      console.log(
+        "📦 Available RevenueCat packages:",
+        packages.map((p) => ({
+          identifier: p.identifier,
+          productId: p.product.identifier,
+          price: p.product.priceString,
+        }))
+      );
+    } else {
+      console.warn(
+        "⚠️ No packages available from RevenueCat. Check offering configuration."
+      );
+    }
+
+    // Filter packages by tier
+    const basic = filterPackagesByTier(packages, "basic").filter((pkg) =>
+      pkg.identifier.toLowerCase().includes("monthly")
     );
-    setMonthlyPackages(monthly);
+    const pro = filterPackagesByTier(packages, "pro").filter((pkg) =>
+      pkg.identifier.toLowerCase().includes("monthly")
+    );
+    setBasicPackages(basic);
+    setProPackages(pro);
   }, [packages]);
 
   // Show loading state while checking auth
@@ -144,24 +151,156 @@ export default function Subscription() {
       return;
     }
 
-    // Find matching package
-    const matchingPackage = monthlyPackages.find((pkg) => {
-      const identifier = pkg.identifier.toLowerCase();
-      return (
-        identifier.includes(plan.id.toLowerCase()) ||
-        identifier.includes("monthly")
+    // Check if this is the current plan (same tier AND same billing period)
+    const currentProductId =
+      subscriptionStatus?.productIdentifier?.toLowerCase() || "";
+    const isCurrentPlan =
+      subscriptionStatus?.tier === plan.id.toUpperCase() &&
+      currentProductId.includes("monthly");
+
+    if (isCurrentPlan) {
+      return; // Don't allow subscribing to current plan
+    }
+
+    // Check for billing period switch (monthly ↔ yearly, same tier)
+    const isSwitchingToYearly =
+      subscriptionStatus?.tier === plan.id.toUpperCase() &&
+      currentProductId.includes("monthly");
+    const isSwitchingToMonthly =
+      subscriptionStatus?.tier === plan.id.toUpperCase() &&
+      currentProductId.includes("yearly");
+
+    // Show upgrade/downgrade confirmation (tier change)
+    const isUpgrade = subscriptionStatus?.tier === "BASIC" && plan.id === "pro";
+    const isDowngrade =
+      subscriptionStatus?.tier === "PRO" && plan.id === "basic";
+
+    if (isSwitchingToYearly) {
+      // Switching from monthly to yearly (same tier)
+      const savings = plan.monthlyPrice * 12 - plan.yearlyPrice;
+      Alert.alert(
+        "Switch to Yearly Billing?",
+        `Switch to yearly billing and save $${savings.toFixed(
+          2
+        )} per year? You'll be billed $${plan.yearlyPrice.toFixed(
+          2
+        )} today, and your current monthly subscription will be cancelled.`,
+        [
+          { text: "Cancel", style: "cancel" },
+          {
+            text: "Switch to Yearly",
+            onPress: () => proceedWithPurchase(plan),
+          },
+        ]
       );
-    });
+      return;
+    }
+
+    if (isSwitchingToMonthly) {
+      // Switching from yearly to monthly (same tier)
+      Alert.alert(
+        "Switch to Monthly Billing?",
+        `Switch to monthly billing at $${plan.monthlyPrice.toFixed(
+          2
+        )}/month? Your yearly subscription will be cancelled and you'll be billed monthly going forward.`,
+        [
+          { text: "Cancel", style: "cancel" },
+          {
+            text: "Switch to Monthly",
+            onPress: () => proceedWithPurchase(plan),
+          },
+        ]
+      );
+      return;
+    }
+
+    if (isUpgrade || isDowngrade) {
+      const action = isUpgrade ? "upgrade" : "downgrade";
+      const message = isUpgrade
+        ? "Upgrade to Pro? You'll get immediate access to 100 requests/month. Billing will be prorated."
+        : "Switch to Basic? You'll have 30 requests/month. Changes take effect at your next billing cycle.";
+
+      Alert.alert(
+        `${action.charAt(0).toUpperCase() + action.slice(1)} to ${plan.name}`,
+        message,
+        [
+          { text: "Cancel", style: "cancel" },
+          {
+            text: "Continue",
+            onPress: () => proceedWithPurchase(plan),
+          },
+        ]
+      );
+      return;
+    }
+
+    // For new subscriptions (no current plan), proceed directly
+    proceedWithPurchase(plan);
+  };
+
+  const proceedWithPurchase = async (plan: Plan) => {
+    if (!user) {
+      return;
+    }
+
+    // Debug: Log available packages
+    console.log(
+      "Available packages:",
+      packages.map((p) => p.identifier)
+    );
+    console.log("Looking for plan:", plan.id);
+
+    // Find matching package by exact identifier first
+    const packageId =
+      plan.id === "basic" ? PACKAGE_IDS.BASIC_MONTHLY : PACKAGE_IDS.PRO_MONTHLY;
+
+    let matchingPackage = findPackageByIdentifier(packages, packageId);
+
+    // Fallback: Try fuzzy matching if exact match fails
+    if (!matchingPackage) {
+      console.log("Exact match failed, trying fuzzy match for:", packageId);
+      matchingPackage = packages.find((pkg) => {
+        const identifier = pkg.identifier.toLowerCase();
+        const planMatch = identifier.includes(plan.id.toLowerCase());
+        const monthlyMatch =
+          identifier.includes("monthly") || identifier.includes("month");
+        return planMatch && monthlyMatch;
+      });
+    }
+
+    // Another fallback: Try matching by plan name in identifier
+    if (!matchingPackage) {
+      console.log("Fuzzy match failed, trying plan name match");
+      matchingPackage = packages.find((pkg) => {
+        const identifier = pkg.identifier.toLowerCase();
+        return (
+          ((plan.id === "basic" && identifier.includes("basic")) ||
+            (plan.id === "pro" && identifier.includes("pro"))) &&
+          (identifier.includes("monthly") || identifier.includes("month"))
+        );
+      });
+    }
 
     if (!matchingPackage) {
+      console.error(
+        "No matching package found. Available packages:",
+        packages.map((p) => ({
+          id: p.identifier,
+          productId: p.product.identifier,
+        }))
+      );
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
       Alert.alert(
         "Package Not Available",
-        "The subscription package is not available at this time. Please try again later.",
+        `The subscription package is not available. Please check RevenueCat configuration.\n\nLooking for: ${packageId}\nAvailable: ${
+          packages.map((p) => p.identifier).join(", ") || "none"
+        }`,
         [{ text: "OK" }]
       );
       return;
     }
+
+    console.log("Found matching package:", matchingPackage.identifier);
 
     try {
       setPurchasingPackageId(matchingPackage.identifier);
@@ -205,11 +344,11 @@ export default function Subscription() {
   };
 
   const getPackagePrice = (plan: Plan): string => {
-    // Try to find matching package and use its price
-    const matchingPackage = monthlyPackages.find((pkg) => {
-      const identifier = pkg.identifier.toLowerCase();
-      return identifier.includes(plan.id.toLowerCase());
-    });
+    // Find package by exact identifier
+    const packageId =
+      plan.id === "basic" ? PACKAGE_IDS.BASIC_MONTHLY : PACKAGE_IDS.PRO_MONTHLY;
+
+    const matchingPackage = findPackageByIdentifier(packages, packageId);
 
     if (matchingPackage) {
       return matchingPackage.product.priceString;
@@ -217,6 +356,14 @@ export default function Subscription() {
 
     // Fallback to hardcoded price
     return `$${plan.monthlyPrice.toFixed(2)}`;
+  };
+
+  const getCurrentPlanDisplay = (): string => {
+    if (!subscriptionStatus || subscriptionStatus.tier === "FREE") {
+      return "Free - 3 reqs/mo";
+    }
+    const tierName = subscriptionStatus.tier === "PRO" ? "Pro" : "Basic";
+    return `${tierName} - ${subscriptionStatus.requestsPerMonth} reqs/mo`;
   };
 
   return (
@@ -286,65 +433,82 @@ export default function Subscription() {
         </View>
 
         {/* Free Tier Info */}
-        <View className="bg-white rounded-2xl shadow-sm border border-gray-100 p-4 mb-4">
-          <View className="flex-row items-center mb-2">
-            <View className="w-10 h-10 rounded-full items-center justify-center mr-3 bg-gray-100">
-              <Ionicons name="gift-outline" size={20} color="#666666" />
+        {subscriptionTier === "FREE" && (
+          <View className="bg-white rounded-2xl shadow-sm border border-gray-100 p-4 mb-4">
+            <View className="flex-row items-center mb-2">
+              <View className="w-10 h-10 rounded-full items-center justify-center mr-3 bg-gray-100">
+                <Ionicons name="gift-outline" size={20} color="#666666" />
+              </View>
+              <Text className="text-lg font-semibold text-gray-900">
+                Free Tier
+              </Text>
             </View>
-            <Text className="text-lg font-semibold text-gray-900">
-              Free Tier
+            <Text className="text-sm text-gray-600 mb-3">
+              Start with our free tier and upgrade anytime:
             </Text>
+            <View className="flex-row items-start mb-2">
+              <Ionicons
+                name="checkmark-circle"
+                size={18}
+                color="#666666"
+                style={{ marginRight: 8 }}
+              />
+              <Text className="text-sm text-gray-600 flex-1">
+                3 AI recommendations per month
+              </Text>
+            </View>
+            <View className="flex-row items-start mb-2">
+              <Ionicons
+                name="checkmark-circle"
+                size={18}
+                color="#666666"
+                style={{ marginRight: 8 }}
+              />
+              <Text className="text-sm text-gray-600 flex-1">
+                Basic location search
+              </Text>
+            </View>
+            <View className="flex-row items-start">
+              <Ionicons
+                name="checkmark-circle"
+                size={18}
+                color="#666666"
+                style={{ marginRight: 8 }}
+              />
+              <Text className="text-sm text-gray-600 flex-1">
+                Save up to 10 favorites
+              </Text>
+            </View>
           </View>
-          <Text className="text-sm text-gray-600 mb-3">
-            Start with our free tier and upgrade anytime:
-          </Text>
-          <View className="flex-row items-start mb-2">
-            <Ionicons
-              name="checkmark-circle"
-              size={18}
-              color="#666666"
-              style={{ marginRight: 8 }}
-            />
-            <Text className="text-sm text-gray-600 flex-1">
-              3 AI recommendations per month
-            </Text>
-          </View>
-          <View className="flex-row items-start mb-2">
-            <Ionicons
-              name="checkmark-circle"
-              size={18}
-              color="#666666"
-              style={{ marginRight: 8 }}
-            />
-            <Text className="text-sm text-gray-600 flex-1">
-              Basic location search
-            </Text>
-          </View>
-          <View className="flex-row items-start">
-            <Ionicons
-              name="checkmark-circle"
-              size={18}
-              color="#666666"
-              style={{ marginRight: 8 }}
-            />
-            <Text className="text-sm text-gray-600 flex-1">
-              Save up to 10 favorites
-            </Text>
-          </View>
-        </View>
+        )}
 
         {/* Plans */}
         {plans.map((plan) => {
+          const currentProductId =
+            subscriptionStatus?.productIdentifier?.toLowerCase() || "";
+          const isCurrentPlan =
+            subscriptionStatus?.tier === plan.id.toUpperCase() &&
+            currentProductId.includes("monthly");
+          const isUpgrade =
+            subscriptionStatus?.tier === "BASIC" && plan.id === "pro";
+          const isDowngrade =
+            subscriptionStatus?.tier === "PRO" && plan.id === "basic";
+          const isSwitchingToYearly =
+            subscriptionStatus?.tier === plan.id.toUpperCase() &&
+            currentProductId.includes("monthly");
+
           return (
             <View
               key={plan.id}
-              className="bg-white rounded-2xl shadow-sm border-2 mb-4 overflow-hidden "
-              style={{ borderColor: "#E5E7EB" }}
+              className="bg-white rounded-2xl shadow-sm border-2 mb-4 overflow-hidden"
+              style={{
+                borderColor: isCurrentPlan ? "#FF6B35" : "#E5E7EB",
+              }}
             >
-              {plan.popular && (
-                <View className="bg-primary-orange py-1.5">
+              {isCurrentPlan && (
+                <View className="bg-primary-orange py-2 px-4">
                   <Text className="text-center text-white text-sm font-semibold">
-                    Most Popular
+                    Current Plan
                   </Text>
                 </View>
               )}
@@ -361,9 +525,25 @@ export default function Subscription() {
                     />
                   </View>
                   <View className="flex-1">
-                    <Text className="text-xl font-bold text-gray-900">
-                      {plan.name}
-                    </Text>
+                    <View className="flex-row items-center">
+                      <Text className="text-xl font-bold text-gray-900">
+                        {plan.name}
+                      </Text>
+                      {isUpgrade && (
+                        <View className="ml-2 bg-green-100 px-2 py-0.5 rounded">
+                          <Text className="text-xs text-green-700 font-semibold">
+                            Upgrade
+                          </Text>
+                        </View>
+                      )}
+                      {isDowngrade && (
+                        <View className="ml-2 bg-gray-100 px-2 py-0.5 rounded">
+                          <Text className="text-xs text-gray-700 font-semibold">
+                            Downgrade
+                          </Text>
+                        </View>
+                      )}
+                    </View>
                     <View className="mt-1">
                       <View className="flex-row items-baseline flex-wrap">
                         <Text className="text-2xl font-bold text-gray-900">
@@ -399,10 +579,18 @@ export default function Subscription() {
                 <TouchableOpacity
                   onPress={() => handleSubscribe(plan)}
                   className={`py-4 rounded-xl flex-row items-center justify-center ${
-                    plan.popular ? "bg-primary-orange" : "bg-tab-active"
+                    isCurrentPlan
+                      ? "bg-gray-300"
+                      : plan.popular
+                      ? "bg-primary-orange"
+                      : "bg-tab-active"
                   }`}
                   activeOpacity={0.8}
-                  disabled={purchasingPackageId !== null || revenueCatLoading}
+                  disabled={
+                    isCurrentPlan ||
+                    purchasingPackageId !== null ||
+                    revenueCatLoading
+                  }
                 >
                   {purchasingPackageId !== null ? (
                     <>
@@ -411,12 +599,44 @@ export default function Subscription() {
                         Processing...
                       </Text>
                     </>
+                  ) : isCurrentPlan ? (
+                    <Text className="text-center text-gray-600 font-semibold text-base">
+                      Current Plan
+                    </Text>
+                  ) : isSwitchingToYearly ? (
+                    <Text className="text-center text-white font-semibold text-base">
+                      Switch to Yearly
+                    </Text>
+                  ) : isUpgrade ? (
+                    <Text className="text-center text-white font-semibold text-base">
+                      Upgrade to {plan.name}
+                    </Text>
+                  ) : isDowngrade ? (
+                    <Text className="text-center text-white font-semibold text-base">
+                      Switch to {plan.name}
+                    </Text>
                   ) : (
                     <Text className="text-center text-white font-semibold text-base">
                       Subscribe to {plan.name}
                     </Text>
                   )}
                 </TouchableOpacity>
+
+                {isUpgrade && (
+                  <Text className="text-xs text-gray-500 text-center mt-2">
+                    Upgrade takes effect immediately. Billing is prorated.
+                  </Text>
+                )}
+                {isDowngrade && (
+                  <Text className="text-xs text-gray-500 text-center mt-2">
+                    Downgrade takes effect at next billing cycle.
+                  </Text>
+                )}
+                {isSwitchingToYearly && (
+                  <Text className="text-xs text-gray-500 text-center mt-2">
+                    Save 17% with yearly billing. Switch anytime.
+                  </Text>
+                )}
               </View>
             </View>
           );

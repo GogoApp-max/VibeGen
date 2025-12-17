@@ -4,6 +4,7 @@
  */
 
 import { getLocationPhotos } from "@/utils/geocoding";
+import { sanitizeErrorMessage } from "@/utils/inputValidator";
 
 export interface GeminiRecommendation {
   name: string;
@@ -94,7 +95,10 @@ export async function generateVibeRecommendations(
 ): Promise<GeminiRecommendation[]> {
   const apiKey = process.env.EXPO_PUBLIC_GEMINI_API_KEY;
 
-  if (!apiKey) throw new Error("API key not configured");
+  if (!apiKey) {
+    // Don't expose API key configuration details in production
+    throw new Error("Service configuration error");
+  }
 
   // CHANGED: Use the fastest, cheapest model that supports Search
   // gemini-2.0-flash is currently the best balance for this
@@ -201,7 +205,9 @@ export async function generateVibeRecommendations(
 
     return enrichedRecommendations;
   } catch (error) {
+    // Sanitize error messages for production
+    const sanitizedError = sanitizeErrorMessage(error);
     console.error("AI Recommendation Error:", error);
-    throw error;
+    throw new Error(sanitizedError);
   }
 }

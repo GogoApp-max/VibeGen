@@ -4,12 +4,13 @@ import { SettingsSection } from "@/components/settings/SettingsSection";
 import { RevenueCatPaywall } from "@/components/subscription/RevenueCatPaywall";
 import { useAuth } from "@/contexts/AuthContext";
 import { useRevenueCat } from "@/contexts/RevenueCatContext";
+import { getMonthlyRequestStatus } from "@/utils/monthlyRequestTracker";
 import { formatExpirationDate } from "@/utils/subscription";
 import { Ionicons } from "@expo/vector-icons";
 import Constants from "expo-constants";
 import * as Haptics from "expo-haptics";
-import { useRouter } from "expo-router";
-import { useState } from "react";
+import { useFocusEffect, useRouter } from "expo-router";
+import { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -30,12 +31,18 @@ export default function Setting() {
   const { user, signOut, deleteAccount } = useAuth();
   const {
     isPro,
+    subscriptionTier,
     subscriptionStatus,
     isLoading: revenueCatLoading,
     restoreUserPurchases,
   } = useRevenueCat();
   const [showPaywall, setShowPaywall] = useState(false);
   const [isRestoring, setIsRestoring] = useState(false);
+  const [monthlyRequestStatus, setMonthlyRequestStatus] = useState<{
+    remaining: number;
+    limit: number;
+    used: number;
+  } | null>(null);
   // const [isDarkTheme, setIsDarkTheme] = useState(false);
   // const [selectedLanguage, setSelectedLanguage] = useState("English");
   const userName = user?.name;
@@ -114,12 +121,23 @@ export default function Setting() {
       router.push("/signin");
       return;
     }
-    if (isPro) {
+
+    // Wait for RevenueCat to finish loading before checking subscription status
+    if (revenueCatLoading) {
+      // Still loading, don't do anything yet
+      return;
+    }
+
+    // Check if user has any active subscription (Basic or Pro)
+    const hasActiveSubscription =
+      subscriptionTier === "BASIC" || subscriptionTier === "PRO";
+
+    if (hasActiveSubscription) {
       // If user has subscription, open Customer Center
       handleManageSubscription();
     } else {
-      // If no subscription, show paywall or navigate to subscription page
-      setShowPaywall(true);
+      // If no subscription, navigate to subscription page
+      router.push("/subscription");
     }
   };
 
@@ -160,6 +178,8 @@ export default function Setting() {
       Alert.alert("Success", "Purchases restored successfully.", [
         { text: "OK" },
       ]);
+      // Refresh monthly request status after restore
+      await loadMonthlyRequestStatus();
     } catch (error: any) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
       Alert.alert(
@@ -172,21 +192,79 @@ export default function Setting() {
     }
   };
 
-  const getSubscriptionDisplayText = (): string => {
-    if (revenueCatLoading) {
-      return "Loading...";
+  const loadMonthlyRequestStatus = async () => {
+    try {
+      const tier = subscriptionTier || "FREE";
+      const status = await getMonthlyRequestStatus(user?.id || null, tier);
+      setMonthlyRequestStatus({
+        remaining: status.remaining,
+        limit: status.limit,
+        used: status.used,
+      });
+    } catch (error) {
+      console.error("Error loading monthly request status:", error);
     }
+  };
 
-    if (isPro && subscriptionStatus) {
-      if (subscriptionStatus.expirationDate) {
-        return `VibeGen Pro - ${formatExpirationDate(
-          subscriptionStatus.expirationDate
-        )}`;
+  // Load monthly request status when component mounts or subscription changes
+  useEffect(() => {
+    if (!revenueCatLoading && subscriptionTier) {
+      loadMonthlyRequestStatus();
+    }
+  }, [subscriptionTier, revenueCatLoading, user?.id]);
+
+  // Refresh monthly request status when screen is focused
+  useFocusEffect(
+    useCallback(() => {
+      if (!revenueCatLoading && subscriptionTier) {
+        loadMonthlyRequestStatus();
       }
-      return "VibeGen Pro - Active";
+    }, [subscriptionTier, revenueCatLoading, user?.id])
+  );
+
+  const getSubscriptionDisplay = () => {
+    if (revenueCatLoading) {
+      return (
+        <Text className="text-lg font-semibold text-gray-400">Loading...</Text>
+      );
     }
 
-    return "Free tier";
+    if (subscriptionStatus && subscriptionStatus.tier !== "FREE") {
+      const tierName = subscriptionStatus.tier === "PRO" ? "Pro" : "Basic";
+      const remaining =
+        monthlyRequestStatus?.remaining ?? subscriptionStatus.requestsPerMonth;
+      const textColor =
+        subscriptionTier !== "FREE" ? "text-tab-active" : "text-tab-inactive";
+
+      return (
+        <View className="flex-1">
+          <Text className={`text-lg font-semibold ${textColor}`}>
+            VibeGen {tierName}
+          </Text>
+          <Text className="text-sm text-gray-600 mt-1">
+            {remaining} requests left this month
+          </Text>
+          {subscriptionStatus.expirationDate && (
+            <Text className="text-xs text-gray-500 mt-1">
+              Expires {formatExpirationDate(subscriptionStatus.expirationDate)}
+            </Text>
+          )}
+        </View>
+      );
+    }
+
+    // For free tier, show remaining requests
+    const remaining = monthlyRequestStatus?.remaining ?? 3;
+    return (
+      <View className="flex-1">
+        <Text className="text-lg font-semibold text-tab-inactive">
+          Free tier
+        </Text>
+        <Text className="text-sm text-gray-600 mt-1">
+          {remaining} requests left this month
+        </Text>
+      </View>
+    );
   };
 
   return (
@@ -253,32 +331,40 @@ export default function Setting() {
                 Current Subscription
               </Text>
             </View>
-            <View className="flex-row items-center justify-between mb-3">
-              <View className="flex-row items-center flex-1">
-                {revenueCatLoading ? (
-                  <ActivityIndicator size="small" color="#4A90E2" />
-                ) : (
-                  <Text
-                    className={`text-lg font-semibold ${
-                      isPro ? "text-tab-active" : "text-tab-inactive"
-                    }`}
-                  >
-                    {getSubscriptionDisplayText()}
-                  </Text>
-                )}
-              </View>
+            <View className="mb-3">
+              {revenueCatLoading ? (
+                <ActivityIndicator size="small" color="#4A90E2" />
+              ) : (
+                getSubscriptionDisplay()
+              )}
             </View>
-            {isPro ? (
-              <TouchableOpacity
-                onPress={handleManageSubscription}
-                activeOpacity={0.7}
-                className="bg-tab-active rounded-xl py-3 px-4 flex-row items-center justify-center"
-              >
-                <Ionicons name="settings-outline" size={18} color="#FFFFFF" />
-                <Text className="text-white font-semibold text-base ml-2">
-                  Manage Subscription
-                </Text>
-              </TouchableOpacity>
+            {subscriptionTier !== "FREE" && !revenueCatLoading ? (
+              <>
+                <TouchableOpacity
+                  onPress={() => router.push("/subscription")}
+                  activeOpacity={0.7}
+                  className="bg-tab-active rounded-xl py-3 px-4 flex-row items-center justify-center mb-2"
+                >
+                  <Ionicons
+                    name="arrow-up-circle-outline"
+                    size={18}
+                    color="#FFFFFF"
+                  />
+                  <Text className="text-white font-semibold text-base ml-2">
+                    Change Plan
+                  </Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  onPress={handleManageSubscription}
+                  activeOpacity={0.7}
+                  className="bg-gray-200 rounded-xl py-3 px-4 flex-row items-center justify-center"
+                >
+                  <Ionicons name="settings-outline" size={18} color="#666666" />
+                  <Text className="text-gray-700 font-semibold text-base ml-2">
+                    Manage Subscription
+                  </Text>
+                </TouchableOpacity>
+              </>
             ) : (
               <>
                 <TouchableOpacity
@@ -297,25 +383,10 @@ export default function Setting() {
                   disabled={isRestoring}
                   className="bg-gray-200 rounded-xl py-3 px-4 flex-row items-center justify-center"
                 >
-                  {isRestoring ? (
-                    <>
-                      <ActivityIndicator size="small" color="#666666" />
-                      <Text className="text-gray-700 font-semibold text-base ml-2">
-                        Restoring...
-                      </Text>
-                    </>
-                  ) : (
-                    <>
-                      <Ionicons
-                        name="refresh-outline"
-                        size={18}
-                        color="#666666"
-                      />
-                      <Text className="text-gray-700 font-semibold text-base ml-2">
-                        Restore Purchases
-                      </Text>
-                    </>
-                  )}
+                  <Ionicons name="refresh-outline" size={18} color="#666666" />
+                  <Text className="text-gray-700 font-semibold text-base ml-2">
+                    Restore Purchases
+                  </Text>
                 </TouchableOpacity>
               </>
             )}

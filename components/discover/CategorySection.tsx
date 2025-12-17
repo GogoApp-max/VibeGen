@@ -32,7 +32,7 @@ export function CategorySection({
       <View className="mb-4">
         <View className="flex-row items-center mb-1">
           <View className="w-8 h-8 rounded-lg bg-primary-blue/10 items-center justify-center mr-2">
-            <Ionicons name="pricetag" size={18} color="#87CEEB" />
+            <Ionicons name="pricetag" size={18} color="#4A90E2" />
           </View>
           <Text className="text-base font-semibold text-gray-900">
             Category

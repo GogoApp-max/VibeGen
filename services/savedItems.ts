@@ -21,10 +21,39 @@ export interface SavedItem {
   created_at: string;
 }
 
+/**
+ * Get the count of saved items for a user
+ */
+export const getSavedItemsCount = async (userId: string): Promise<number> => {
+  const { count, error } = await supabase
+    .from("saved_items")
+    .select("*", { count: "exact", head: true })
+    .eq("user_id", userId);
+
+  if (error) {
+    throw new Error(error.message);
+  }
+
+  return count || 0;
+};
+
 export const saveRecommendation = async (
   userId: string,
-  recommendation: SavedItem["recommendation"]
+  recommendation: SavedItem["recommendation"],
+  subscriptionTier: "FREE" | "BASIC" | "PRO" = "FREE"
 ): Promise<void> => {
+  // Check collection limit for free users
+  if (subscriptionTier === "FREE") {
+    const currentCount = await getSavedItemsCount(userId);
+    const FREE_COLLECTION_LIMIT = 10;
+    
+    if (currentCount >= FREE_COLLECTION_LIMIT) {
+      throw new Error(
+        `Free plan users can save up to ${FREE_COLLECTION_LIMIT} collections. Please upgrade to save more.`
+      );
+    }
+  }
+
   const { error } = await supabase.from("saved_items").insert({
     user_id: userId,
     recommendation: recommendation,

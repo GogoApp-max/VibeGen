@@ -36,7 +36,7 @@ const faqSections: { title: string; items: FAQItem[] }[] = [
       {
         question: "What subscription plans are available?",
         answer:
-          "VibeGen offers three subscription tiers: Basic ($4.99/month or $49.99/year), Pro ($9.99/month or $99.99/year), and Premium ($19.99/month or $199.99/year). Each tier offers different limits on AI recommendations per month, with Premium offering unlimited recommendations.",
+          "VibeGen offers two subscription tiers: Basic ($2.99/month or $29.99/year) with 30 AI recommendations per month, and Pro ($4.99/month or $49.99/year) with 100 AI recommendations per month. Both plans include unlimited location searches, unlimited favorites, and support.",
       },
       {
         question: "How do I cancel my subscription?",

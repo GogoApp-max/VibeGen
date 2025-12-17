@@ -13,6 +13,7 @@ module.exports = {
         },
         primary: {
           blue: "#87CEEB", //"#4A90E2"    "#87CEEB"
+          classicBlue: "#4A90E2",
           orange: "#FFB347",
         },
       },
