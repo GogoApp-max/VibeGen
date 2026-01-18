@@ -362,6 +362,22 @@ export default function Results() {
   };
 
   const handleShare = async () => {
+    // Check if user has Pro subscription
+    if (subscriptionTier !== "PRO") {
+      Alert.alert(
+        "Pro Feature",
+        "Sharing recommendations is available for Pro subscribers only. Upgrade to Pro to share your favorite recommendations with friends!",
+        [
+          { text: "Cancel", style: "cancel" },
+          {
+            text: "Upgrade to Pro",
+            onPress: () => router.push("/subscription"),
+          },
+        ]
+      );
+      return;
+    }
+
     try {
       const shareText =
         `🌟 Vibe Recommendations for ${location}\n\n` +
@@ -420,13 +436,17 @@ export default function Results() {
           <Text className="text-lg font-bold text-gray-900">
             Vibe Recommendations
           </Text>
-          <TouchableOpacity
-            onPress={handleShare}
-            className="bg-gray-50 rounded-full p-2"
-            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-          >
-            <Ionicons name="share-outline" size={20} color="#374151" />
-          </TouchableOpacity>
+          {subscriptionTier === "PRO" ? (
+            <TouchableOpacity
+              onPress={handleShare}
+              className="bg-gray-50 rounded-full p-2"
+              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+            >
+              <Ionicons name="share-outline" size={20} color="#374151" />
+            </TouchableOpacity>
+          ) : (
+            <View className="w-10" />
+          )}
         </View>
       </View>
 

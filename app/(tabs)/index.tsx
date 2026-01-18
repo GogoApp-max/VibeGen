@@ -35,6 +35,7 @@ import {
   KeyboardAvoidingView,
   Platform,
   ScrollView,
+  Switch,
   Text,
   View,
 } from "react-native";
@@ -53,6 +54,7 @@ export default function Discover() {
   const [customCategoryInput, setCustomCategoryInput] = useState("");
   const [location, setLocation] = useState("");
   const [rateLimitError, setRateLimitError] = useState<string | null>(null);
+  const [excludeHistoryPlaces, setExcludeHistoryPlaces] = useState(true);
 
   // Load custom categories and styles when user is available
   useEffect(() => {
@@ -275,24 +277,36 @@ export default function Discover() {
       return;
     }
 
-    // Check rate limit before proceeding
+    // Check rate limit - only block per-minute limits (rapid abuse), allow daily limits with warning
     const rateLimitCheck = await checkRateLimit(user?.id || null, isPro);
     if (!rateLimitCheck.allowed) {
-      const resetDate = new Date(rateLimitCheck.resetAt);
+      // Only block per-minute limits (rapid-fire abuse prevention)
+      if (rateLimitCheck.limitType === "minute") {
+        const timeUntilReset = Math.ceil(
+          (rateLimitCheck.resetAt - Date.now()) / 1000 / 60
+        );
+        setRateLimitError(
+          `Please wait ${timeUntilReset} minute(s) before your next request.`
+        );
+        return;
+      }
+      // For daily limits, show warning but allow request to proceed
       const timeUntilReset = Math.ceil(
         (rateLimitCheck.resetAt - Date.now()) / 1000 / 60
       );
-      const limitType =
-        rateLimitCheck.limitType === "minute" ? "minute" : "day";
-
       setRateLimitError(
-        `Rate limit exceeded. You've reached your ${limitType}ly limit. Please try again in ${timeUntilReset} minute(s).`
+        `Daily limit reached. Resets in ${Math.ceil(
+          timeUntilReset / 60
+        )} hour(s). Request will proceed.`
       );
-      Alert.alert(
-        "Rate Limit Exceeded",
-        `You've reached your ${limitType}ly API call limit (${rateLimitCheck.remaining} remaining). Please try again later.`
+    } else if (
+      rateLimitCheck.remaining <= 3 &&
+      rateLimitCheck.limitType === "daily"
+    ) {
+      // Show subtle warning when approaching daily limit
+      setRateLimitError(
+        `Only ${rateLimitCheck.remaining} daily request(s) remaining.`
       );
-      return;
     }
 
     // Debounce the request to prevent rapid-fire calls
@@ -334,10 +348,11 @@ export default function Discover() {
             .filter((item) => item.address); // Only include items with addresses
 
           // 2. Get places from search history to exclude (prevents repetitive results)
-          const historyExclusions = await getExcludedPlacesFromHistory(
-            user.id,
-            7
-          ); // Last 7 days
+          // Only if user has enabled this option
+          let historyExclusions: { name: string; address: string }[] = [];
+          if (excludeHistoryPlaces) {
+            historyExclusions = await getExcludedPlacesFromHistory(user.id, 7); // Last 7 days
+          }
 
           // Combine both exclusion lists
           excludedItems = [...savedExclusions, ...historyExclusions];
@@ -398,7 +413,6 @@ export default function Discover() {
           // Don't block the user if history save fails
         }
       }
-      
 
       // Navigate to results modal with parameters and recommendations
       router.push({
@@ -466,6 +480,22 @@ export default function Discover() {
               What&apos;s your Vibe?
             </Text>
 
+            {user && (
+              <View className="mb-2">
+                <View className="flex-row items-center justify-between bg-gray-50 rounded-lg px-3 py-2">
+                  <Text className="text-sm text-gray-700 flex-1">
+                    Exclude recent places
+                  </Text>
+                  <Switch
+                    value={excludeHistoryPlaces}
+                    onValueChange={setExcludeHistoryPlaces}
+                    trackColor={{ false: "#E5E5E5", true: "#FFB347" }}
+                    thumbColor="#FFFFFF"
+                    ios_backgroundColor="#E5E5E5"
+                  />
+                </View>
+              </View>
+            )}
             <SpotsSelector
               numberOfSpots={numberOfSpots}
               minSpots={selectedCategories.length}

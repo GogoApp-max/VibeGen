@@ -457,17 +457,6 @@ export default function Subscription() {
                 3 AI recommendations per month
               </Text>
             </View>
-            <View className="flex-row items-start mb-2">
-              <Ionicons
-                name="checkmark-circle"
-                size={18}
-                color="#666666"
-                style={{ marginRight: 8 }}
-              />
-              <Text className="text-sm text-gray-600 flex-1">
-                Basic location search
-              </Text>
-            </View>
             <View className="flex-row items-start">
               <Ionicons
                 name="checkmark-circle"

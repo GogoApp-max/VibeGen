@@ -14,6 +14,7 @@ export const categories = [
 ];
 
 export const styles = [
+  "Must-Visit",
   "SNS Popular",
   "Family-Friendly",
   "Romantic",
