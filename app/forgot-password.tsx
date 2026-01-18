@@ -71,11 +71,10 @@ export default function ForgotPassword() {
         <ScrollView
           className="flex-1"
           contentContainerStyle={{
-            paddingTop: insets.top + 20,
+            paddingTop: insets.top + 16,
             paddingBottom: insets.bottom + 40,
             paddingHorizontal: 24,
             flexGrow: 1,
-            justifyContent: "center",
           }}
           showsVerticalScrollIndicator={false}
         >
@@ -85,14 +84,14 @@ export default function ForgotPassword() {
               Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
               router.back();
             }}
-            className="mb-6 self-start"
+            className="mb-8 self-start"
             activeOpacity={0.7}
           >
             <Ionicons name="close" size={28} color="#1F2937" />
           </TouchableOpacity>
 
           {/* Success Icon */}
-          <View className="items-center mb-6">
+          <View className="items-center mb-8">
             <View className="w-20 h-20 rounded-full bg-green-100 items-center justify-center mb-4">
               <Ionicons name="checkmark-circle" size={48} color="#10B981" />
             </View>

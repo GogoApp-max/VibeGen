@@ -1,7 +1,6 @@
 import { supabase } from "@/lib/supabase";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Session, User as SupabaseUser } from "@supabase/supabase-js";
-import Constants from "expo-constants";
 import { router } from "expo-router";
 import { createContext, useContext, useEffect, useState } from "react";
 import { Alert } from "react-native";
@@ -19,6 +18,7 @@ interface AuthContextType {
   signUp: (email: string, password: string, name: string) => Promise<void>;
   signOut: () => Promise<void>;
   resetPassword: (email: string) => Promise<void>;
+  updatePassword: (newPassword: string) => Promise<void>;
   session: Session | undefined;
   deleteAccount: () => Promise<void>;
 }
@@ -82,6 +82,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       data: { subscription },
     } = supabase.auth.onAuthStateChange(async (event, session) => {
       setSession(session || undefined);
+
+      // Handle password recovery flow
+      if (event === "PASSWORD_RECOVERY") {
+        // User clicked password reset link, navigate to reset password page
+        // The session is a recovery session, not a full login session
+        router.replace("/reset-password");
+        setIsLoading(false);
+        return;
+      }
 
       if (session?.user) {
         const mappedUser = mapSupabaseUser(session.user);
@@ -208,20 +217,22 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const resetPassword = async (email: string) => {
-    // IMPORTANT: Supabase password reset requires dashboard configuration
-    // The redirect URL must be whitelisted in Supabase Dashboard
-
-    // Option 1: Use deep link (requires whitelisting in Supabase Dashboard)
-    const appScheme = Constants.expoConfig?.scheme || "vibegen";
-    const redirectUrl = `${appScheme}://reset-password`;
-
-    // Option 2: If deep links don't work, you can use your Supabase project URL
-    // which will show a web page that can then redirect to the app
-    // const supabaseUrl = Constants.expoConfig?.extra?.supabaseUrl || process.env.EXPO_PUBLIC_SUPABASE_URL || "";
-    // const redirectUrl = `${supabaseUrl}/auth/v1/verify?redirect_to=${appScheme}://reset-password`;
+    // Use deep link URL for password reset callback
+    // Format: vibegen://reset-password?token=...&type=recovery
+    const redirectUrl = "vibegen://reset-password";
 
     const { error } = await supabase.auth.resetPasswordForEmail(email, {
       redirectTo: redirectUrl,
+    });
+
+    if (error) {
+      throw new Error(error.message);
+    }
+  };
+
+  const updatePassword = async (newPassword: string) => {
+    const { error } = await supabase.auth.updateUser({
+      password: newPassword,
     });
 
     if (error) {
@@ -238,6 +249,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         signUp,
         signOut,
         resetPassword,
+        updatePassword,
         session,
         deleteAccount,
       }}

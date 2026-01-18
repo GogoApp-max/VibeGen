@@ -96,6 +96,14 @@ function RootLayoutNav() {
               presentation: "modal",
             }}
           />
+          <Stack.Screen
+            name="reset-password"
+            options={{
+              headerShown: false,
+              animation: "default",
+              presentation: "modal",
+            }}
+          />
         </>
       )}
     </Stack>
