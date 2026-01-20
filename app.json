@@ -12,6 +12,13 @@
       "supportsTablet": true,
       "bundleIdentifier": "com.gogoapps.vibegen",
       "infoPlist": {
+        "CFBundleIconName": "AppIcon",
+        "UISupportedInterfaceOrientations": [
+          "UIInterfaceOrientationPortrait",
+          "UIInterfaceOrientationPortraitUpsideDown",
+          "UIInterfaceOrientationLandscapeLeft",
+          "UIInterfaceOrientationLandscapeRight"
+        ],
         "NSAppTransportSecurity": {
           "NSAllowsArbitraryLoads": false,
           "NSExceptionDomains": {

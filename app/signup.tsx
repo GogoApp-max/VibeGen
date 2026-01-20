@@ -152,7 +152,7 @@ export default function SignUp() {
         {
           text: "View",
           onPress: () => {
-            // TODO: Navigate to terms page or open web browser
+            router.push("/terms-of-service");
           },
         },
       ]

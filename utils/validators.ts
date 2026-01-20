@@ -18,17 +18,6 @@ export const validateName = (name: string): ValidationResult => {
     return { isValid: false, error: "Name must be less than 30 characters" };
   }
 
-  // Check for valid name characters (Unicode letters, numbers, spaces, hyphens, apostrophes)
-  // This allows international characters like é, ñ, ü, etc., and numbers
-  // const nameRegex = /^[\p{L}\p{N}\s'-]+$/u;
-  // if (!nameRegex.test(trimmedName)) {
-  //   return {
-  //     isValid: false,
-  //     error:
-  //       "Name can only contain letters, numbers, spaces, hyphens, and apostrophes",
-  //   };
-  // }
-
   // Ensure name contains at least one letter or number character
   const hasLetterOrNumber = /[\p{L}\p{N}]/u.test(trimmedName);
   if (!hasLetterOrNumber) {
@@ -85,12 +74,6 @@ export const validatePassword = (password: string): ValidationResult => {
       error: "Password must be less than 72 characters",
     };
   }
-
-  // Optional: Add more password strength requirements
-  // const hasUpperCase = /[A-Z]/.test(password);
-  // const hasLowerCase = /[a-z]/.test(password);
-  // const hasNumber = /\d/.test(password);
-  // const hasSpecialChar = /[!@#$%^&*(),.?":{}|<>]/.test(password);
 
   return { isValid: true };
 };

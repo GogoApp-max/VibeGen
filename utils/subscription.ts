@@ -1,18 +1,4 @@
-import { getSubscriptionTier, SubscriptionTier } from "@/services/revenuecat";
-
-/**
- * Check if user has VibeGen Pro entitlement
- * Legacy function - use getSubscriptionTier() for new code
- */
-export async function isVibeGenPro(): Promise<boolean> {
-  try {
-    const tier = await getSubscriptionTier();
-    return tier === "PRO";
-  } catch (error) {
-    console.error("Error checking VibeGen Pro status:", error);
-    return false;
-  }
-}
+import { getSubscriptionTier } from "@/services/revenuecat";
 
 /**
  * Check if user has any active subscription (Basic or Pro)
@@ -24,18 +10,6 @@ export async function hasActiveSubscription(): Promise<boolean> {
   } catch (error) {
     console.error("Error checking subscription status:", error);
     return false;
-  }
-}
-
-/**
- * Get user's subscription tier
- */
-export async function getUserSubscriptionTier(): Promise<SubscriptionTier> {
-  try {
-    return await getSubscriptionTier();
-  } catch (error) {
-    console.error("Error getting subscription tier:", error);
-    return "FREE";
   }
 }
 
