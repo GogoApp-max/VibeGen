@@ -105,7 +105,12 @@ export default function SignIn() {
             keyboardType="email-address"
             autoCapitalize="none"
             autoComplete="email"
-            className="bg-white rounded-xl py-4 px-4 text-gray-900 border border-gray-200"
+            textContentType="emailAddress"
+            className="bg-white rounded-xl py-4 px-4 text-gray-900"
+            style={{
+              borderWidth: 1,
+              borderColor: "#E5E7EB",
+            }}
           />
         </View>
 
@@ -123,7 +128,12 @@ export default function SignIn() {
               secureTextEntry={!showPassword}
               autoCapitalize="none"
               autoComplete="password"
-              className="bg-white rounded-xl px-4 py-4 pr-12 text-gray-900 border border-gray-200"
+              textContentType="password"
+              className="bg-white rounded-xl px-4 py-4 pr-12 text-gray-900"
+              style={{
+                borderWidth: 1,
+                borderColor: "#E5E7EB",
+              }}
             />
             <TouchableOpacity
               onPress={() => {

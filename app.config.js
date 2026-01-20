@@ -11,7 +11,10 @@ export default {
     ios: {
       supportsTablet: true,
       bundleIdentifier: "com.gogoapps.vibegen",
-      buildNumber: "5",
+      buildNumber: "6",
+      config: {
+        googleMapsApiKey: process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY || "",
+      },
       infoPlist: {
         CFBundleIconName: "AppIcon",
         UISupportedInterfaceOrientations: [
@@ -94,6 +97,7 @@ export default {
       supabaseAnonKey: process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY || "",
       revenueCatApiKey: process.env.EXPO_PUBLIC_REVENUECAT_API_KEY || "",
       geminiApiKey: process.env.EXPO_PUBLIC_GEMINI_API_KEY || "",
+      googleMapsApiKey: process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY || "",
     },
   },
 };

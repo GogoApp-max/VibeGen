@@ -1,24 +1,24 @@
 import { useAuth } from "@/contexts/AuthContext";
 import {
-  validateConfirmPassword,
-  validateEmail,
-  validateName,
-  validatePassword,
+    validateConfirmPassword,
+    validateEmail,
+    validateName,
+    validatePassword,
 } from "@/utils/validators";
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
 import { useState } from "react";
 import {
-  ActivityIndicator,
-  Alert,
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
+    ActivityIndicator,
+    Alert,
+    KeyboardAvoidingView,
+    Platform,
+    ScrollView,
+    Text,
+    TextInput,
+    TouchableOpacity,
+    View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -207,9 +207,12 @@ export default function SignUp() {
             placeholderTextColor="#9CA3AF"
             autoCapitalize="words"
             autoComplete="name"
-            className={`bg-white rounded-xl px-4 py-4 text-gray-900 border ${
-              nameError ? "border-red-500" : "border-gray-200"
-            }`}
+            textContentType="name"
+            className="bg-white rounded-xl px-4 py-4 text-gray-900"
+            style={{
+              borderWidth: 1,
+              borderColor: nameError ? "#EF4444" : "#E5E7EB",
+            }}
           />
           {nameError && (
             <Text className="text-red-500 text-sm mt-1">{nameError}</Text>
@@ -234,9 +237,12 @@ export default function SignUp() {
             keyboardType="email-address"
             autoCapitalize="none"
             autoComplete="email"
-            className={`bg-white rounded-xl px-4 py-4 text-gray-900 border ${
-              emailError ? "border-red-500" : "border-gray-200"
-            }`}
+            textContentType="emailAddress"
+            className="bg-white rounded-xl px-4 py-4 text-gray-900"
+            style={{
+              borderWidth: 1,
+              borderColor: emailError ? "#EF4444" : "#E5E7EB",
+            }}
           />
           {emailError && (
             <Text className="text-red-500 text-sm mt-1">{emailError}</Text>
@@ -262,9 +268,12 @@ export default function SignUp() {
               secureTextEntry={!showPassword}
               autoCapitalize="none"
               autoComplete="password-new"
-              className={`bg-white rounded-xl px-4 py-4 pr-12 text-gray-900 border ${
-                passwordError ? "border-red-500" : "border-gray-200"
-              }`}
+              textContentType="newPassword"
+              className="bg-white rounded-xl px-4 py-4 pr-12 text-gray-900"
+              style={{
+                borderWidth: 1,
+                borderColor: passwordError ? "#EF4444" : "#E5E7EB",
+              }}
             />
             <TouchableOpacity
               onPress={() => {
@@ -308,9 +317,12 @@ export default function SignUp() {
               secureTextEntry={!showConfirmPassword}
               autoCapitalize="none"
               autoComplete="password-new"
-              className={`bg-white rounded-xl px-4 py-4 pr-12 text-gray-900 border ${
-                confirmPasswordError ? "border-red-500" : "border-gray-200"
-              }`}
+              textContentType="newPassword"
+              className="bg-white rounded-xl px-4 py-4 pr-12 text-gray-900"
+              style={{
+                borderWidth: 1,
+                borderColor: confirmPasswordError ? "#EF4444" : "#E5E7EB",
+              }}
             />
             <TouchableOpacity
               onPress={() => {
