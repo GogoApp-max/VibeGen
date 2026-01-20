@@ -1,8 +1,8 @@
 import Constants from "expo-constants";
 import Purchases, {
-    CustomerInfo,
-    PurchasesOffering,
-    PurchasesPackage,
+  CustomerInfo,
+  PurchasesOffering,
+  PurchasesPackage,
 } from "react-native-purchases";
 
 // RevenueCat API Key
@@ -51,12 +51,14 @@ export const ENTITLEMENTS = {
 export const ENTITLEMENT_ID = ENTITLEMENTS.PRO;
 
 // Package identifiers - must match RevenueCat dashboard exactly
-// Based on your RevenueCat configuration, packages are: basic_monthly, basic_yearly, pro_monthly, pro_yearly
+// Production product identifiers:
+// - basic_access: VibeGen_Basic_Monthly, VibeGen_Basic_Yearly
+// - pro_access: VibeGen_Pro_Monthly, VibeGen_Pro_Yearly
 export const PACKAGE_IDS = {
-  PRO_MONTHLY: "pro_monthly",
-  PRO_YEARLY: "pro_yearly",
-  BASIC_MONTHLY: "basic_monthly",
-  BASIC_YEARLY: "basic_yearly",
+  PRO_MONTHLY: "VibeGen_Pro_Monthly",
+  PRO_YEARLY: "VibeGen_Pro_Yearly",
+  BASIC_MONTHLY: "VibeGen_Basic_Monthly",
+  BASIC_YEARLY: "VibeGen_Basic_Yearly",
 } as const;
 
 // Offering identifier
@@ -300,7 +302,7 @@ export function filterPackagesByTier(
   packages: PurchasesPackage[],
   tier: "basic" | "pro"
 ): PurchasesPackage[] {
-  const tierPrefix = tier === "pro" ? "pro_" : "basic_";
+  const tierPrefix = tier === "pro" ? "vibegen_pro_" : "vibegen_basic_";
   return packages.filter((pkg) =>
     pkg.identifier.toLowerCase().startsWith(tierPrefix)
   );
