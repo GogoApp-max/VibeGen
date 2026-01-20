@@ -3,6 +3,7 @@
  * Optimized for Realism, Speed, and Cost
  */
 
+import Constants from "expo-constants";
 import { getLocationPhotos } from "@/utils/geocoding";
 import { sanitizeErrorMessage } from "@/utils/inputValidator";
 
@@ -93,7 +94,9 @@ export async function generateVibeRecommendations(
   location: string,
   excludedItems?: Array<{ name: string; address: string }>
 ): Promise<GeminiRecommendation[]> {
-  const apiKey = process.env.EXPO_PUBLIC_GEMINI_API_KEY;
+  const apiKey =
+    Constants.expoConfig?.extra?.geminiApiKey ||
+    process.env.EXPO_PUBLIC_GEMINI_API_KEY;
 
   if (!apiKey) {
     // Don't expose API key configuration details in production

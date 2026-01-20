@@ -1,3 +1,4 @@
+import Constants from "expo-constants";
 import Purchases, {
   CustomerInfo,
   PurchasesOffering,
@@ -6,17 +7,19 @@ import Purchases, {
 
 // RevenueCat API Key
 // Note: In Expo, environment variables must be prefixed with EXPO_PUBLIC_ to be accessible in client-side code
-const REVENUECAT_API_KEY =
-  process.env.EXPO_PUBLIC_REVENUECAT_API_KEY ||
-  process.env.EXPO_REVENUECAT_API_KEY; // Fallback for backward compatibility
+function getRevenueCatApiKey(): string {
+  const apiKey =
+    Constants.expoConfig?.extra?.revenueCatApiKey ||
+    process.env.EXPO_PUBLIC_REVENUECAT_API_KEY ||
+    process.env.EXPO_REVENUECAT_API_KEY; // Fallback for backward compatibility
 
-if (!REVENUECAT_API_KEY) {
-  console.error(
-    "REVENUECAT_API_KEY is not set. Please add EXPO_PUBLIC_REVENUECAT_API_KEY to your .env file"
-  );
-  throw new Error(
-    "REVENUECAT_API_KEY is not set. Please add EXPO_PUBLIC_REVENUECAT_API_KEY to your .env file"
-  );
+  if (!apiKey) {
+    throw new Error(
+      "REVENUECAT_API_KEY is not set. Please add EXPO_PUBLIC_REVENUECAT_API_KEY to your .env file or app.config.js extra field."
+    );
+  }
+
+  return apiKey;
 }
 
 // Entitlement identifiers - must match RevenueCat dashboard exactly
@@ -60,7 +63,7 @@ export async function initializeRevenueCat(userId?: string): Promise<void> {
   try {
     // Configure RevenueCat
     await Purchases.configure({
-      apiKey: REVENUECAT_API_KEY as string,
+      apiKey: getRevenueCatApiKey(),
       appUserID: userId || undefined,
     });
 

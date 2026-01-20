@@ -1,6 +1,20 @@
+import Constants from "expo-constants";
+
 interface GeocodeResult {
   name: string;
   address: string;
+}
+
+/**
+ * Get Google Maps API key from config or environment variables
+ */
+function getGoogleMapsApiKey(): string | undefined {
+  return (
+    Constants.expoConfig?.extra?.googleMapsApiKey ||
+    process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY ||
+    Constants.expoConfig?.extra?.geminiApiKey ||
+    process.env.EXPO_PUBLIC_GEMINI_API_KEY
+  );
 }
 
 /**
@@ -11,9 +25,7 @@ export async function reverseGeocode(
   latitude: number,
   longitude: number
 ): Promise<GeocodeResult> {
-  const API_KEY =
-    process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY ||
-    process.env.EXPO_PUBLIC_GEMINI_API_KEY;
+  const API_KEY = getGoogleMapsApiKey();
 
   // Try to use Google Geocoding API if API key is available
   if (API_KEY) {
@@ -69,9 +81,7 @@ export async function geocodeAddress(address: string): Promise<{
   latitude: number;
   longitude: number;
 } | null> {
-  const API_KEY =
-    process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY ||
-    process.env.EXPO_PUBLIC_GEMINI_API_KEY;
+  const API_KEY = getGoogleMapsApiKey();
 
   if (!API_KEY) {
     console.warn("No Google Maps API key found for geocoding.");
@@ -113,9 +123,7 @@ export interface PlaceSuggestion {
  * Search for place suggestions using Google Places Autocomplete API
  */
 export async function searchPlaces(query: string): Promise<PlaceSuggestion[]> {
-  const API_KEY =
-    process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY ||
-    process.env.EXPO_PUBLIC_GEMINI_API_KEY;
+  const API_KEY = getGoogleMapsApiKey();
 
   if (!API_KEY || !query || query.trim().length === 0) {
     if (!API_KEY) {
@@ -180,9 +188,7 @@ export async function getPlaceDetails(placeId: string): Promise<{
   name: string;
   address: string;
 } | null> {
-  const API_KEY =
-    process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY ||
-    process.env.EXPO_PUBLIC_GEMINI_API_KEY;
+  const API_KEY = getGoogleMapsApiKey();
 
   if (!API_KEY) {
     console.warn("No Google Maps API key found for place details.");
@@ -228,9 +234,7 @@ export async function findPlaceId(
   name: string,
   address: string
 ): Promise<string | null> {
-  const API_KEY =
-    process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY ||
-    process.env.EXPO_PUBLIC_GEMINI_API_KEY;
+  const API_KEY = getGoogleMapsApiKey();
 
   if (!API_KEY) {
     console.warn("No Google Maps API key found for place search.");
@@ -288,9 +292,7 @@ export async function getPlacePhotos(
   placeId: string,
   maxPhotos: number = 5
 ): Promise<string[]> {
-  const API_KEY =
-    process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY ||
-    process.env.EXPO_PUBLIC_GEMINI_API_KEY;
+  const API_KEY = getGoogleMapsApiKey();
 
   if (!API_KEY) {
     console.warn("No Google Maps API key found for place photos.");
