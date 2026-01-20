@@ -94,9 +94,24 @@ export async function generateVibeRecommendations(
   location: string,
   excludedItems?: Array<{ name: string; address: string }>
 ): Promise<GeminiRecommendation[]> {
-  const apiKey =
-    Constants.expoConfig?.extra?.geminiApiKey ||
-    process.env.EXPO_PUBLIC_GEMINI_API_KEY;
+  // Safe access to prevent Hermes crashes
+  let apiKey: string | undefined;
+  
+  try {
+    const extra = Constants.expoConfig?.extra;
+    if (extra && typeof extra === 'object' && 'geminiApiKey' in extra) {
+      const value = (extra as any).geminiApiKey;
+      if (typeof value === 'string' && value.length > 0) {
+        apiKey = value;
+      }
+    }
+    
+    if (!apiKey && typeof process !== 'undefined' && process.env) {
+      apiKey = process.env.EXPO_PUBLIC_GEMINI_API_KEY;
+    }
+  } catch (error) {
+    console.error("Error accessing Gemini API key:", error);
+  }
 
   if (!apiKey) {
     // Don't expose API key configuration details in production

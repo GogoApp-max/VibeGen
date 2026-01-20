@@ -7,14 +7,41 @@ interface GeocodeResult {
 
 /**
  * Get Google Maps API key from config or environment variables
+ * Safe access to prevent Hermes crashes
  */
 function getGoogleMapsApiKey(): string | undefined {
-  return (
-    Constants.expoConfig?.extra?.googleMapsApiKey ||
-    process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY ||
-    Constants.expoConfig?.extra?.geminiApiKey ||
-    process.env.EXPO_PUBLIC_GEMINI_API_KEY
-  );
+  try {
+    const extra = Constants.expoConfig?.extra;
+    
+    // Try googleMapsApiKey first
+    if (extra && typeof extra === 'object') {
+      if ('googleMapsApiKey' in extra) {
+        const value = (extra as any).googleMapsApiKey;
+        if (typeof value === 'string' && value.length > 0) {
+          return value;
+        }
+      }
+      
+      // Fallback to geminiApiKey
+      if ('geminiApiKey' in extra) {
+        const value = (extra as any).geminiApiKey;
+        if (typeof value === 'string' && value.length > 0) {
+          return value;
+        }
+      }
+    }
+    
+    // Fallback to process.env
+    if (typeof process !== 'undefined' && process.env) {
+      return process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY ||
+             process.env.EXPO_PUBLIC_GEMINI_API_KEY;
+    }
+    
+    return undefined;
+  } catch (error) {
+    console.error("Error accessing Google Maps API key:", error);
+    return undefined;
+  }
 }
 
 /**

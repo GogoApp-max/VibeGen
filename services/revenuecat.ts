@@ -1,25 +1,44 @@
 import Constants from "expo-constants";
 import Purchases, {
-  CustomerInfo,
-  PurchasesOffering,
-  PurchasesPackage,
+    CustomerInfo,
+    PurchasesOffering,
+    PurchasesPackage,
 } from "react-native-purchases";
 
 // RevenueCat API Key
 // Note: In Expo, environment variables must be prefixed with EXPO_PUBLIC_ to be accessible in client-side code
-function getRevenueCatApiKey(): string {
-  const apiKey =
-    Constants.expoConfig?.extra?.revenueCatApiKey ||
-    process.env.EXPO_PUBLIC_REVENUECAT_API_KEY ||
-    process.env.EXPO_REVENUECAT_API_KEY; // Fallback for backward compatibility
+function getRevenueCatApiKey(): string | null {
+  try {
+    // Safe access to prevent Hermes crashes
+    let apiKey: string | undefined;
+    
+    // Try Constants.expoConfig.extra first
+    const extra = Constants.expoConfig?.extra;
+    if (extra && typeof extra === 'object' && 'revenueCatApiKey' in extra) {
+      const value = (extra as any).revenueCatApiKey;
+      if (typeof value === 'string' && value.length > 0) {
+        apiKey = value;
+      }
+    }
+    
+    // Fallback to process.env
+    if (!apiKey && typeof process !== 'undefined' && process.env) {
+      apiKey = process.env.EXPO_PUBLIC_REVENUECAT_API_KEY || 
+               process.env.EXPO_REVENUECAT_API_KEY;
+    }
 
-  if (!apiKey) {
-    throw new Error(
-      "REVENUECAT_API_KEY is not set. Please add EXPO_PUBLIC_REVENUECAT_API_KEY to your .env file or app.config.js extra field."
-    );
+    if (!apiKey || typeof apiKey !== 'string' || apiKey.length === 0) {
+      console.error(
+        "❌ REVENUECAT_API_KEY is not set. Please add EXPO_PUBLIC_REVENUECAT_API_KEY to your .env file or app.config.js extra field."
+      );
+      return null;
+    }
+
+    return apiKey;
+  } catch (error) {
+    console.error("Error getting RevenueCat API key:", error);
+    return null;
   }
-
-  return apiKey;
 }
 
 // Entitlement identifiers - must match RevenueCat dashboard exactly
@@ -61,9 +80,16 @@ export interface SubscriptionStatus {
  */
 export async function initializeRevenueCat(userId?: string): Promise<void> {
   try {
+    const apiKey = getRevenueCatApiKey();
+    
+    if (!apiKey) {
+      console.warn("⚠️ RevenueCat API key not found. Skipping RevenueCat initialization.");
+      return;
+    }
+
     // Configure RevenueCat
     await Purchases.configure({
-      apiKey: getRevenueCatApiKey(),
+      apiKey,
       appUserID: userId || undefined,
     });
 

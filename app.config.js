@@ -11,7 +11,7 @@ export default {
     ios: {
       supportsTablet: true,
       bundleIdentifier: "com.gogoapps.vibegen",
-      buildNumber: "4",
+      buildNumber: "5",
       infoPlist: {
         CFBundleIconName: "AppIcon",
         UISupportedInterfaceOrientations: [
@@ -89,10 +89,11 @@ export default {
         projectId: "9b04d9ad-a4df-45a6-850a-bd87a49e7f8e",
       },
       // Environment variables will be available via process.env at build time
-      supabaseUrl: process.env.EXPO_PUBLIC_SUPABASE_URL,
-      supabaseAnonKey: process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY,
-      revenueCatApiKey: process.env.EXPO_PUBLIC_REVENUECAT_API_KEY,
-      geminiApiKey: process.env.EXPO_PUBLIC_GEMINI_API_KEY,
+      // Use empty string fallback to prevent undefined values that cause Hermes crashes
+      supabaseUrl: process.env.EXPO_PUBLIC_SUPABASE_URL || "",
+      supabaseAnonKey: process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY || "",
+      revenueCatApiKey: process.env.EXPO_PUBLIC_REVENUECAT_API_KEY || "",
+      geminiApiKey: process.env.EXPO_PUBLIC_GEMINI_API_KEY || "",
     },
   },
 };

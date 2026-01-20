@@ -4,6 +4,30 @@
  */
 import Constants from "expo-constants";
 
+// Safe helper to check if env var exists
+function hasEnvVar(key: string): boolean {
+  try {
+    const extra = Constants.expoConfig?.extra;
+    if (extra && typeof extra === 'object' && key in extra) {
+      const value = (extra as any)[key];
+      if (typeof value === 'string' && value.length > 0) {
+        return true;
+      }
+    }
+    
+    if (typeof process !== 'undefined' && process.env && process.env[key]) {
+      const value = process.env[key];
+      if (typeof value === 'string' && value.length > 0) {
+        return true;
+      }
+    }
+    
+    return false;
+  } catch (error) {
+    return false;
+  }
+}
+
 export function checkEnvironmentVariables(): {
   supabaseUrl: boolean;
   supabaseAnonKey: boolean;
@@ -12,23 +36,14 @@ export function checkEnvironmentVariables(): {
   googleMapsApiKey: boolean;
   allPresent: boolean;
 } {
-  const supabaseUrl =
-    !!Constants.expoConfig?.extra?.supabaseUrl ||
-    !!process.env.EXPO_PUBLIC_SUPABASE_URL;
-  const supabaseAnonKey =
-    !!Constants.expoConfig?.extra?.supabaseAnonKey ||
-    !!process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY;
-  const revenueCatApiKey =
-    !!Constants.expoConfig?.extra?.revenueCatApiKey ||
-    !!process.env.EXPO_PUBLIC_REVENUECAT_API_KEY;
-  const geminiApiKey =
-    !!Constants.expoConfig?.extra?.geminiApiKey ||
-    !!process.env.EXPO_PUBLIC_GEMINI_API_KEY;
+  const supabaseUrl = hasEnvVar('supabaseUrl') || hasEnvVar('EXPO_PUBLIC_SUPABASE_URL');
+  const supabaseAnonKey = hasEnvVar('supabaseAnonKey') || hasEnvVar('EXPO_PUBLIC_SUPABASE_ANON_KEY');
+  const revenueCatApiKey = hasEnvVar('revenueCatApiKey') || hasEnvVar('EXPO_PUBLIC_REVENUECAT_API_KEY');
+  const geminiApiKey = hasEnvVar('geminiApiKey') || hasEnvVar('EXPO_PUBLIC_GEMINI_API_KEY');
   // Google Maps API key is optional - falls back to Gemini API key
-  const googleMapsApiKey =
-    !!Constants.expoConfig?.extra?.googleMapsApiKey ||
-    !!process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY ||
-    !!geminiApiKey; // Falls back to Gemini key
+  const googleMapsApiKey = hasEnvVar('googleMapsApiKey') || 
+                          hasEnvVar('EXPO_PUBLIC_GOOGLE_MAPS_API_KEY') || 
+                          geminiApiKey; // Falls back to Gemini key
 
   const allPresent =
     supabaseUrl &&
