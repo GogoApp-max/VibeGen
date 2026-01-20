@@ -11,7 +11,7 @@ export default {
     ios: {
       supportsTablet: true,
       bundleIdentifier: "com.gogoapps.vibegen",
-      buildNumber: "3",
+      buildNumber: "4",
       infoPlist: {
         CFBundleIconName: "AppIcon",
         UISupportedInterfaceOrientations: [
