@@ -42,6 +42,13 @@ export default {
           },
         },
         ITSAppUsesNonExemptEncryption: false,
+        // Location permissions (REQUIRED for release builds)
+        NSLocationWhenInUseUsageDescription:
+          "VibeGen needs your location to show nearby recommendations and help you discover places.",
+        NSLocationAlwaysAndWhenInUseUsageDescription:
+          "VibeGen needs your location to show nearby recommendations and help you discover places.",
+        NSLocationAlwaysUsageDescription:
+          "VibeGen needs your location to show nearby recommendations and help you discover places.",
       },
     },
     android: {
