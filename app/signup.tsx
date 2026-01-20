@@ -206,8 +206,11 @@ export default function SignUp() {
             placeholder="Enter your name"
             placeholderTextColor="#9CA3AF"
             autoCapitalize="words"
+            autoCorrect={false}
             autoComplete="name"
             textContentType="name"
+            returnKeyType="next"
+            blurOnSubmit={false}
             className="bg-white rounded-xl px-4 py-4 text-gray-900"
             style={{
               borderWidth: 1,
@@ -236,8 +239,11 @@ export default function SignUp() {
             placeholderTextColor="#9CA3AF"
             keyboardType="email-address"
             autoCapitalize="none"
+            autoCorrect={false}
             autoComplete="email"
             textContentType="emailAddress"
+            returnKeyType="next"
+            blurOnSubmit={false}
             className="bg-white rounded-xl px-4 py-4 text-gray-900"
             style={{
               borderWidth: 1,
@@ -267,8 +273,11 @@ export default function SignUp() {
               placeholderTextColor="#9CA3AF"
               secureTextEntry={!showPassword}
               autoCapitalize="none"
+              autoCorrect={false}
               autoComplete="password-new"
               textContentType="newPassword"
+              returnKeyType="next"
+              blurOnSubmit={false}
               className="bg-white rounded-xl px-4 py-4 pr-12 text-gray-900"
               style={{
                 borderWidth: 1,
@@ -316,8 +325,12 @@ export default function SignUp() {
               placeholderTextColor="#9CA3AF"
               secureTextEntry={!showConfirmPassword}
               autoCapitalize="none"
+              autoCorrect={false}
               autoComplete="password-new"
               textContentType="newPassword"
+              returnKeyType="done"
+              blurOnSubmit={true}
+              onSubmitEditing={handleSignUp}
               className="bg-white rounded-xl px-4 py-4 pr-12 text-gray-900"
               style={{
                 borderWidth: 1,

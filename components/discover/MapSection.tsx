@@ -1,7 +1,7 @@
 import { geocodeAddress } from "@/utils/geocoding";
 import { Ionicons } from "@expo/vector-icons";
 import { useEffect, useRef, useState } from "react";
-import { Text, TouchableOpacity, View } from "react-native";
+import { Platform, Text, TouchableOpacity, View } from "react-native";
 import MapView, { Marker, PROVIDER_GOOGLE, Region } from "react-native-maps";
 import { FullScreenMap } from "./FullScreenMap";
 
@@ -83,7 +83,7 @@ export function MapSection({
       <View className="h-64 bg-gray-200 relative">
         <MapView
           ref={mapRef}
-          provider={PROVIDER_GOOGLE}
+          {...(Platform.OS === 'android' ? { provider: PROVIDER_GOOGLE } : {})}
           style={{ width: "100%", height: "100%" }}
           mapType="standard"
           initialRegion={region}

@@ -205,7 +205,7 @@ export default function Setting() {
           </Text>
           {subscriptionStatus.expirationDate && (
             <Text className="text-xs text-gray-500 mt-1">
-              Expires {formatExpirationDate(subscriptionStatus.expirationDate)}
+               {formatExpirationDate(subscriptionStatus.expirationDate)}
             </Text>
           )}
         </View>

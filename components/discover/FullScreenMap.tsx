@@ -13,6 +13,7 @@ import {
   FlatList,
   Linking,
   Modal,
+  Platform,
   Text,
   TextInput,
   TouchableOpacity,
@@ -562,7 +563,7 @@ export function FullScreenMap({
         <View className="flex-1 relative">
           <MapView
             ref={mapRef}
-            provider={PROVIDER_GOOGLE}
+            {...(Platform.OS === 'android' ? { provider: PROVIDER_GOOGLE } : {})}
             style={{ width: "100%", height: "100%" }}
             initialRegion={region}
             onPress={(event) => {

@@ -104,8 +104,11 @@ export default function SignIn() {
             placeholderTextColor="#9CA3AF"
             keyboardType="email-address"
             autoCapitalize="none"
+            autoCorrect={false}
             autoComplete="email"
             textContentType="emailAddress"
+            returnKeyType="next"
+            blurOnSubmit={false}
             className="bg-white rounded-xl py-4 px-4 text-gray-900"
             style={{
               borderWidth: 1,
@@ -127,8 +130,12 @@ export default function SignIn() {
               placeholderTextColor="#9CA3AF"
               secureTextEntry={!showPassword}
               autoCapitalize="none"
+              autoCorrect={false}
               autoComplete="password"
               textContentType="password"
+              returnKeyType="done"
+              blurOnSubmit={true}
+              onSubmitEditing={handleSignIn}
               className="bg-white rounded-xl px-4 py-4 pr-12 text-gray-900"
               style={{
                 borderWidth: 1,
