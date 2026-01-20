@@ -1,6 +1,8 @@
 import { AuthProvider, useAuth } from "@/contexts/AuthContext";
 import { RevenueCatProvider } from "@/contexts/RevenueCatContext";
+import { checkEnvironmentVariables } from "@/utils/checkEnvVars";
 import { Stack } from "expo-router";
+import { useEffect } from "react";
 import { ActivityIndicator, View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import "../app/globals.css";
@@ -111,6 +113,14 @@ function RootLayoutNav() {
 }
 
 export default function RootLayout() {
+  useEffect(() => {
+    // Check environment variables on app start (for debugging)
+    const envCheck = checkEnvironmentVariables();
+    if (!envCheck.allPresent) {
+      console.error("❌ Missing environment variables:", envCheck);
+    }
+  }, []);
+
   return (
     <SafeAreaProvider>
       <AuthProvider>
