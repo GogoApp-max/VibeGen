@@ -22,25 +22,27 @@ export function SpotsSelector({
   return (
     <View className="mb-8">
       <View className="mb-6">
-        <View className="flex-row items-center justify-between mb-1">
-          <View className="flex-1">
-            <View className="flex-row items-center mb-1">
-              <View className="w-8 h-8 rounded-lg bg-primary-blue/10 items-center justify-center mr-2">
-                <Ionicons name="map" size={18} color="#4A90E2" />
+        <View className="flex-row items-center justify-between mb-2">
+          <View className="flex-1 mr-4">
+            <View className="flex-row items-center mb-1.5">
+              <View className="w-9 h-9 rounded-xl bg-primary-blue/10 items-center justify-center mr-3">
+                <Ionicons name="map" size={20} color="#87CEEB" />
               </View>
-              <Text className="text-base font-semibold text-gray-900">
-                Number of Spots
-              </Text>
+              <View className="flex-1">
+                <Text className="text-lg font-bold text-gray-900">
+                  Number of Spots
+                </Text>
+                <Text className="text-xs text-gray-600 mt-0.5">
+                  How many places would you like to discover?
+                </Text>
+              </View>
             </View>
-            <Text className="text-xs text-gray-500">
-              Select how many places you&apos;d like to visit
-            </Text>
           </View>
-          <View className="flex-row items-center">
-            <Text className="text-2xl font-bold text-primary-orange mr-1">
+          <View className="flex-row items-baseline bg-primary-orange/10 px-3 py-2 rounded-xl">
+            <Text className="text-3xl font-bold text-primary-orange mr-1">
               {numberOfSpots}
             </Text>
-            <Text className="text-sm text-gray-500">
+            <Text className="text-sm font-medium text-gray-600">
               {numberOfSpots === 1 ? "spot" : "spots"}
             </Text>
           </View>

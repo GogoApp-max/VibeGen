@@ -54,7 +54,7 @@ export const saveRecommendation = async (
     }
   }
 
-  const { error } = await supabase.from("saved_items").insert({
+  const { error } = await (supabase.from("saved_items") as any).insert({
     user_id: userId,
     recommendation: recommendation,
   });
@@ -79,7 +79,7 @@ export const unsaveRecommendation = async (
   }
 
   // Find the item with matching recommendation id
-  const itemToDelete = data?.find(
+  const itemToDelete = (data as Array<{ id: string; recommendation: SavedItem["recommendation"] }> | null)?.find(
     (item) => item.recommendation?.id === recommendationId
   );
 
@@ -110,7 +110,7 @@ export const getSavedItems = async (userId: string): Promise<SavedItem[]> => {
     throw new Error(error.message);
   }
 
-  return data || [];
+  return (data as SavedItem[] | null) || [];
 };
 
 export const isItemSaved = async (
@@ -129,7 +129,7 @@ export const isItemSaved = async (
 
   // Check if any item has matching recommendation id
   return (
-    data?.some((item) => item.recommendation?.id === recommendationId) ?? false
+    (data as Array<{ recommendation: SavedItem["recommendation"] }> | null)?.some((item) => item.recommendation?.id === recommendationId) ?? false
   );
 };
 
@@ -147,7 +147,7 @@ export const getSavedItemIds = async (userId: string): Promise<string[]> => {
   }
 
   return (
-    data
+    (data as Array<{ recommendation: SavedItem["recommendation"] }> | null)
       ?.map((item) => item.recommendation?.id)
       .filter((id): id is string => Boolean(id)) || []
   );

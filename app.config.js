@@ -11,17 +11,13 @@ export default {
     ios: {
       supportsTablet: true,
       bundleIdentifier: "com.gogoapps.vibegen",
-      buildNumber: "6",
+      buildNumber: "7",
       config: {
         googleMapsApiKey: process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY || "",
       },
       infoPlist: {
         CFBundleIconName: "AppIcon",
         UISupportedInterfaceOrientations: [
-          "UIInterfaceOrientationPortrait",
-          "UIInterfaceOrientationPortraitUpsideDown",
-          "UIInterfaceOrientationLandscapeLeft",
-          "UIInterfaceOrientationLandscapeRight",
           "UIInterfaceOrientationPortrait",
           "UIInterfaceOrientationPortraitUpsideDown",
           "UIInterfaceOrientationLandscapeLeft",

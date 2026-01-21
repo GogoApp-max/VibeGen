@@ -30,17 +30,19 @@ export function StyleSection({
   return (
     <View className="mb-8">
       <View className="mb-4">
-        <View className="flex-row items-center mb-1">
-          <View className="w-8 h-8 rounded-lg bg-primary-blue/10 items-center justify-center mr-2">
-            <Ionicons name="color-palette" size={18} color="#4A90E2" />
+        <View className="flex-row items-center mb-1.5">
+          <View className="w-9 h-9 rounded-xl bg-primary-blue/10 items-center justify-center mr-3">
+            <Ionicons name="color-palette" size={20} color="#87CEEB" />
           </View>
-          <Text className="text-base font-semibold text-gray-900">
-            Style/Vibe
-          </Text>
+          <View className="flex-1">
+            <Text className="text-lg font-bold text-gray-900">
+              Style & Vibe
+            </Text>
+            <Text className="text-xs text-gray-600 mt-0.5">
+              Choose up to 3 styles that match your mood and preferences
+            </Text>
+          </View>
         </View>
-        <Text className="text-xs text-gray-500">
-          Set the atmosphere you&apos;re looking for
-        </Text>
       </View>
       <ScrollView
         horizontal

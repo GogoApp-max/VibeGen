@@ -25,14 +25,14 @@ export function GenerateButton({
       {isGenerating ? (
         <>
           <ActivityIndicator size="small" color="white" />
-          <Text className="text-white text-base font-semibold ml-2">
-            Generating...
+          <Text className="text-white text-base font-bold ml-2">
+            Finding Your Vibe...
           </Text>
         </>
       ) : (
         <>
-          <Ionicons name="sparkles" size={20} color="white" />
-          <Text className="text-white text-base font-semibold ml-2">
+          <Ionicons name="sparkles" size={22} color="white" />
+          <Text className="text-white text-base font-bold ml-2">
             Generate
           </Text>
         </>

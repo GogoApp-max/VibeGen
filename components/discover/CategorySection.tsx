@@ -30,17 +30,19 @@ export function CategorySection({
   return (
     <View className="mb-8">
       <View className="mb-4">
-        <View className="flex-row items-center mb-1">
-          <View className="w-8 h-8 rounded-lg bg-primary-blue/10 items-center justify-center mr-2">
-            <Ionicons name="pricetag" size={18} color="#4A90E2" />
+        <View className="flex-row items-center mb-1.5">
+          <View className="w-9 h-9 rounded-xl bg-primary-blue/10 items-center justify-center mr-3">
+            <Ionicons name="pricetag" size={20} color="#87CEEB" />
           </View>
-          <Text className="text-base font-semibold text-gray-900">
-            Category
-          </Text>
+          <View className="flex-1">
+            <Text className="text-lg font-bold text-gray-900">
+              Categories
+            </Text>
+            <Text className="text-xs text-gray-600 mt-0.5">
+              Select up to 5 types of places you&apos;re interested in
+            </Text>
+          </View>
         </View>
-        <Text className="text-xs text-gray-500">
-          Choose your preferred place types
-        </Text>
       </View>
       <ScrollView
         horizontal

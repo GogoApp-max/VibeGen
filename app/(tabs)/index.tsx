@@ -26,6 +26,7 @@ import {
 } from "@/utils/monthlyRequestTracker";
 import { checkRateLimit } from "@/utils/rateLimiter";
 import { debounceRequest } from "@/utils/requestDebouncer";
+import { Ionicons } from "@expo/vector-icons";
 import * as Location from "expo-location";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
@@ -441,23 +442,26 @@ export default function Discover() {
     <View className="flex-1 bg-white">
       <MapSection location={location} onLocationChange={setLocation} />
       {rateLimitError && (
-        <View className="absolute top-4 left-4 right-4 z-20 bg-yellow-50 border border-yellow-200 rounded-lg p-3 shadow-sm">
-          <Text className="text-yellow-800 text-sm font-medium">
-            {rateLimitError}
-          </Text>
+        <View className="absolute top-4 left-4 right-4 z-20 bg-yellow-50 border border-yellow-300 rounded-xl p-4 shadow-md">
+          <View className="flex-row items-start">
+            <Ionicons name="information-circle" size={20} color="#D97706" style={{ marginRight: 8, marginTop: 2 }} />
+            <Text className="text-yellow-900 text-sm font-medium flex-1 leading-5">
+              {rateLimitError}
+            </Text>
+          </View>
         </View>
       )}
       {isGenerating && (
         <View className="absolute inset-0 z-10 items-center justify-center bg-white/95">
           <View className="items-center">
             <ActivityIndicator size="large" color="#FFB347" />
-            <Text className="text-lg font-semibold text-gray-900 mt-4">
-              Generating Your Vibe
+            <Text className="text-xl font-bold text-gray-900 mt-4">
+              Crafting Your Perfect Recommendations
             </Text>
-            <Text className="text-sm text-gray-500 text-center mt-2 px-4">
-              AI is exploring the best Vibe for you
+            <Text className="text-sm text-gray-600 text-center mt-2 px-4">
+              Our AI is analyzing your preferences and finding the best spots for you
             </Text>
-            <Text className="text-xs text-gray-400 text-center mt-3">
+            <Text className="text-xs text-gray-500 text-center mt-3">
               This may take a few moments...
             </Text>
           </View>
@@ -476,16 +480,26 @@ export default function Discover() {
           keyboardShouldPersistTaps="handled"
         >
           <View className="px-4 pt-6">
-            <Text className="text-3xl font-bold text-black mb-8">
-              What&apos;s your Vibe?
-            </Text>
+            <View className="mb-6">
+              <Text className="text-3xl font-bold text-gray-900 mb-2">
+                Discover Your Perfect Vibe
+              </Text>
+              <Text className="text-base text-gray-600 leading-5">
+                Let AI curate personalized itineraries based on your preferences
+              </Text>
+            </View>
 
             {user && (
-              <View className="mb-2">
-                <View className="flex-row items-center justify-between bg-gray-50 rounded-lg px-3 py-2">
-                  <Text className="text-sm text-gray-700 flex-1">
-                    Exclude recent places
-                  </Text>
+              <View className="mb-4">
+                <View className="flex-row items-center justify-between bg-gray-50 rounded-xl px-4 py-3 border border-gray-100">
+                  <View className="flex-1 mr-3">
+                    <Text className="text-sm font-medium text-gray-900 mb-0.5">
+                      Exclude recent results
+                    </Text>
+                    <Text className="text-xs text-gray-500">
+                      Avoid places shown in your recent searches
+                    </Text>
+                  </View>
                   <Switch
                     value={excludeHistoryPlaces}
                     onValueChange={setExcludeHistoryPlaces}

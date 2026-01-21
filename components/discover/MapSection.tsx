@@ -106,10 +106,10 @@ export function MapSection({
           >
             <Ionicons name="location" size={18} color="#87CEEB" />
             <Text
-              className="flex-1 ml-2 font-medium text-gray-500"
+              className="flex-1 ml-2 font-medium text-gray-600"
               numberOfLines={1}
             >
-              {currentLocation || "Select location here from the map..."}
+              {currentLocation || "Tap to select a location or use your current location"}
             </Text>
             {currentLocation && (
               <TouchableOpacity

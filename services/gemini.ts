@@ -3,9 +3,9 @@
  * Optimized for Realism, Speed, and Cost
  */
 
-import Constants from "expo-constants";
 import { getLocationPhotos } from "@/utils/geocoding";
 import { sanitizeErrorMessage } from "@/utils/inputValidator";
+import Constants from "expo-constants";
 
 export interface GeminiRecommendation {
   name: string;
@@ -29,7 +29,21 @@ You are a local travel expert.
 1. You MUST use Google Search to find REAL, EXISTING places. 
 2. Verify the address, website, and phone number are currently valid.
 3. If a website or phone number is not found, leave it empty. DO NOT INVENT DATA.
-4. Return ONLY valid JSON matching the schema.
+4. Return ONLY valid JSON in this exact format (no markdown, no code blocks, just raw JSON):
+{
+  "recommendations": [
+    {
+      "name": "Place Name",
+      "vibeSummary": "Short description",
+      "address": "Full address",
+      "tags": ["tag1", "tag2"],
+      "category": "Category",
+      "website": "URL or empty string",
+      "openHours": "Hours or empty string",
+      "phoneNumber": "Phone or empty string"
+    }
+  ]
+}
 `;
 
 const RESPONSE_SCHEMA = {
@@ -83,6 +97,9 @@ function buildUserQuery(
       .join(", "); // Limit exclusion to save tokens
     query += ` Do not include: ${names}.`;
   }
+
+  // Explicitly request JSON format (since we can't use responseMimeType with search tool)
+  query += ` Return the results as valid JSON only, following the exact format specified in the system instructions.`;
 
   return query;
 }
@@ -146,8 +163,8 @@ export async function generateVibeRecommendations(
     tools: [{ google_search: {} }],
 
     generationConfig: {
-      responseMimeType: "application/json",
-      responseSchema: RESPONSE_SCHEMA,
+      // NOTE: responseMimeType and responseSchema cannot be used with google_search tool
+      // We request JSON format in the prompt and parse manually instead
       temperature: 0.7, // Slightly higher to allow diversity in recommendations
       maxOutputTokens: 2000,
     },
@@ -174,9 +191,27 @@ export async function generateVibeRecommendations(
     let parsedData: GeminiResponse;
 
     // Parsing Logic
+    // Since we can't use responseMimeType/responseSchema with google_search tool,
+    // we need to manually parse and validate the JSON response
+    // The response might be wrapped in markdown code blocks, so we extract JSON
     if (result.candidates?.[0]?.content?.parts?.[0]?.text) {
-      const jsonText = result.candidates[0].content.parts[0].text;
-      parsedData = JSON.parse(jsonText);
+      let jsonText = result.candidates[0].content.parts[0].text.trim();
+      
+      // Remove markdown code blocks if present (```json ... ``` or ``` ... ```)
+      jsonText = jsonText.replace(/^```(?:json)?\s*\n?/i, '').replace(/\n?```\s*$/i, '');
+      
+      try {
+        parsedData = JSON.parse(jsonText);
+        // Validate that we have the expected structure
+        if (!parsedData.recommendations || !Array.isArray(parsedData.recommendations)) {
+          console.warn("Invalid response structure, using empty recommendations");
+          parsedData = { recommendations: [] };
+        }
+      } catch (parseError) {
+        console.error("Failed to parse JSON response:", parseError);
+        console.error("Response text:", jsonText.substring(0, 500)); // Log first 500 chars for debugging
+        parsedData = { recommendations: [] };
+      }
     } else {
       // Fallback if structure varies
       parsedData = { recommendations: [] };
