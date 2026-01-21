@@ -38,9 +38,10 @@ export default function SignIn() {
       await signIn(email, password);
       router.push("/(tabs)");
       // Navigation will happen automatically via auth state change
-    } catch {
-      Alert.alert("Error", "Failed to sign in. Please try again.");
+    } catch (error: any) {
       setIsLoading(false);
+      const errorMessage = error?.message || "Failed to sign in. Please try again.";
+      Alert.alert("Error", errorMessage);
     }
   };
 

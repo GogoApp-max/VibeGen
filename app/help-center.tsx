@@ -16,158 +16,57 @@ const faqSections: { title: string; items: FAQItem[] }[] = [
       {
         question: "How does VibeGen work?",
         answer:
-          "VibeGen uses AI to generate personalized travel recommendations based on your preferences. Simply select your location on the map, choose categories (like restaurants, attractions, etc.), pick your preferred style or vibe, and specify how many spots you'd like. Our AI will then suggest the perfect destinations for you.",
+          "Select your location on the map, choose categories and styles, then generate personalized AI recommendations for your perfect spots.",
       },
       {
-        question: "Do I need to create an account?",
+        question: "Do I need an account?",
         answer:
-          "You can browse and generate recommendations without an account. However, creating an account allows you to save your favorite recommendations, access them across devices, and manage your subscription if you choose to upgrade.",
-      },
-      {
-        question: "How do I select a location?",
-        answer:
-          "Tap on the map to select your desired location. You can also search for a specific address or place name. The app will use this location to find nearby recommendations that match your preferences.",
+          "You can use VibeGen without an account, but creating one lets you save favorites and manage your subscription.",
       },
     ],
   },
   {
-    title: "Subscriptions & Billing",
+    title: "Subscriptions",
     items: [
       {
-        question: "What subscription plans are available?",
+        question: "What plans are available?",
         answer:
-          "VibeGen offers a free tier with 3 AI recommendations per month, plus two subscription tiers: Basic ($2.99/month or $29.99/year) with 30 AI recommendations per month, and Pro ($4.99/month or $49.99/year) with 100 AI recommendations per month. Free users can save up to 10 favorites, while Basic and Pro plans include unlimited location searches, unlimited favorites, and support.",
+          "Free: 3 recommendations/month. Basic: $2.99/month or $29.99/year for 30/month. Pro: $4.99/month or $49.99/year for 100/month. Both paid plans include unlimited favorites.",
       },
       {
-        question: "How do I cancel my subscription?",
+        question: "How do I cancel?",
         answer:
-          "You can cancel your subscription at any time through your App Store account settings. Go to Settings → [Your Name] → Subscriptions, find VibeGen, and tap Cancel Subscription. Your subscription will remain active until the end of the current billing period.",
-      },
-      {
-        question: "Will I be charged automatically?",
-        answer:
-          "Yes, subscriptions automatically renew unless canceled at least 24 hours before the end of the current period. Your account will be charged for renewal within 24 hours prior to the end of the current period. You can manage this in your App Store settings.",
-      },
-      {
-        question: "Can I get a refund?",
-        answer:
-          "Refunds are handled according to Apple's refund policy. You can request a refund through Apple's support system. Any unused portion of a free trial period will be forfeited when you purchase a subscription.",
-      },
-      {
-        question: "What happens if I exceed my monthly recommendation limit?",
-        answer:
-          "If you reach your monthly limit, you'll need to wait until the next billing cycle (monthly limits reset at the start of each month) or upgrade to a higher tier. Free users get 3 recommendations per month, Basic users get 30, and Pro users get 100.",
+          "Cancel anytime through App Store settings. Go to Settings → [Your Name] → Subscriptions → VibeGen → Cancel. Your subscription remains active until the end of the billing period.",
       },
     ],
   },
   {
-    title: "Features & Functionality",
+    title: "Features",
     items: [
       {
-        question: "How many categories can I select?",
+        question: "How do I save recommendations?",
         answer:
-          "You can select up to 5 categories at a time. This helps ensure focused and relevant recommendations. You can also create custom categories if the predefined ones don't match your needs.",
+          "Tap the save icon on any recommendation. Saved items appear in your Collection tab. Free users can save up to 10, subscribers get unlimited saves.",
       },
       {
         question: "Can I add custom categories or styles?",
         answer:
-          "Yes! You can create custom categories and styles to better match your preferences. Simply type your custom category or style in the input field and tap add. This helps personalize your recommendations even further.",
-      },
-      {
-        question: "How do I save recommendations?",
-        answer:
-          "After generating recommendations, you can tap the save icon on any recommendation you like. Saved recommendations are stored in your Collection tab and can be accessed anytime, even offline. Free users can save up to 10 favorites, while Basic and Pro subscribers can save unlimited favorites.",
-      },
-      {
-        question: "Can I share recommendations with others?",
-        answer:
-          "Yes, you can share recommendations with friends and family. Each recommendation includes details like address, description, and contact information that you can share.",
-      },
-      {
-        question: "How accurate are the recommendations?",
-        answer:
-          "Our AI uses real-time data and Google Search to provide accurate recommendations. However, we recommend verifying information like opening hours and availability before visiting, as details may change.",
+          "Yes! Type your custom category or style in the input field and tap add to personalize your recommendations.",
       },
     ],
   },
   {
-    title: "Account Management",
+    title: "Account",
     items: [
       {
-        question: "How do I change my account information?",
+        question: "How do I reset my password?",
         answer:
-          "You can update your name and email address through the Settings screen. Tap on your profile section to make changes to your account information.",
+          "On the sign-in screen, tap 'Forgot Password' and enter your email. You'll receive reset instructions via email.",
       },
       {
         question: "How do I delete my account?",
         answer:
-          "You can delete your account at any time by going to Settings → Delete Account. This will permanently remove all your data, including saved recommendations and preferences. This action cannot be undone.",
-      },
-      {
-        question: "Can I use VibeGen on multiple devices?",
-        answer:
-          "Yes, if you're signed in with the same account, your saved recommendations and preferences will sync across all your devices.",
-      },
-      {
-        question: "I forgot my password. How do I reset it?",
-        answer:
-          "On the sign-in screen, tap 'Forgot Password' and enter your email address. You'll receive instructions to reset your password via email.",
-      },
-    ],
-  },
-  {
-    title: "Troubleshooting",
-    items: [
-      {
-        question:
-          "The app is not generating recommendations. What should I do?",
-        answer:
-          "First, check your internet connection. Recommendations require an active internet connection. If the problem persists, try closing and reopening the app, or restart your device. If issues continue, contact our support team.",
-      },
-      {
-        question: "The map is not loading or showing my location.",
-        answer:
-          "Make sure location permissions are enabled in your device settings. Go to Settings → Privacy → Location Services and ensure VibeGen has permission to access your location. You can also manually select a location on the map.",
-      },
-      {
-        question: "Recommendations are taking too long to generate.",
-        answer:
-          "AI recommendations typically take a few seconds to generate. If it's taking longer than usual, check your internet connection. Slow connections may delay the process. Premium subscribers may experience faster processing.",
-      },
-      {
-        question: "I'm not receiving email notifications.",
-        answer:
-          "Check your spam folder and ensure notifications are enabled in your device settings. Also verify that the email address in your account is correct.",
-      },
-      {
-        question: "The app crashes or freezes.",
-        answer:
-          "Try closing and reopening the app. If the problem persists, restart your device. Make sure you're using the latest version of the app. If issues continue, contact support with details about when the crash occurs.",
-      },
-    ],
-  },
-  {
-    title: "Privacy & Security",
-    items: [
-      {
-        question: "How is my location data used?",
-        answer:
-          "Your location data is used only to provide location-based recommendations. It's processed temporarily and locally, and is not linked to your identity for tracking purposes. We don't store your precise location long-term.",
-      },
-      {
-        question: "Is my payment information secure?",
-        answer:
-          "Yes, all payments are processed securely through Apple's in-app purchase system. We never have access to your payment details. Apple handles all payment processing securely.",
-      },
-      {
-        question: "Can I use the app without sharing my location?",
-        answer:
-          "Yes, you can manually select a location on the map without granting location permissions. However, allowing location access provides a better experience with automatic location detection.",
-      },
-      {
-        question: "How can I learn more about privacy?",
-        answer:
-          "You can view our complete Privacy Policy in the Settings screen. It details how we collect, use, and protect your information.",
+          "Go to Settings → Delete Account. This permanently removes all your data and cannot be undone.",
       },
     ],
   },
@@ -239,10 +138,7 @@ export default function HelpCenter() {
       >
         <View className="mb-6">
           <Text className="text-2xl font-bold text-gray-900 mb-2">
-            Frequently Asked Questions
-          </Text>
-          <Text className="text-base text-gray-600">
-            Find answers to common questions about VibeGen
+            Help Center
           </Text>
         </View>
 
@@ -251,15 +147,11 @@ export default function HelpCenter() {
         ))}
 
         <View className="mt-4 mb-6 bg-white rounded-xl p-4 border border-gray-200">
-          <View className="flex-row items-start mb-3">
+          <View className="flex-row items-start">
             <Ionicons name="mail-outline" size={24} color="#4A90E2" />
             <View className="ml-3 flex-1">
-              <Text className="text-lg font-semibold text-gray-900 mb-1">
-                Still need help?
-              </Text>
-              <Text className="text-base text-gray-600 mb-3">
-                Can&apos;t find what you&apos;re looking for? Contact our
-                support team and we&apos;ll get back to you as soon as possible.
+              <Text className="text-lg font-semibold text-gray-900 mb-2">
+                Need more help?
               </Text>
               <Text className="text-base text-gray-900">
                 Email:{" "}

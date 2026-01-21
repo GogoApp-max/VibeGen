@@ -141,7 +141,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         data: {
           name: name,
         },
-        emailRedirectTo: undefined, // No redirect URL needed for mobile
       },
     });
 
@@ -149,10 +148,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       throw new Error(error.message);
     }
 
-    // Don't automatically log in after signup
-    // User needs to sign in manually after account creation
-    // This allows for email confirmation flow if enabled
-    // and gives users control over when they sign in
+    // Auto-login after signup (email verification disabled)
+    if (data.session) {
+      setSession(data.session);
+    }
+
+    if (data.user) {
+      const mappedUser = mapSupabaseUser(data.user);
+      setUser(mappedUser);
+      await AsyncStorage.setItem(USER_STORAGE_KEY, JSON.stringify(mappedUser));
+    }
   };
 
   const deleteAccount = async () => {

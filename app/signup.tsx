@@ -122,18 +122,8 @@ export default function SignUp() {
       await signUp(email, password, name.trim());
       setIsLoading(false);
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      Alert.alert(
-        "Success",
-        "Account created successfully! Please sign in to continue.",
-        [
-          {
-            text: "OK",
-            onPress: () => {
-              router.push("/signin");
-            },
-          },
-        ]
-      );
+      // Auto-login after signup - navigate to main app
+      router.replace("/(tabs)");
     } catch (error: any) {
       setIsLoading(false);
       const errorMessage =

@@ -80,9 +80,9 @@ export default function TermsOfService() {
             3. User Generated Content
           </Text>
           <Text className="text-base text-gray-900 leading-6 mb-2">
-            You are responsible for any content (reviews, photos, custom
-            categories, custom styles, or other user-generated content) you
-            create or post through the App.
+            You are responsible for any content (including custom categories,
+            custom styles, search queries, saved recommendations, and any other
+            user-generated content) you create or submit through the App.
           </Text>
           <View className="mb-2">
             <Text className="text-base text-gray-900 leading-6">
@@ -114,8 +114,11 @@ export default function TermsOfService() {
             4. Premium Subscriptions
           </Text>
           <Text className="text-base text-gray-900 leading-6 mb-3">
-            VibeGen offers premium subscription plans (Basic, Pro, Premium) that
+            VibeGen offers premium subscription plans (Basic and Pro) that
             provide enhanced features and increased AI recommendation limits.
+            Basic plan includes 30 AI recommendations per month, and Pro plan
+            includes 100 AI recommendations per month. Both plans offer
+            unlimited location searches, unlimited favorites, and support.
           </Text>
           <View className="mb-3">
             <Text className="text-base font-semibold text-gray-900 mb-2">
