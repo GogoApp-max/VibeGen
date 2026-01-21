@@ -36,29 +36,74 @@ export default function ResetPassword() {
   const [sessionValid, setSessionValid] = useState(false);
 
   useEffect(() => {
-    // Check if we have a valid recovery session
+    let subscription: { unsubscribe: () => void } | null = null;
+    let timeoutId: ReturnType<typeof setTimeout> | null = null;
+
     const checkSession = async () => {
       try {
+        // Check session from context first (updated by AuthContext on PASSWORD_RECOVERY)
+        if (session) {
+          setSessionValid(true);
+          setIsValidatingSession(false);
+          return;
+        }
+
+        // Also check directly from Supabase
         const {
           data: { session: currentSession },
         } = await supabase.auth.getSession();
-
-        // Check if session exists and is a recovery session
-        // Recovery sessions are temporary and allow password updates
+        
         if (currentSession) {
           setSessionValid(true);
-        } else {
-          setSessionValid(false);
+          setIsValidatingSession(false);
+          return;
         }
+
+        // If no session yet, wait for Supabase to process the deep link
+        // The AuthContext should receive PASSWORD_RECOVERY event and update the session
+        timeoutId = setTimeout(async () => {
+          try {
+            const {
+              data: { session: checkedSession },
+            } = await supabase.auth.getSession();
+            setSessionValid(!!checkedSession);
+          } catch (error) {
+            console.error("Error checking session:", error);
+            setSessionValid(false);
+          } finally {
+            setIsValidatingSession(false);
+          }
+        }, 2000);
       } catch (error) {
         console.error("Error checking session:", error);
         setSessionValid(false);
-      } finally {
         setIsValidatingSession(false);
       }
     };
 
+    // Listen for auth state changes to detect when recovery session is established
+    subscription = supabase.auth.onAuthStateChange(async (event, currentSession) => {
+      // PASSWORD_RECOVERY event indicates a recovery session was established
+      if (event === "PASSWORD_RECOVERY" || currentSession) {
+        setSessionValid(true);
+        setIsValidatingSession(false);
+        if (timeoutId) {
+          clearTimeout(timeoutId);
+        }
+      }
+    }).data.subscription;
+
+    // Initial check
     checkSession();
+
+    return () => {
+      if (subscription) {
+        subscription.unsubscribe();
+      }
+      if (timeoutId) {
+        clearTimeout(timeoutId);
+      }
+    };
   }, [session]);
 
   const handlePasswordChange = (value: string) => {
