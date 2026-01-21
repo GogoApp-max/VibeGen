@@ -100,7 +100,10 @@ export async function initializeRevenueCat(userId?: string): Promise<void> {
       await Purchases.logIn(userId);
     }
 
-    console.log("RevenueCat initialized successfully");
+    // Only log in development
+    if (__DEV__) {
+      console.log("RevenueCat initialized successfully");
+    }
   } catch (error) {
     console.error("Error initializing RevenueCat:", error);
     throw error;
@@ -131,7 +134,10 @@ export async function getCustomerInfo(): Promise<CustomerInfo> {
   } catch (error: any) {
     // Handle rate limit error (429) gracefully
     if (error?.code === 16 && error?.info?.backendErrorCode === 7638) {
-      console.log("Customer info request already in progress, retrying...");
+      // Only log in development
+      if (__DEV__) {
+        console.log("Customer info request already in progress, retrying...");
+      }
       // Wait and retry once
       await new Promise((resolve) => setTimeout(resolve, 500));
       try {
@@ -375,7 +381,10 @@ let isResetting = false;
 export async function resetUser(): Promise<void> {
   // Prevent concurrent reset calls
   if (isResetting) {
-    console.log("Reset already in progress, skipping...");
+    // Only log in development
+    if (__DEV__) {
+      console.log("Reset already in progress, skipping...");
+    }
     return;
   }
 
@@ -385,7 +394,10 @@ export async function resetUser(): Promise<void> {
   } catch (error: any) {
     // Handle rate limit error (429) gracefully - this happens when another request is in flight
     if (error?.code === 16 && error?.info?.backendErrorCode === 7638) {
-      console.log("Reset request already in progress, ignoring duplicate call");
+      // Only log in development
+      if (__DEV__) {
+        console.log("Reset request already in progress, ignoring duplicate call");
+      }
       return;
     }
     console.error("Error resetting user:", error);

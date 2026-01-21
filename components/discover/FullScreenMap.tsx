@@ -200,7 +200,9 @@ export function FullScreenMap({
         try {
           const result = await reverseGeocode(lat, lng);
           finalLocation = result.name; // Use human-readable name instead of coordinates
-          console.log("Normalized coordinates to address:", finalLocation);
+          if (__DEV__) {
+            console.log("Normalized coordinates to address:", finalLocation);
+          }
         } catch (error) {
           console.warn("Could not geocode coordinates, using as-is:", error);
           // Keep coordinates if geocoding fails - AI can still use them

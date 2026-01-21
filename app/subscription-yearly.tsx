@@ -90,8 +90,8 @@ export default function SubscriptionYearly() {
   }, [user, authLoading, router]);
 
   useEffect(() => {
-    // Debug: Log all available packages
-    if (packages.length > 0) {
+    // Debug: Log all available packages (development only)
+    if (__DEV__ && packages.length > 0) {
       console.log(
         "📦 Available RevenueCat packages:",
         packages.map((p) => ({
@@ -100,7 +100,7 @@ export default function SubscriptionYearly() {
           price: p.product.priceString,
         }))
       );
-    } else {
+    } else if (packages.length === 0) {
       console.warn(
         "⚠️ No packages available from RevenueCat. Check offering configuration."
       );
@@ -243,12 +243,14 @@ export default function SubscriptionYearly() {
       return;
     }
 
-    // Debug: Log available packages
-    console.log(
-      "Available packages:",
-      packages.map((p) => p.identifier)
-    );
-    console.log("Looking for plan:", plan.id);
+    // Debug: Log available packages (development only)
+    if (__DEV__) {
+      console.log(
+        "Available packages:",
+        packages.map((p) => p.identifier)
+      );
+      console.log("Looking for plan:", plan.id);
+    }
 
     // Find matching package by exact identifier first
     const packageId =
@@ -258,7 +260,9 @@ export default function SubscriptionYearly() {
 
     // Fallback: Try fuzzy matching if exact match fails
     if (!matchingPackage) {
-      console.log("Exact match failed, trying fuzzy match for:", packageId);
+      if (__DEV__) {
+        console.log("Exact match failed, trying fuzzy match for:", packageId);
+      }
       matchingPackage = packages.find((pkg) => {
         const identifier = pkg.identifier.toLowerCase();
         const planMatch = identifier.includes(plan.id.toLowerCase());
@@ -270,7 +274,9 @@ export default function SubscriptionYearly() {
 
     // Another fallback: Try matching by plan name in identifier
     if (!matchingPackage) {
-      console.log("Fuzzy match failed, trying plan name match");
+      if (__DEV__) {
+        console.log("Fuzzy match failed, trying plan name match");
+      }
       matchingPackage = packages.find((pkg) => {
         const identifier = pkg.identifier.toLowerCase();
         return (
@@ -300,7 +306,9 @@ export default function SubscriptionYearly() {
       return;
     }
 
-    console.log("Found matching package:", matchingPackage.identifier);
+    if (__DEV__) {
+      console.log("Found matching package:", matchingPackage.identifier);
+    }
 
     try {
       setPurchasingPackageId(matchingPackage.identifier);

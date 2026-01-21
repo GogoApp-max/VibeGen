@@ -97,7 +97,10 @@ export function RevenueCatProvider({
         } catch (error: any) {
           // Handle rate limit errors gracefully - they're not critical
           if (error?.code === 16 && error?.info?.backendErrorCode === 7638) {
-            console.log("Reset already in progress, clearing local state");
+            // Only log in development
+            if (__DEV__) {
+              console.log("Reset already in progress, clearing local state");
+            }
             setCustomerInfo(null);
             setSubscriptionStatus(null);
             setSubscriptionTier("FREE");
@@ -136,11 +139,14 @@ export function RevenueCatProvider({
 
       if (offering) {
         const availablePackages = offering.availablePackages;
-        console.log("✅ RevenueCat offering loaded:", {
-          identifier: offering.identifier,
-          packageCount: availablePackages.length,
-          packages: availablePackages.map((p) => p.identifier),
-        });
+        // Only log in development
+        if (__DEV__) {
+          console.log("✅ RevenueCat offering loaded:", {
+            identifier: offering.identifier,
+            packageCount: availablePackages.length,
+            packages: availablePackages.map((p) => p.identifier),
+          });
+        }
         setPackages(availablePackages);
       } else {
         console.warn(

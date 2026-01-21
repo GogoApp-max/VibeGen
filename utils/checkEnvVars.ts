@@ -51,17 +51,20 @@ export function checkEnvironmentVariables(): {
     revenueCatApiKey &&
     geminiApiKey; // googleMapsApiKey not required (uses geminiApiKey as fallback)
 
-  console.log("🔍 Environment Variables Check:", {
-    supabaseUrl,
-    supabaseAnonKey,
-    revenueCatApiKey,
-    geminiApiKey,
-    googleMapsApiKey,
-    allPresent,
-    source: Constants.expoConfig?.extra
-      ? "Constants.expoConfig.extra"
-      : "process.env",
-  });
+  // Only log in development - remove for production
+  if (__DEV__) {
+    console.log("🔍 Environment Variables Check:", {
+      supabaseUrl,
+      supabaseAnonKey,
+      revenueCatApiKey,
+      geminiApiKey,
+      googleMapsApiKey,
+      allPresent,
+      source: Constants.expoConfig?.extra
+        ? "Constants.expoConfig.extra"
+        : "process.env",
+    });
+  }
 
   return {
     supabaseUrl,
