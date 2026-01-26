@@ -2,8 +2,12 @@ import { supabase } from "@/lib/supabase";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Session, User as SupabaseUser } from "@supabase/supabase-js";
 import { router } from "expo-router";
+import * as WebBrowser from "expo-web-browser";
 import { createContext, useContext, useEffect, useState } from "react";
 import { Alert } from "react-native";
+
+// Complete OAuth flow in browser
+WebBrowser.maybeCompleteAuthSession();
 
 interface User {
   id: string;
@@ -14,11 +18,8 @@ interface User {
 interface AuthContextType {
   user: User | null;
   isLoading: boolean;
-  signIn: (email: string, password: string) => Promise<void>;
-  signUp: (email: string, password: string, name: string) => Promise<void>;
+  signInWithOAuth: (provider: "google" | "apple") => Promise<void>;
   signOut: () => Promise<void>;
-  resetPassword: (email: string) => Promise<void>;
-  updatePassword: (newPassword: string) => Promise<void>;
   session: Session | undefined;
   deleteAccount: () => Promise<void>;
 }
@@ -83,15 +84,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     } = supabase.auth.onAuthStateChange(async (event, session) => {
       setSession(session || undefined);
 
-      // Handle password recovery flow
-      if (event === "PASSWORD_RECOVERY") {
-        // User clicked password reset link, navigate to reset password page
-        // The session is a recovery session, not a full login session
-        router.replace("/reset-password");
-        setIsLoading(false);
-        return;
-      }
-
       if (session?.user) {
         const mappedUser = mapSupabaseUser(session.user);
         setUser(mappedUser);
@@ -112,51 +104,99 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     };
   }, []);
 
-  const signIn = async (email: string, password: string) => {
-    const { data, error } = await supabase.auth.signInWithPassword({
-      email,
-      password,
-    });
+  const signInWithOAuth = async (provider: "google" | "apple") => {
+    try {
+      // For React Native, use the app's deep link URL as redirect
+      // This must match the redirect URL configured in Supabase dashboard
+      const redirectUrl = "vibegen://auth/callback";
 
-    if (error) {
-      throw new Error(error.message);
-    }
-
-    if (data.session) {
-      setSession(data.session);
-    }
-
-    if (data.user) {
-      const mappedUser = mapSupabaseUser(data.user);
-      setUser(mappedUser);
-      await AsyncStorage.setItem(USER_STORAGE_KEY, JSON.stringify(mappedUser));
-    }
-  };
-
-  const signUp = async (email: string, password: string, name: string) => {
-    const { data, error } = await supabase.auth.signUp({
-      email: email,
-      password: password,
-      options: {
-        data: {
-          name: name,
+      const { data, error } = await supabase.auth.signInWithOAuth({
+        provider,
+        options: {
+          redirectTo: redirectUrl,
+          skipBrowserRedirect: true,
         },
-      },
-    });
+      });
 
-    if (error) {
-      throw new Error(error.message);
-    }
+      if (error) {
+        console.error("OAuth configuration error:", error);
+        throw new Error(error.message || "Failed to start OAuth flow");
+      }
 
-    // Auto-login after signup (email verification disabled)
-    if (data.session) {
-      setSession(data.session);
-    }
+      if (!data.url) {
+        throw new Error("Failed to get OAuth URL");
+      }
 
-    if (data.user) {
-      const mappedUser = mapSupabaseUser(data.user);
-      setUser(mappedUser);
-      await AsyncStorage.setItem(USER_STORAGE_KEY, JSON.stringify(mappedUser));
+      // Open OAuth URL in browser
+      const result = await WebBrowser.openAuthSessionAsync(
+        data.url,
+        redirectUrl
+      );
+
+      if (result.type === "success") {
+        // Parse the callback URL - Supabase redirects with tokens in URL fragment
+        const url = new URL(result.url);
+        
+        // Extract tokens from URL fragment (hash) - Supabase uses hash for security
+        const hashParams = new URLSearchParams(url.hash.substring(1));
+        const accessToken = hashParams.get("access_token");
+        const refreshToken = hashParams.get("refresh_token");
+
+        if (accessToken && refreshToken) {
+          // Set the session with tokens
+          const { error: sessionError } = await supabase.auth.setSession({
+            access_token: accessToken,
+            refresh_token: refreshToken,
+          });
+
+          if (sessionError) {
+            console.error("Session error:", sessionError);
+            throw new Error(sessionError.message || "Failed to create session");
+          }
+        } else {
+          // Try query params as fallback (some providers use query params)
+          const queryAccessToken = url.searchParams.get("access_token");
+          const queryRefreshToken = url.searchParams.get("refresh_token");
+
+          if (queryAccessToken && queryRefreshToken) {
+            const { error: sessionError } = await supabase.auth.setSession({
+              access_token: queryAccessToken,
+              refresh_token: queryRefreshToken,
+            });
+
+            if (sessionError) {
+              console.error("Session error:", sessionError);
+              throw new Error(sessionError.message || "Failed to create session");
+            }
+          } else {
+            // If no tokens in URL, check if session was created automatically
+            // This can happen if Supabase handles the callback server-side
+            const { data: sessionData, error: sessionCheckError } = await supabase.auth.getSession();
+            
+            if (sessionCheckError) {
+              console.error("Session check error:", sessionCheckError);
+              throw new Error(sessionCheckError.message || "Failed to verify session");
+            }
+            
+            if (!sessionData.session) {
+              console.error("No tokens found in URL and no session created");
+              throw new Error("Failed to extract tokens from callback URL. Please ensure 'vibegen://auth/callback' is configured as a redirect URL in your Supabase project settings.");
+            }
+          }
+        }
+      } else if (result.type === "cancel") {
+        throw new Error("Sign in cancelled");
+      } else {
+        console.error("OAuth result type:", result.type);
+        throw new Error(`Failed to complete sign in: ${result.type}`);
+      }
+    } catch (error: any) {
+      console.error("OAuth sign in error:", error);
+      // Provide more helpful error messages
+      if (error?.message?.includes("internal server error") || error?.message?.includes("500")) {
+        throw new Error("OAuth server error. Please check your Supabase OAuth configuration and ensure 'vibegen://auth/callback' is added as a redirect URL in your Supabase project settings.");
+      }
+      throw new Error(error?.message || "Failed to sign in. Please try again.");
     }
   };
 
@@ -205,7 +245,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         "Account deleted",
         "Your account and all associated data have been deleted successfully."
       );
-      router.push("/signin");
+      router.replace("/(tabs)");
     } catch (error: any) {
       const errorMessage =
         error?.message || "Failed to delete account. Please try again.";
@@ -221,40 +261,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     await AsyncStorage.removeItem(USER_STORAGE_KEY);
   };
 
-  const resetPassword = async (email: string) => {
-    // Use deep link URL for password reset callback
-    // Format: vibegen://reset-password?token=...&type=recovery
-    const redirectUrl = "vibegen://reset-password";
-
-    const { error } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: redirectUrl,
-    });
-
-    if (error) {
-      throw new Error(error.message);
-    }
-  };
-
-  const updatePassword = async (newPassword: string) => {
-    const { error } = await supabase.auth.updateUser({
-      password: newPassword,
-    });
-
-    if (error) {
-      throw new Error(error.message);
-    }
-  };
 
   return (
     <AuthContext.Provider
       value={{
         user,
         isLoading,
-        signIn,
-        signUp,
+        signInWithOAuth,
         signOut,
-        resetPassword,
-        updatePassword,
         session,
         deleteAccount,
       }}

@@ -75,38 +75,13 @@ function RootLayoutNav() {
           />
         </>
       ) : (
-        <>
-          <Stack.Screen
-            name="signin"
-            options={{
-              headerShown: false,
-              animation: "default",
-            }}
-          />
-          <Stack.Screen
-            name="signup"
-            options={{
-              headerShown: false,
-              animation: "default",
-            }}
-          />
-          <Stack.Screen
-            name="forgot-password"
-            options={{
-              headerShown: false,
-              animation: "default",
-              presentation: "modal",
-            }}
-          />
-          <Stack.Screen
-            name="reset-password"
-            options={{
-              headerShown: false,
-              animation: "default",
-              presentation: "modal",
-            }}
-          />
-        </>
+        <Stack.Screen
+          name="signin"
+          options={{
+            headerShown: false,
+            animation: "default",
+          }}
+        />
       )}
     </Stack>
   );
