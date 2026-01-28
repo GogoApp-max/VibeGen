@@ -23,8 +23,11 @@ function getRevenueCatApiKey(): string | null {
     
     // Fallback to process.env
     if (!apiKey && typeof process !== 'undefined' && process.env) {
-      apiKey = process.env.EXPO_PUBLIC_REVENUECAT_API_KEY || 
-               process.env.EXPO_REVENUECAT_API_KEY;
+      if(__DEV__) {
+        apiKey = process.env.EXPO_PUBLIC_REVENUECAT_API_KEY_DEV;
+      } else {
+        apiKey = process.env.EXPO_PUBLIC_REVENUECAT_API_KEY;
+      }
     }
 
     if (!apiKey || typeof apiKey !== 'string' || apiKey.length === 0) {
@@ -53,15 +56,15 @@ export const ENTITLEMENT_ID = ENTITLEMENTS.PRO;
 // Production product identifiers:
 // - pro_access: VibeGen_Pro_Monthly, VibeGen_Pro_Yearly
 export const PACKAGE_IDS = {
-  PRO_MONTHLY: "Monthly",
-  PRO_YEARLY: "yearly",
+  PRO_MONTHLY: __DEV__ ? "pro_monthly" : "Monthly",
+  PRO_YEARLY: __DEV__ ? "pro_yearly" : "yearly",
 } as const;
 
 // Offering identifier
 export const OFFERING_ID = "default";
 
 // Subscription tier type
-export type SubscriptionTier = "FREE" | "BASIC" | "PRO";
+export type SubscriptionTier = "FREE" | "PRO";
 
 export interface SubscriptionStatus {
   isActive: boolean;
@@ -81,7 +84,9 @@ export async function initializeRevenueCat(userId?: string): Promise<void> {
     const apiKey = getRevenueCatApiKey();
     
     if (!apiKey) {
-      console.warn("⚠️ RevenueCat API key not found. Skipping RevenueCat initialization.");
+      if (__DEV__) {
+        console.warn("⚠️ RevenueCat API key not found. Skipping RevenueCat initialization.");
+      }
       return;
     }
 
@@ -475,4 +480,39 @@ export function formatSubscriptionPeriod(
     default:
       return "";
   }
+}
+
+/**
+ * Detect billing period from product identifier
+ * Returns "monthly", "yearly", or null if cannot determine
+ */
+export function getBillingPeriodFromProductId(
+  productId: string | null | undefined
+): "monthly" | "yearly" | null {
+  if (!productId) {
+    return null;
+  }
+
+  const id = productId.toLowerCase();
+
+  // Check for yearly/annual patterns first (more specific)
+  if (
+    id.includes("yearly") ||
+    id.includes("annual") ||
+    id.includes("year") ||
+    id === "yearly"
+  ) {
+    return "yearly";
+  }
+
+  // Check for monthly patterns
+  if (
+    id.includes("monthly") ||
+    id.includes("month") ||
+    id === "monthly"
+  ) {
+    return "monthly";
+  }
+
+  return null;
 }

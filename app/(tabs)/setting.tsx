@@ -169,6 +169,14 @@ export default function Setting() {
       const isPro = subscriptionStatus.tier === "PRO";
       const tierColor = isPro ? "#FFB347" : "#87CEEB";
       const isUnlimited = subscriptionStatus.requestsPerMonth === -1;
+      
+      // Determine if subscription is monthly or yearly based on productIdentifier
+      const productId = subscriptionStatus.productIdentifier?.toLowerCase() || "";
+      const billingPeriod = productId.includes("yearly") || productId.includes("annual") 
+        ? "Yearly" 
+        : productId.includes("monthly") || productId.includes("month")
+        ? "Monthly"
+        : null;
 
       return (
         <View className="flex-1">
@@ -185,7 +193,7 @@ export default function Setting() {
               </Text>
             </View>
             <Text className="text-xl font-bold text-gray-900">
-              VibeGen {tierName}
+              VibeGen {tierName}{billingPeriod ? ` ${billingPeriod}` : ""}
             </Text>
           </View>
           {isUnlimited ? (

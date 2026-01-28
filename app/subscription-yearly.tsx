@@ -3,6 +3,7 @@ import { useRevenueCat } from "@/contexts/RevenueCatContext";
 import {
   filterPackagesByTier,
   findPackageByIdentifier,
+  getBillingPeriodFromProductId,
   PACKAGE_IDS,
   purchasePackage,
 } from "@/services/revenuecat";
@@ -87,9 +88,11 @@ export default function SubscriptionYearly() {
         }))
       );
     } else if (packages.length === 0) {
-      console.warn(
-        "⚠️ No packages available from RevenueCat. Check offering configuration."
-      );
+      if (__DEV__) {
+        console.warn(
+          "⚠️ No packages available from RevenueCat. Check offering configuration."
+        );
+      }
     }
 
     // Filter packages by tier for yearly
@@ -121,7 +124,9 @@ export default function SubscriptionYearly() {
     try {
       router.back();
     } catch (error) {
-      console.warn("Navigation error:", error);
+      if (__DEV__) {
+        console.warn("Navigation error:", error);
+      }
     }
   };
 
@@ -137,24 +142,46 @@ export default function SubscriptionYearly() {
       return;
     }
 
+    // Refresh subscription status first to ensure we have latest data
+    await refreshCustomerInfo();
+    // Wait a moment for state to update
+    await new Promise((resolve) => setTimeout(resolve, 500));
+
     // Check if this is the current plan (same tier AND same billing period)
-    const currentProductId =
-      subscriptionStatus?.productIdentifier?.toLowerCase() || "";
+    const currentBillingPeriod = getBillingPeriodFromProductId(
+      subscriptionStatus?.productIdentifier
+    );
+    
+    if (__DEV__) {
+      console.log("Current subscription status:", {
+        tier: subscriptionStatus?.tier,
+        productIdentifier: subscriptionStatus?.productIdentifier,
+        billingPeriod: currentBillingPeriod,
+        planId: plan.id.toUpperCase(),
+      });
+    }
+    
     const isCurrentPlan =
       subscriptionStatus?.tier === plan.id.toUpperCase() &&
-      currentProductId.includes("yearly");
+      currentBillingPeriod === "yearly";
 
     if (isCurrentPlan) {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      Alert.alert(
+        "Already Subscribed",
+        "You are currently subscribed to this plan.",
+        [{ text: "OK" }]
+      );
       return; // Don't allow subscribing to current plan
     }
 
     // Check for billing period switch (monthly ↔ yearly)
     const isSwitchingToYearly =
       subscriptionStatus?.tier === "PRO" &&
-      currentProductId.includes("monthly");
+      currentBillingPeriod === "monthly";
     const isSwitchingToMonthly =
       subscriptionStatus?.tier === "PRO" &&
-      currentProductId.includes("yearly");
+      currentBillingPeriod === "yearly";
 
     if (isSwitchingToYearly) {
       // Switching from monthly to yearly (same tier)
@@ -276,13 +303,17 @@ export default function SubscriptionYearly() {
       // Purchase the package
       await purchasePackage(matchingPackage);
 
-      // Refresh customer info
+      // Refresh customer info - wait a bit for RevenueCat to update
+      await refreshCustomerInfo();
+      
+      // Wait a moment and refresh again to ensure status is updated
+      await new Promise((resolve) => setTimeout(resolve, 1000));
       await refreshCustomerInfo();
 
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       Alert.alert(
         "Success!",
-        `You've successfully subscribed to ${plan.name}!`,
+        `You've successfully subscribed to ${plan.name} Yearly!`,
         [
           {
             text: "OK",
@@ -329,7 +360,11 @@ export default function SubscriptionYearly() {
       return "Free - 3 reqs/mo";
     }
     const tierName = subscriptionStatus.tier === "PRO" ? "Pro" : "Basic";
-    return `${tierName} - ${subscriptionStatus.requestsPerMonth} reqs/mo`;
+    const billingPeriod = getBillingPeriodFromProductId(
+      subscriptionStatus.productIdentifier
+    );
+    const periodText = billingPeriod === "yearly" ? "Yearly" : billingPeriod === "monthly" ? "Monthly" : "";
+    return `${tierName}${periodText ? ` ${periodText}` : ""} - ${subscriptionStatus.requestsPerMonth} reqs/mo`;
   };
 
   return (
@@ -435,14 +470,15 @@ export default function SubscriptionYearly() {
               100
           );
           const totalSavings = plan.monthlyPrice * 12 - plan.yearlyPrice;
-          const currentProductId =
-            subscriptionStatus?.productIdentifier?.toLowerCase() || "";
+          const currentBillingPeriod = getBillingPeriodFromProductId(
+            subscriptionStatus?.productIdentifier
+          );
           const isCurrentPlan =
             subscriptionStatus?.tier === plan.id.toUpperCase() &&
-            currentProductId.includes("yearly");
+            currentBillingPeriod === "yearly";
           const isSwitchingFromMonthly =
             subscriptionStatus?.tier === "PRO" &&
-            currentProductId.includes("monthly");
+            currentBillingPeriod === "monthly";
 
           return (
             <View

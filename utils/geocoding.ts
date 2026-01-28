@@ -78,20 +78,24 @@ export async function reverseGeocode(
           address: formattedAddress,
         };
       } else {
-        console.warn(
-          "Geocoding API response:",
-          data.status,
-          data.error_message
-        );
+        if (__DEV__) {
+          console.warn(
+            "Geocoding API response:",
+            data.status,
+            data.error_message
+          );
+        }
       }
     } catch (error) {
       console.error("Geocoding API error:", error);
       // Fall through to coordinate-based fallback
     }
   } else {
-    console.warn(
-      "No Google Maps API key found. Using coordinate-based fallback."
-    );
+    if (__DEV__) {
+      console.warn(
+        "No Google Maps API key found. Using coordinate-based fallback."
+      );
+    }
   }
 
   // Fallback: return formatted coordinates
@@ -111,7 +115,9 @@ export async function geocodeAddress(address: string): Promise<{
   const API_KEY = getGoogleMapsApiKey();
 
   if (!API_KEY) {
-    console.warn("No Google Maps API key found for geocoding.");
+    if (__DEV__) {
+      console.warn("No Google Maps API key found for geocoding.");
+    }
     return null;
   }
 
@@ -130,7 +136,9 @@ export async function geocodeAddress(address: string): Promise<{
         longitude: location.lng,
       };
     } else {
-      console.warn("Geocoding API response:", data.status, data.error_message);
+      if (__DEV__) {
+        console.warn("Geocoding API response:", data.status, data.error_message);
+      }
     }
   } catch (error) {
     console.error("Geocoding error:", error);
@@ -153,7 +161,7 @@ export async function searchPlaces(query: string): Promise<PlaceSuggestion[]> {
   const API_KEY = getGoogleMapsApiKey();
 
   if (!API_KEY || !query || query.trim().length === 0) {
-    if (!API_KEY) {
+    if (!API_KEY && __DEV__) {
       console.warn("No Google Maps API key found for places search.");
     }
     return [];
@@ -174,7 +182,9 @@ export async function searchPlaces(query: string): Promise<PlaceSuggestion[]> {
     // Log API response for debugging
     if (data.status !== "OK" && data.status !== "ZERO_RESULTS") {
       const errorMsg = data.error_message || data.errorMessage;
-      console.warn("Places API response:", data.status, errorMsg);
+      if (__DEV__) {
+        console.warn("Places API response:", data.status, errorMsg);
+      }
 
       if (data.status === "REQUEST_DENIED") {
         console.error(
@@ -218,7 +228,9 @@ export async function getPlaceDetails(placeId: string): Promise<{
   const API_KEY = getGoogleMapsApiKey();
 
   if (!API_KEY) {
-    console.warn("No Google Maps API key found for place details.");
+    if (__DEV__) {
+      console.warn("No Google Maps API key found for place details.");
+    }
     return null;
   }
 
@@ -239,11 +251,13 @@ export async function getPlaceDetails(placeId: string): Promise<{
         };
       }
     } else {
-      console.warn(
-        "Place details API response:",
-        data.status,
-        data.error_message || data.errorMessage
-      );
+      if (__DEV__) {
+        console.warn(
+          "Place details API response:",
+          data.status,
+          data.error_message || data.errorMessage
+        );
+      }
     }
 
     return null;
@@ -264,7 +278,9 @@ export async function findPlaceId(
   const API_KEY = getGoogleMapsApiKey();
 
   if (!API_KEY) {
-    console.warn("No Google Maps API key found for place search.");
+    if (__DEV__) {
+      console.warn("No Google Maps API key found for place search.");
+    }
     return null;
   }
 
@@ -287,7 +303,9 @@ export async function findPlaceId(
       );
 
       if (!response.ok) {
-        console.warn(`Place search failed for "${query}": ${response.status}`);
+        if (__DEV__) {
+          console.warn(`Place search failed for "${query}": ${response.status}`);
+        }
         continue;
       }
 
@@ -297,13 +315,17 @@ export async function findPlaceId(
         // Return the first result's place_id
         return data.results[0].place_id;
       } else if (data.status !== "ZERO_RESULTS") {
-        console.warn(
-          `Place search returned status "${data.status}" for "${query}":`,
-          data.error_message || ""
-        );
+        if (__DEV__) {
+          console.warn(
+            `Place search returned status "${data.status}" for "${query}":`,
+            data.error_message || ""
+          );
+        }
       }
     } catch (error) {
-      console.warn(`Place search error for "${query}":`, error);
+      if (__DEV__) {
+        console.warn(`Place search error for "${query}":`, error);
+      }
       continue;
     }
   }
@@ -322,7 +344,9 @@ export async function getPlacePhotos(
   const API_KEY = getGoogleMapsApiKey();
 
   if (!API_KEY) {
-    console.warn("No Google Maps API key found for place photos.");
+    if (__DEV__) {
+      console.warn("No Google Maps API key found for place photos.");
+    }
     return [];
   }
 
@@ -333,9 +357,11 @@ export async function getPlacePhotos(
     );
 
     if (!response.ok) {
-      console.warn(
-        `Place details API failed for place_id ${placeId}: ${response.status}`
-      );
+      if (__DEV__) {
+        console.warn(
+          `Place details API failed for place_id ${placeId}: ${response.status}`
+        );
+      }
       return [];
     }
 
@@ -351,10 +377,12 @@ export async function getPlacePhotos(
             `https://maps.googleapis.com/maps/api/place/photo?maxwidth=800&photoreference=${photo.photo_reference}&key=${API_KEY}`
         );
     } else if (data.status !== "ZERO_RESULTS") {
-      console.warn(
-        `Place details returned status "${data.status}" for place_id ${placeId}:`,
-        data.error_message || ""
-      );
+      if (__DEV__) {
+        console.warn(
+          `Place details returned status "${data.status}" for place_id ${placeId}:`,
+          data.error_message || ""
+        );
+      }
     }
 
     return [];

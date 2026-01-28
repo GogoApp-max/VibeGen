@@ -93,7 +93,9 @@ export default function Discover() {
             const { status: newStatus } =
               await Location.requestForegroundPermissionsAsync();
             if (newStatus !== "granted") {
-              console.warn("Location permission denied");
+              if (__DEV__) {
+                console.warn("Location permission denied");
+              }
             }
           }
         } catch (error) {
@@ -371,7 +373,9 @@ export default function Discover() {
           });
           excludedItems = Array.from(uniqueExclusions.values());
         } catch (error) {
-          console.warn("Failed to fetch excluded items:", error);
+          if (__DEV__) {
+            console.warn("Failed to fetch excluded items:", error);
+          }
           // Continue without exclusion if fetch fails
         }
       }
@@ -392,7 +396,9 @@ export default function Discover() {
           subscriptionTier || "FREE"
         );
       } catch (error) {
-        console.warn("Failed to increment monthly request count:", error);
+        if (__DEV__) {
+          console.warn("Failed to increment monthly request count:", error);
+        }
         // Don't block the user if increment fails
       }
 
@@ -413,7 +419,9 @@ export default function Discover() {
             shownPlaces
           );
         } catch (error) {
-          console.warn("Failed to save search history:", error);
+          if (__DEV__) {
+            console.warn("Failed to save search history:", error);
+          }
           // Don't block the user if history save fails
         }
       }

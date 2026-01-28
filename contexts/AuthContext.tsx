@@ -212,10 +212,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const { error: rpcError } = await supabase.rpc("delete_own_account");
 
       if (rpcError) {
-        console.warn(
-          "RPC function failed, using manual deletion:",
-          rpcError.message
-        );
+        if (__DEV__) {
+          console.warn(
+            "RPC function failed, using manual deletion:",
+            rpcError.message
+          );
+        }
 
         const deletePromises = [
           supabase.from("saved_items").delete().eq("user_id", userId),
@@ -253,7 +255,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           router.replace("/");
         } catch (error) {
           // Navigation context might not be ready, but _layout.tsx will handle redirect
-          console.log("Navigation handled by layout");
+          if (__DEV__) {
+            console.log("Navigation handled by layout");
+          }
         }
       }, 100);
     } catch (error: any) {

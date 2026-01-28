@@ -64,7 +64,9 @@ export const getExcludedPlacesFromHistory = async (
   );
 
   if (error) {
-    console.warn("Failed to get excluded places from history:", error);
+    if (__DEV__) {
+      console.warn("Failed to get excluded places from history:", error);
+    }
     return [];
   }
 

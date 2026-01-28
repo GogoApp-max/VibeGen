@@ -204,7 +204,9 @@ export async function generateVibeRecommendations(
         parsedData = JSON.parse(jsonText);
         // Validate that we have the expected structure
         if (!parsedData.recommendations || !Array.isArray(parsedData.recommendations)) {
-          console.warn("Invalid response structure, using empty recommendations");
+          if (__DEV__) {
+            console.warn("Invalid response structure, using empty recommendations");
+          }
           parsedData = { recommendations: [] };
         }
       } catch (parseError) {
@@ -238,7 +240,9 @@ export async function generateVibeRecommendations(
           // Ensure your utils/geocoding uses Google Places API (Text Search or Place Details)
           images = await getLocationPhotos(rec.name, rec.address, 3);
         } catch (e) {
-          console.warn(`Photo fetch failed for ${rec.name}`);
+          if (__DEV__) {
+            console.warn(`Photo fetch failed for ${rec.name}`);
+          }
         }
 
         // Fallback: If no photos found, use a placeholder based on category

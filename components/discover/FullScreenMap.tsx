@@ -76,7 +76,9 @@ export function FullScreenMap({
           // Request location permissions
           const { status } = await Location.requestForegroundPermissionsAsync();
           if (status !== "granted") {
-            console.warn("Location permission denied, using default location");
+            if (__DEV__) {
+              console.warn("Location permission denied, using default location");
+            }
             setIsLoadingLocation(false);
             return;
           }
@@ -204,7 +206,9 @@ export function FullScreenMap({
             console.log("Normalized coordinates to address:", finalLocation);
           }
         } catch (error) {
-          console.warn("Could not geocode coordinates, using as-is:", error);
+          if (__DEV__) {
+            console.warn("Could not geocode coordinates, using as-is:", error);
+          }
           // Keep coordinates if geocoding fails - AI can still use them
         } finally {
           setIsGeocoding(false);

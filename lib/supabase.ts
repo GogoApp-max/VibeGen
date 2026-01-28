@@ -104,7 +104,9 @@ export const supabase = new Proxy({} as ReturnType<typeof createClient>, {
       // Safely access the property
       const value = client[prop as keyof ReturnType<typeof createClient>];
       if (value === undefined || value === null) {
-        console.warn(`Supabase property ${String(prop)} is undefined`);
+        if (__DEV__) {
+          console.warn(`Supabase property ${String(prop)} is undefined`);
+        }
         return () => Promise.reject(new Error(`Supabase method ${String(prop)} not available`));
       }
       return value;
