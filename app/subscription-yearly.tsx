@@ -34,26 +34,12 @@ interface Plan {
 
 const plans: Plan[] = [
   {
-    id: "basic",
-    name: "Basic",
+    id: "pro",
+    name: "Pro",
     monthlyPrice: 2.99,
     yearlyPrice: 29.99,
     features: [
-      "30 AI recommendations per month",
-      "Unlimited location searches",
-      "Save unlimited favorites",
-      "Basic support",
-    ],
-    icon: "star-outline",
-    iconColor: "#4A90E2",
-  },
-  {
-    id: "pro",
-    name: "Pro",
-    monthlyPrice: 4.99,
-    yearlyPrice: 49.99,
-    features: [
-      "100 AI recommendations per month",
+      "Unlimited AI recommendations",
       "Unlimited location searches",
       "Save unlimited favorites",
       "Priority support",
@@ -162,18 +148,13 @@ export default function SubscriptionYearly() {
       return; // Don't allow subscribing to current plan
     }
 
-    // Check for billing period switch (monthly ↔ yearly, same tier)
+    // Check for billing period switch (monthly ↔ yearly)
     const isSwitchingToYearly =
-      subscriptionStatus?.tier === plan.id.toUpperCase() &&
+      subscriptionStatus?.tier === "PRO" &&
       currentProductId.includes("monthly");
     const isSwitchingToMonthly =
-      subscriptionStatus?.tier === plan.id.toUpperCase() &&
+      subscriptionStatus?.tier === "PRO" &&
       currentProductId.includes("yearly");
-
-    // Show upgrade/downgrade confirmation (tier change)
-    const isUpgrade = subscriptionStatus?.tier === "BASIC" && plan.id === "pro";
-    const isDowngrade =
-      subscriptionStatus?.tier === "PRO" && plan.id === "basic";
 
     if (isSwitchingToYearly) {
       // Switching from monthly to yearly (same tier)
@@ -214,27 +195,7 @@ export default function SubscriptionYearly() {
       return;
     }
 
-    if (isUpgrade || isDowngrade) {
-      const action = isUpgrade ? "upgrade" : "downgrade";
-      const message = isUpgrade
-        ? "Upgrade to Pro? You'll get immediate access to 100 requests/month. Billing will be prorated."
-        : "Switch to Basic? You'll have 30 requests/month. Changes take effect at your next billing cycle.";
-
-      Alert.alert(
-        `${action.charAt(0).toUpperCase() + action.slice(1)} to ${plan.name}`,
-        message,
-        [
-          { text: "Cancel", style: "cancel" },
-          {
-            text: "Continue",
-            onPress: () => proceedWithPurchase(plan),
-          },
-        ]
-      );
-      return;
-    }
-
-    // For new subscriptions (no current plan), proceed directly
+    // For new subscriptions or switching billing period, proceed directly
     proceedWithPurchase(plan);
   };
 
@@ -253,8 +214,7 @@ export default function SubscriptionYearly() {
     }
 
     // Find matching package by exact identifier first
-    const packageId =
-      plan.id === "basic" ? PACKAGE_IDS.BASIC_YEARLY : PACKAGE_IDS.PRO_YEARLY;
+    const packageId = PACKAGE_IDS.PRO_YEARLY;
 
     let matchingPackage = findPackageByIdentifier(packages, packageId);
 
@@ -280,8 +240,7 @@ export default function SubscriptionYearly() {
       matchingPackage = packages.find((pkg) => {
         const identifier = pkg.identifier.toLowerCase();
         return (
-          ((plan.id === "basic" && identifier.includes("basic")) ||
-            (plan.id === "pro" && identifier.includes("pro"))) &&
+          identifier.includes("pro") &&
           (identifier.includes("yearly") || identifier.includes("year"))
         );
       });
@@ -353,8 +312,7 @@ export default function SubscriptionYearly() {
 
   const getPackagePrice = (plan: Plan): string => {
     // Find package by exact identifier
-    const packageId =
-      plan.id === "basic" ? PACKAGE_IDS.BASIC_YEARLY : PACKAGE_IDS.PRO_YEARLY;
+    const packageId = PACKAGE_IDS.PRO_YEARLY;
 
     const matchingPackage = findPackageByIdentifier(packages, packageId);
 
@@ -432,7 +390,7 @@ export default function SubscriptionYearly() {
                 </Text>
                 <View className="ml-1 bg-primary-orange px-1.5 py-0.5 rounded">
                   <Text className="text-xs text-white font-semibold">
-                    Save 17%
+                    Save 16%
                   </Text>
                 </View>
               </View>
@@ -465,28 +423,6 @@ export default function SubscriptionYearly() {
                 3 AI recommendations per month
               </Text>
             </View>
-            <View className="flex-row items-start mb-2">
-              <Ionicons
-                name="checkmark-circle"
-                size={18}
-                color="#666666"
-                style={{ marginRight: 8 }}
-              />
-              <Text className="text-sm text-gray-600 flex-1">
-                Basic location search
-              </Text>
-            </View>
-            <View className="flex-row items-start">
-              <Ionicons
-                name="checkmark-circle"
-                size={18}
-                color="#666666"
-                style={{ marginRight: 8 }}
-              />
-              <Text className="text-sm text-gray-600 flex-1">
-                Save up to 10 favorites
-              </Text>
-            </View>
           </View>
         )}
 
@@ -504,12 +440,8 @@ export default function SubscriptionYearly() {
           const isCurrentPlan =
             subscriptionStatus?.tier === plan.id.toUpperCase() &&
             currentProductId.includes("yearly");
-          const isUpgrade =
-            subscriptionStatus?.tier === "BASIC" && plan.id === "pro";
-          const isDowngrade =
-            subscriptionStatus?.tier === "PRO" && plan.id === "basic";
           const isSwitchingFromMonthly =
-            subscriptionStatus?.tier === plan.id.toUpperCase() &&
+            subscriptionStatus?.tier === "PRO" &&
             currentProductId.includes("monthly");
 
           return (
@@ -544,17 +476,10 @@ export default function SubscriptionYearly() {
                       <Text className="text-xl font-bold text-gray-900">
                         {plan.name}
                       </Text>
-                      {isUpgrade && (
-                        <View className="ml-2 bg-green-100 px-2 py-0.5 rounded">
-                          <Text className="text-xs text-green-700 font-semibold">
-                            Upgrade
-                          </Text>
-                        </View>
-                      )}
-                      {isDowngrade && (
-                        <View className="ml-2 bg-gray-100 px-2 py-0.5 rounded">
-                          <Text className="text-xs text-gray-700 font-semibold">
-                            Downgrade
+                      {isSwitchingFromMonthly && (
+                        <View className="ml-2 bg-blue-100 px-2 py-0.5 rounded">
+                          <Text className="text-xs text-blue-700 font-semibold">
+                            Save {savings}%
                           </Text>
                         </View>
                       )}
@@ -639,14 +564,6 @@ export default function SubscriptionYearly() {
                     <Text className="text-center text-white font-semibold text-base">
                       Switch to Yearly
                     </Text>
-                  ) : isUpgrade ? (
-                    <Text className="text-center text-white font-semibold text-base">
-                      Upgrade to {plan.name}
-                    </Text>
-                  ) : isDowngrade ? (
-                    <Text className="text-center text-white font-semibold text-base">
-                      Switch to {plan.name}
-                    </Text>
                   ) : (
                     <Text className="text-center text-white font-semibold text-base">
                       Subscribe to {plan.name}
@@ -654,20 +571,15 @@ export default function SubscriptionYearly() {
                   )}
                 </TouchableOpacity>
 
-                {isUpgrade && (
-                  <Text className="text-xs text-gray-500 text-center mt-2">
-                    Upgrade takes effect immediately. Billing is prorated.
-                  </Text>
-                )}
-                {isDowngrade && (
-                  <Text className="text-xs text-gray-500 text-center mt-2">
-                    Downgrade takes effect at next billing cycle.
-                  </Text>
-                )}
                 {isSwitchingFromMonthly && (
                   <Text className="text-xs text-green-600 font-semibold text-center mt-2">
                     Save ${totalSavings.toFixed(2)} per year by switching to
                     yearly!
+                  </Text>
+                )}
+                {!isCurrentPlan && !isSwitchingFromMonthly && (
+                  <Text className="text-xs text-gray-500 text-center mt-2">
+                    Unlimited AI recommendations
                   </Text>
                 )}
               </View>

@@ -31,7 +31,7 @@ const faqSections: { title: string; items: FAQItem[] }[] = [
       {
         question: "What plans are available?",
         answer:
-          "Free: 3 recommendations/month. Basic: $2.99/month or $29.99/year for 30/month. Pro: $4.99/month or $49.99/year for 100/month. Both paid plans include unlimited favorites.",
+          "Free: 3 AI recommendations per month. Pro: $2.99/month or $29.99/year for unlimited recommendations, unlimited location searches, and unlimited saved favorites.",
       },
       {
         question: "How do I cancel?",
@@ -46,12 +46,17 @@ const faqSections: { title: string; items: FAQItem[] }[] = [
       {
         question: "How do I save recommendations?",
         answer:
-          "Tap the save icon on any recommendation. Saved items appear in your Collection tab. Free users can save up to 10, subscribers get unlimited saves.",
+          "Saving recommendations is a Pro feature. Tap the save icon on any recommendation to add it to your Collection. Pro subscribers get unlimited saves. Free users can use the app but cannot save items.",
       },
       {
         question: "Can I add custom categories or styles?",
         answer:
-          "Yes! Type your custom category or style in the input field and tap add to personalize your recommendations.",
+          "Yes! Type your custom category or style in the input field and tap add to personalize your recommendations. You can add up to 5 custom categories and 10 custom styles.",
+      },
+      {
+        question: "How does the search history exclusion work?",
+        answer:
+          "If enabled, VibeGen automatically excludes places shown in your recent searches (last 7 days) to provide fresh recommendations. You can toggle this feature in the Discover screen. Your search history is automatically cleared every 3 months.",
       },
     ],
   },

@@ -50,7 +50,11 @@ export default function SignIn() {
         <TouchableOpacity
           onPress={() => {
             Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+            if (router.canGoBack()) {
             router.back();
+            } else {
+              router.replace("/(tabs)");
+            }
           }}
           className="mb-6 self-start"
           activeOpacity={0.7}

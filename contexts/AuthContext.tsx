@@ -1,7 +1,7 @@
 import { supabase } from "@/lib/supabase";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Session, User as SupabaseUser } from "@supabase/supabase-js";
-import { router } from "expo-router";
+import { useRouter } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import { createContext, useContext, useEffect, useState } from "react";
 import { Alert } from "react-native";
@@ -37,6 +37,7 @@ const mapSupabaseUser = (supabaseUser: SupabaseUser): User => {
 };
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
+  const router = useRouter();
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [session, setSession] = useState<Session | undefined>(undefined);
@@ -245,7 +246,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         "Account deleted",
         "Your account and all associated data have been deleted successfully."
       );
-      router.replace("/(tabs)");
+      // Navigate to index which will redirect to signin since user is deleted
+      // Use setTimeout to ensure navigation happens after state update
+      setTimeout(() => {
+        try {
+          router.replace("/");
+        } catch (error) {
+          // Navigation context might not be ready, but _layout.tsx will handle redirect
+          console.log("Navigation handled by layout");
+        }
+      }, 100);
     } catch (error: any) {
       const errorMessage =
         error?.message || "Failed to delete account. Please try again.";

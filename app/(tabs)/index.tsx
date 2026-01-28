@@ -387,7 +387,10 @@ export default function Discover() {
 
       // Increment monthly request count after successful generation
       try {
-        await incrementMonthlyRequestCount(user?.id || null);
+        await incrementMonthlyRequestCount(
+          user?.id || null,
+          subscriptionTier || "FREE"
+        );
       } catch (error) {
         console.warn("Failed to increment monthly request count:", error);
         // Don't block the user if increment fails

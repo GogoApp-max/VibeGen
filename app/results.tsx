@@ -134,9 +134,9 @@ export default function Results() {
   const allRecommendations = parseRecommendations();
   const recommendations = allRecommendations;
 
-  // Load saved items on mount
+  // Load saved items on mount (only for PRO users)
   useEffect(() => {
-    if (user && allRecommendations.length > 0) {
+    if (user && subscriptionTier === "PRO" && allRecommendations.length > 0) {
       // Check which items are saved
       const checkSavedItems = async () => {
         const savedIds = new Set<string>();
@@ -154,11 +154,27 @@ export default function Results() {
       };
       checkSavedItems();
     }
-  }, [user, allRecommendations]);
+  }, [user, subscriptionTier, allRecommendations]);
 
   const toggleSave = async (item: Recommendation) => {
     if (!user) {
       Alert.alert("Please sign in to save items");
+      return;
+    }
+
+    // Block free users from saving items
+    if (subscriptionTier === "FREE") {
+      Alert.alert(
+        "Pro Feature",
+        "Saving items to your collection is available for Pro subscribers only. Upgrade to Pro to save unlimited recommendations!",
+        [
+          { text: "Cancel", style: "cancel" },
+          {
+            text: "Upgrade to Pro",
+            onPress: () => router.push("/subscription"),
+          },
+        ]
+      );
       return;
     }
 
@@ -182,20 +198,7 @@ export default function Results() {
       }
     } catch (error: any) {
       const errorMessage = error?.message || "Failed to save item";
-
-      // Check if it's a collection limit error
-      if (errorMessage.includes("Free plan users can save up to")) {
-        Alert.alert("Collection Limit Reached", errorMessage, [
-          { text: "OK", style: "default" },
-          {
-            text: "Upgrade Plan",
-            style: "default",
-            onPress: () => router.push("/subscription"),
-          },
-        ]);
-      } else {
         Alert.alert("Error", errorMessage);
-      }
     }
   };
 
@@ -261,6 +264,7 @@ export default function Results() {
                     </View>
                   )}
                 </View>
+                {subscriptionTier === "PRO" ? (
                 <TouchableOpacity
                   onPress={(e) => {
                     e.stopPropagation();
@@ -275,6 +279,22 @@ export default function Results() {
                     color={isSaved ? "#FFB347" : "#9CA3AF"}
                   />
                 </TouchableOpacity>
+                ) : (
+                  <TouchableOpacity
+                    onPress={(e) => {
+                      e.stopPropagation();
+                      toggleSave(item);
+                    }}
+                    className="bg-gray-50 rounded-full p-2 opacity-50"
+                    hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                  >
+                    <Ionicons
+                      name="lock-closed-outline"
+                      size={22}
+                      color="#9CA3AF"
+                    />
+                  </TouchableOpacity>
+                )}
               </View>
 
               <Text className="text-sm text-gray-600 mb-3 leading-6">

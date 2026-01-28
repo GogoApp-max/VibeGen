@@ -68,6 +68,18 @@ export default function PrivacyPolicy() {
           </View>
           <View className="mb-3">
             <Text className="text-base font-semibold text-gray-900 mb-2">
+              Search History:
+            </Text>
+            <Text className="text-base text-gray-900 leading-6">
+              When you generate recommendations, we store your search parameters
+              (categories, styles, location, number of spots) and the places
+              shown to you. This history is used to exclude previously shown
+              places from future recommendations (if enabled) and is automatically
+              deleted every 3 months. You can disable this feature at any time.
+            </Text>
+          </View>
+          <View className="mb-3">
+            <Text className="text-base font-semibold text-gray-900 mb-2">
               Account Information:
             </Text>
             <Text className="text-base text-gray-900 leading-6">
@@ -103,7 +115,13 @@ export default function PrivacyPolicy() {
           <View className="mb-2">
             <Text className="text-base text-gray-900 leading-6">
               • To save your favorite recommendations and preferences across
-              devices.
+              devices (Pro subscribers only).
+            </Text>
+          </View>
+          <View className="mb-2">
+            <Text className="text-base text-gray-900 leading-6">
+              • To improve recommendation quality by excluding places you&apos;ve
+              already seen in recent searches (if enabled).
             </Text>
           </View>
         </View>
@@ -119,7 +137,8 @@ export default function PrivacyPolicy() {
             <Text className="text-base text-gray-900 leading-6">
               We retain your data only as long as your account is active.
               Location data is processed temporarily and is not stored
-              long-term.
+              long-term. Your search history is automatically cleared every 3
+              months to maintain privacy and ensure fresh recommendations.
             </Text>
           </View>
           <View className="mb-3">
@@ -131,7 +150,8 @@ export default function PrivacyPolicy() {
               at any time. You can initiate this process directly within the App
               by navigating to Settings → Delete Account. Once you confirm
               account deletion, all your personal data, saved recommendations,
-              and preferences will be permanently removed from our systems.
+              search history, custom preferences, and preferences will be
+              permanently removed from our systems.
             </Text>
           </View>
         </View>

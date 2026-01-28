@@ -34,10 +34,8 @@ export default function Setting() {
     subscriptionTier,
     subscriptionStatus,
     isLoading: revenueCatLoading,
-    restoreUserPurchases,
   } = useRevenueCat();
   const [showPaywall, setShowPaywall] = useState(false);
-  const [isRestoring, setIsRestoring] = useState(false);
   const [monthlyRequestStatus, setMonthlyRequestStatus] = useState<{
     remaining: number;
     limit: number;
@@ -87,7 +85,7 @@ export default function Setting() {
       return;
     }
 
-    // Check if user has any active subscription (Basic or Pro)
+    // Check if user has any active subscription (Pro, or Basic for backward compatibility)
     const hasActiveSubscription =
       subscriptionTier === "BASIC" || subscriptionTier === "PRO";
 
@@ -128,30 +126,7 @@ export default function Setting() {
     }
   };
 
-  const handleRestorePurchases = async () => {
-    try {
-      setIsRestoring(true);
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-      await restoreUserPurchases();
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      Alert.alert("Success", "Purchases restored successfully.", [
-        { text: "OK" },
-      ]);
-      // Refresh monthly request status after restore
-      await loadMonthlyRequestStatus();
-    } catch (error: any) {
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-      Alert.alert(
-        "Restore Failed",
-        error.message || "Failed to restore purchases. Please try again.",
-        [{ text: "OK" }]
-      );
-    } finally {
-      setIsRestoring(false);
-    }
-  };
-
-  const loadMonthlyRequestStatus = async () => {
+  const loadMonthlyRequestStatus = useCallback(async () => {
     try {
       const tier = subscriptionTier || "FREE";
       const status = await getMonthlyRequestStatus(user?.id || null, tier);
@@ -163,22 +138,22 @@ export default function Setting() {
     } catch (error) {
       console.error("Error loading monthly request status:", error);
     }
-  };
+  }, [subscriptionTier, user?.id]);
 
   // Load monthly request status when component mounts or subscription changes
   useEffect(() => {
-    if (!revenueCatLoading && subscriptionTier) {
+    if (!revenueCatLoading && subscriptionStatus) {
       loadMonthlyRequestStatus();
     }
-  }, [subscriptionTier, revenueCatLoading, user?.id]);
+  }, [subscriptionStatus, revenueCatLoading, loadMonthlyRequestStatus]);
 
   // Refresh monthly request status when screen is focused
   useFocusEffect(
     useCallback(() => {
-      if (!revenueCatLoading && subscriptionTier) {
+      if (!revenueCatLoading && subscriptionStatus) {
         loadMonthlyRequestStatus();
       }
-    }, [subscriptionTier, revenueCatLoading, user?.id])
+    }, [subscriptionStatus, revenueCatLoading, loadMonthlyRequestStatus])
   );
 
   const getSubscriptionDisplay = () => {
@@ -189,11 +164,11 @@ export default function Setting() {
     }
 
     if (subscriptionStatus && subscriptionStatus.tier !== "FREE") {
+      // For backward compatibility, BASIC users see "Basic", but new subscriptions are PRO only
       const tierName = subscriptionStatus.tier === "PRO" ? "Pro" : "Basic";
-      const remaining =
-        monthlyRequestStatus?.remaining ?? subscriptionStatus.requestsPerMonth;
       const isPro = subscriptionStatus.tier === "PRO";
       const tierColor = isPro ? "#FFB347" : "#87CEEB";
+      const isUnlimited = subscriptionStatus.requestsPerMonth === -1;
 
       return (
         <View className="flex-1">
@@ -213,11 +188,19 @@ export default function Setting() {
               VibeGen {tierName}
             </Text>
           </View>
-          <View className="flex-row items-center mb-2">
-            <View className="flex-1 bg-white rounded-lg px-3 py-2 mr-2">
-              <Text className="text-xs text-gray-500 mb-0.5">Remaining</Text>
+          {isUnlimited ? (
+            <View className="bg-white rounded-lg px-3 py-2">
+              <Text className="text-xs text-gray-500 mb-0.5">Requests</Text>
               <Text className="text-lg font-bold text-gray-900">
-                {remaining}
+                Unlimited
+              </Text>
+            </View>
+          ) : (
+            <View className="flex-row items-center mb-2">
+              <View className="flex-1 bg-white rounded-lg px-3 py-2 mr-2">
+                <Text className="text-xs text-gray-500 mb-0.5">Remaining</Text>
+                <Text className="text-lg font-bold text-gray-900">
+                  {monthlyRequestStatus?.remaining ?? 0}
               </Text>
             </View>
             <View className="flex-1 bg-white rounded-lg px-3 py-2">
@@ -227,6 +210,7 @@ export default function Setting() {
               </Text>
             </View>
           </View>
+          )}
           {subscriptionStatus.expirationDate && (
             <View className="flex-row items-center mt-1">
               <Ionicons name="calendar-outline" size={14} color="#9CA3AF" />
@@ -423,11 +407,10 @@ export default function Setting() {
                 </TouchableOpacity>
               </>
             ) : (
-              <View className="flex-row gap-3">
                 <TouchableOpacity
                   onPress={handleSubscriptionPress}
                   activeOpacity={0.8}
-                  className="flex-1 bg-primary-orange rounded-xl py-4 px-4 flex-row items-center justify-center shadow-md"
+                className="bg-primary-orange rounded-xl py-4 px-4 flex-row items-center justify-center shadow-md"
                   style={{
                     shadowColor: '#FFB347',
                     shadowOffset: { width: 0, height: 4 },
@@ -441,22 +424,6 @@ export default function Setting() {
                     View Plans
                   </Text>
                 </TouchableOpacity>
-                <TouchableOpacity
-                  onPress={handleRestorePurchases}
-                  activeOpacity={0.7}
-                  disabled={isRestoring}
-                  className="flex-1 bg-white border-2 border-gray-200 rounded-xl py-4 px-4 flex-row items-center justify-center"
-                >
-                  {isRestoring ? (
-                    <ActivityIndicator size="small" color="#4A5568" />
-                  ) : (
-                    <Ionicons name="refresh-outline" size={18} color="#4A5568" />
-                  )}
-                  <Text className="text-gray-700 font-semibold text-sm ml-1.5" numberOfLines={1}>
-                    Restore
-                  </Text>
-                </TouchableOpacity>
-              </View>
             )}
           </View>
         </SettingsSection>

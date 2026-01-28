@@ -43,8 +43,7 @@ function getRevenueCatApiKey(): string | null {
 
 // Entitlement identifiers - must match RevenueCat dashboard exactly
 export const ENTITLEMENTS = {
-  PRO: "pro_access", // Highest priority - 100 requests/month
-  BASIC: "basic_access", // Lower priority - 30 requests/month
+  PRO: "pro_access", // Unlimited requests/month
 } as const;
 
 // Legacy support - keeping for backward compatibility
@@ -52,13 +51,10 @@ export const ENTITLEMENT_ID = ENTITLEMENTS.PRO;
 
 // Package identifiers - must match RevenueCat dashboard exactly
 // Production product identifiers:
-// - basic_access: VibeGen_Basic_Monthly, VibeGen_Basic_Yearly
 // - pro_access: VibeGen_Pro_Monthly, VibeGen_Pro_Yearly
 export const PACKAGE_IDS = {
-  PRO_MONTHLY: "VibeGen_Pro_Monthly",
-  PRO_YEARLY: "VibeGen_Pro_Yearly",
-  BASIC_MONTHLY: "VibeGen_Basic_Monthly",
-  BASIC_YEARLY: "VibeGen_Basic_Yearly",
+  PRO_MONTHLY: "Monthly",
+  PRO_YEARLY: "yearly",
 } as const;
 
 // Offering identifier
@@ -171,21 +167,16 @@ export async function hasActiveEntitlement(
 
 /**
  * Get user's subscription tier based on entitlements
- * Priority: PRO > BASIC > FREE
+ * Only PRO and FREE tiers are supported
  */
 export async function getSubscriptionTier(): Promise<SubscriptionTier> {
   try {
     const customerInfo = await getCustomerInfo();
     const activeEntitlements = customerInfo.entitlements.active;
 
-    // Check for PRO first (highest priority)
+    // Check for PRO entitlement
     if (activeEntitlements[ENTITLEMENTS.PRO]) {
       return "PRO";
-    }
-
-    // Check for BASIC
-    if (activeEntitlements[ENTITLEMENTS.BASIC]) {
-      return "BASIC";
     }
 
     // No active subscription
@@ -202,9 +193,10 @@ export async function getSubscriptionTier(): Promise<SubscriptionTier> {
 export function getRequestsPerMonth(tier: SubscriptionTier): number {
   switch (tier) {
     case "PRO":
-      return 100;
+      return -1; // -1 represents unlimited
     case "BASIC":
-      return 30;
+      // Legacy BASIC tier - treat as FREE for backward compatibility
+      return 3;
     case "FREE":
       return 3;
     default:
@@ -221,11 +213,8 @@ export async function getSubscriptionStatus(): Promise<SubscriptionStatus> {
     const tier = await getSubscriptionTier();
     const activeEntitlements = customerInfo.entitlements.active;
 
-    // Get the highest priority entitlement (PRO > BASIC)
-    let entitlement = activeEntitlements[ENTITLEMENTS.PRO];
-    if (!entitlement) {
-      entitlement = activeEntitlements[ENTITLEMENTS.BASIC];
-    }
+    // Get PRO entitlement
+    const entitlement = activeEntitlements[ENTITLEMENTS.PRO];
 
     if (!entitlement || tier === "FREE") {
       return {
@@ -302,15 +291,18 @@ export async function getPackages(): Promise<PurchasesPackage[]> {
 }
 
 /**
- * Filter packages by tier (Basic or Pro)
+ * Filter packages by tier (Pro only)
  */
 export function filterPackagesByTier(
   packages: PurchasesPackage[],
   tier: "basic" | "pro"
 ): PurchasesPackage[] {
-  const tierPrefix = tier === "pro" ? "vibegen_pro_" : "vibegen_basic_";
+  // Only PRO packages are supported now
+  if (tier !== "pro") {
+    return [];
+  }
   return packages.filter((pkg) =>
-    pkg.identifier.toLowerCase().startsWith(tierPrefix)
+    pkg.identifier.toLowerCase().includes("pro")
   );
 }
 

@@ -1,4 +1,5 @@
 import { useAuth } from "@/contexts/AuthContext";
+import { useRevenueCat } from "@/contexts/RevenueCatContext";
 import {
   getSavedItemIds,
   getSavedItems,
@@ -40,6 +41,7 @@ export default function Collection() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { user, isLoading: authLoading } = useAuth();
+  const { subscriptionTier } = useRevenueCat();
   const [savedItems, setSavedItems] = useState<Recommendation[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [failedImageUrls, setFailedImageUrls] = useState<Set<string>>(
@@ -56,6 +58,13 @@ export default function Collection() {
 
   const loadSavedItems = useCallback(async () => {
     if (!user) return;
+    
+    // Block free users from loading collection
+    if (subscriptionTier === "FREE") {
+      setIsLoading(false);
+      setSavedItems([]);
+      return;
+    }
 
     setIsLoading(true);
     try {
@@ -72,10 +81,10 @@ export default function Collection() {
     } finally {
       setIsLoading(false);
     }
-  }, [user]);
+  }, [user, subscriptionTier]);
 
   const checkAndReloadIfChanged = useCallback(async () => {
-    if (!user) return;
+    if (!user || subscriptionTier === "FREE") return;
 
     try {
       // Get current saved item IDs from database
@@ -97,7 +106,7 @@ export default function Collection() {
       // If check fails, reload to be safe
       loadSavedItems();
     }
-  }, [user, loadSavedItems]);
+  }, [user, subscriptionTier, loadSavedItems]);
 
   useEffect(() => {
     if (user && !authLoading) {
@@ -108,10 +117,10 @@ export default function Collection() {
   // Check for changes when screen comes into focus, only reload if changed
   useFocusEffect(
     useCallback(() => {
-      if (user && !authLoading) {
+      if (user && !authLoading && subscriptionTier !== "FREE") {
         checkAndReloadIfChanged();
       }
-    }, [user, authLoading, checkAndReloadIfChanged])
+    }, [user, authLoading, subscriptionTier, checkAndReloadIfChanged])
   );
 
   const toggleSave = async (item: Recommendation) => {
@@ -295,6 +304,50 @@ export default function Collection() {
         >
           <Text className="text-white font-semibold">Sign In</Text>
         </TouchableOpacity>
+      </View>
+    );
+  }
+
+  // Block free users from viewing collection
+  if (subscriptionTier === "FREE") {
+    return (
+      <View className="flex-1 bg-white">
+        <View
+          className="bg-white border-b border-gray-100 px-4"
+          style={{ paddingTop: Math.max(insets.top, 8) }}
+        >
+          <View className="flex-row items-center justify-between py-4 px-4">
+            <Text className="text-lg font-bold text-gray-900">
+              My Collection
+            </Text>
+          </View>
+        </View>
+        <View className="flex-1 items-center justify-center px-6">
+          <View className="bg-primary-orange/10 rounded-full p-6 mb-4">
+            <Ionicons name="lock-closed" size={48} color="#FFB347" />
+          </View>
+          <Text className="text-xl font-bold text-gray-900 mb-2 text-center">
+            Pro Feature
+          </Text>
+          <Text className="text-sm text-gray-600 text-center mb-6 leading-6">
+            Saving and viewing your collection is available for Pro subscribers only. Upgrade to Pro to save unlimited recommendations!
+          </Text>
+          <TouchableOpacity
+            onPress={() => router.push("/subscription")}
+            className="bg-primary-orange px-8 py-4 rounded-xl shadow-md"
+            style={{
+              shadowColor: '#FFB347',
+              shadowOffset: { width: 0, height: 4 },
+              shadowOpacity: 0.3,
+              shadowRadius: 8,
+              elevation: 6,
+            }}
+          >
+            <Text className="text-white font-bold text-base">
+              Upgrade to Pro
+            </Text>
+          </TouchableOpacity>
+        </View>
       </View>
     );
   }

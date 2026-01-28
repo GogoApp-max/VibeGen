@@ -1,10 +1,12 @@
 /**
  * Monthly Request Tracker
  * Tracks AI recommendation requests per user per month based on subscription tier
+ * Uses AsyncStorage for local tracking
+ * Supports FREE (3 requests/month) and PRO (unlimited) tiers
  */
 
-import AsyncStorage from "@react-native-async-storage/async-storage";
 import { getRequestsPerMonth, SubscriptionTier } from "@/services/revenuecat";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 
 interface MonthlyRequestEntry {
   count: number;
@@ -38,8 +40,8 @@ function getEndOfMonthTimestamp(): number {
 
 /**
  * Check if user can make a request (monthly limit)
- * @param userId - User ID (or 'anonymous' for non-authenticated users)
- * @param tier - Subscription tier (FREE, BASIC, PRO)
+ * @param userId - User ID (or null for anonymous users)
+ * @param tier - Subscription tier (FREE, PRO)
  * @returns Object with allowed status and remaining requests
  */
 export async function checkMonthlyRequestLimit(
@@ -51,9 +53,20 @@ export async function checkMonthlyRequestLimit(
   limit: number;
   resetAt: number;
 }> {
+  const limit = getRequestsPerMonth(tier);
+
+  // PRO tier has unlimited requests
+  if (limit === -1) {
+    return {
+      allowed: true,
+      remaining: -1, // -1 represents unlimited
+      limit: -1,
+      resetAt: getEndOfMonthTimestamp(),
+    };
+  }
+
   const userKey = userId || "anonymous";
   const storageKey = `${STORAGE_KEY_PREFIX}${userKey}`;
-  const limit = getRequestsPerMonth(tier);
   const now = Date.now();
   const currentMonthYear = getCurrentMonthYear();
 
@@ -104,11 +117,18 @@ export async function checkMonthlyRequestLimit(
 
 /**
  * Increment request count for user (call this AFTER successful request)
- * @param userId - User ID (or 'anonymous' for non-authenticated users)
+ * @param userId - User ID (or null for anonymous users)
+ * @param tier - Subscription tier (to check if unlimited)
  */
 export async function incrementMonthlyRequestCount(
-  userId: string | null
+  userId: string | null,
+  tier?: SubscriptionTier
 ): Promise<void> {
+  // PRO tier has unlimited requests, no need to track
+  if (tier && getRequestsPerMonth(tier) === -1) {
+    return;
+  }
+
   const userKey = userId || "anonymous";
   const storageKey = `${STORAGE_KEY_PREFIX}${userKey}`;
   const currentMonthYear = getCurrentMonthYear();
@@ -149,8 +169,8 @@ export async function incrementMonthlyRequestCount(
 
 /**
  * Get current monthly request status without incrementing
- * @param userId - User ID (or 'anonymous' for non-authenticated users)
- * @param tier - Subscription tier (FREE, BASIC, PRO)
+ * @param userId - User ID (or null for anonymous users)
+ * @param tier - Subscription tier (FREE, PRO)
  */
 export async function getMonthlyRequestStatus(
   userId: string | null,
@@ -161,9 +181,20 @@ export async function getMonthlyRequestStatus(
   limit: number;
   resetAt: number;
 }> {
+  const limit = getRequestsPerMonth(tier);
+
+  // PRO tier has unlimited requests
+  if (limit === -1) {
+    return {
+      used: 0,
+      remaining: -1, // -1 represents unlimited
+      limit: -1,
+      resetAt: getEndOfMonthTimestamp(),
+    };
+  }
+
   const userKey = userId || "anonymous";
   const storageKey = `${STORAGE_KEY_PREFIX}${userKey}`;
-  const limit = getRequestsPerMonth(tier);
   const now = Date.now();
   const currentMonthYear = getCurrentMonthYear();
 
