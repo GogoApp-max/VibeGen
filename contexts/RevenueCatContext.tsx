@@ -2,12 +2,11 @@ import { useAuth } from "@/contexts/AuthContext";
 import {
   ENTITLEMENTS,
   getRequestsPerMonth,
-  getSubscriptionStatus,
   identifyUser,
   initializeRevenueCat,
   resetUser,
   SubscriptionStatus,
-  SubscriptionTier,
+  SubscriptionTier
 } from "@/services/revenuecat";
 import { createContext, useContext, useEffect, useState } from "react";
 import Purchases, {
@@ -60,23 +59,18 @@ export function RevenueCatProvider({
     const tier: SubscriptionTier = hasPro ? "PRO" : "FREE";
     setSubscriptionTier(tier);
 
-    // Update subscription status
-    try {
-      const status = await getSubscriptionStatus();
-      setSubscriptionStatus(status);
-    } catch (error) {
-      // Fallback status if getSubscriptionStatus fails
-      const entitlement = activeEntitlements[ENTITLEMENTS.PRO];
-      setSubscriptionStatus({
-        isActive: tier !== "FREE",
-        tier,
-        entitlementId: entitlement?.identifier || null,
-        expirationDate: entitlement?.expirationDate ? new Date(entitlement.expirationDate) : null,
-        productIdentifier: entitlement?.productIdentifier || null,
-        willRenew: entitlement?.willRenew || false,
-        requestsPerMonth: getRequestsPerMonth(tier),
-      });
-    }
+    // Use the customerInfo passed in directly to avoid stale data
+    // This is especially important after purchases when RevenueCat might not have synced yet
+    const entitlement = activeEntitlements[ENTITLEMENTS.PRO];
+    setSubscriptionStatus({
+      isActive: tier !== "FREE",
+      tier,
+      entitlementId: entitlement?.identifier || null,
+      expirationDate: entitlement?.expirationDate ? new Date(entitlement.expirationDate) : null,
+      productIdentifier: entitlement?.productIdentifier || null,
+      willRenew: entitlement?.willRenew || false,
+      requestsPerMonth: getRequestsPerMonth(tier),
+    });
 
     setCustomerInfo(info);
   };

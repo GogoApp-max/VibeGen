@@ -4,7 +4,6 @@ import {
   findPackageByIdentifier,
   getBillingPeriodFromProductId,
   PACKAGE_IDS,
-  purchasePackage,
 } from "@/services/revenuecat";
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
@@ -60,6 +59,7 @@ export default function Subscription() {
     subscriptionTier,
     subscriptionStatus,
     isLoading: revenueCatLoading,
+    handlePurchase,
   } = useRevenueCat();
   const [purchasingPackageId, setPurchasingPackageId] = useState<string | null>(
     null
@@ -192,7 +192,11 @@ export default function Subscription() {
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
 
       // Purchase the package - RevenueCat handles subscription switching automatically
-      await purchasePackage(matchingPackage);
+      // Use context's handlePurchase which updates the state immediately with purchase response
+      await handlePurchase(matchingPackage);
+      
+      // Wait a moment for RevenueCat to sync, then refresh to ensure UI is fully updated
+      await new Promise((resolve) => setTimeout(resolve, 500));
       await refreshCustomerInfo();
 
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);

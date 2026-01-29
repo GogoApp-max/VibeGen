@@ -14,7 +14,8 @@ export async function hasActiveSubscription(): Promise<boolean> {
 }
 
 /**
- * Format subscription expiration date
+ * Format subscription expiration/renewal date
+ * Returns relative time or date without prefix (caller adds "Renews" or "Expires")
  * Handles timezone differences and sandbox accelerated subscriptions
  */
 export function formatExpirationDate(date: Date | null): string {
@@ -27,7 +28,7 @@ export function formatExpirationDate(date: Date | null): string {
 
   // If expired
   if (diffTime < 0) {
-    return "Expired";
+    return "has expired";
   }
 
   // Calculate differences in various units
@@ -42,33 +43,33 @@ export function formatExpirationDate(date: Date | null): string {
   // For sandbox/testing: show hours/minutes for very short periods
   if (diffHours < 24) {
     if (diffMinutes < 60) {
-      return diffMinutes <= 0 ? "Expires soon" : `Expires in ${diffMinutes} minute${diffMinutes !== 1 ? "s" : ""}`;
+      return diffMinutes <= 0 ? "soon" : `in ${diffMinutes} minute${diffMinutes !== 1 ? "s" : ""}`;
     }
-    return `Expires in ${diffHours} hour${diffHours !== 1 ? "s" : ""}`;
+    return `in ${diffHours} hour${diffHours !== 1 ? "s" : ""}`;
   }
 
   // For longer periods, use calendar days
   if (diffDays === 0) {
-    return "Expires today";
+    return "today";
   }
 
   if (diffDays === 1) {
-    return "Expires tomorrow";
+    return "tomorrow";
   }
 
   if (diffDays < 7) {
-    return `Expires in ${diffDays} days`;
+    return `in ${diffDays} days`;
   }
 
   if (diffDays < 30) {
     const weeks = Math.floor(diffDays / 7);
-    return `Expires in ${weeks} week${weeks > 1 ? "s" : ""}`;
+    return `in ${weeks} week${weeks > 1 ? "s" : ""}`;
   }
 
   // For longer periods, show the actual date
-  return date.toLocaleDateString("en-US", {
+  return `on ${date.toLocaleDateString("en-US", {
     year: "numeric",
     month: "long",
     day: "numeric",
-  });
+  })}`;
 }

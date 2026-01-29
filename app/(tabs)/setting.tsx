@@ -15,8 +15,6 @@ import { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
-  Linking,
-  Platform,
   ScrollView,
   Text,
   TouchableOpacity,
@@ -75,48 +73,15 @@ export default function Setting() {
   const handleSubscriptionPress = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     if (!user) {
-      // Redirect to signin if not logged in
       router.push("/signin");
       return;
     }
 
-    // Wait for RevenueCat to finish loading before checking subscription status
     if (revenueCatLoading) {
-      // Still loading, don't do anything yet
       return;
     }
 
-    if (subscriptionTier === "PRO") {
-      handleManageSubscription();
-    } else {
-      router.push("/subscription");
-    }
-  };
-
-  const handleManageSubscription = async () => {
-    try {
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-
-      // Open platform-specific subscription management
-      if (Platform.OS === "ios") {
-        Linking.openURL("https://apps.apple.com/account/subscriptions");
-      } else if (Platform.OS === "android") {
-        Linking.openURL("https://play.google.com/store/account/subscriptions");
-      } else {
-        Alert.alert(
-          "Manage Subscription",
-          "Please manage your subscription through your App Store or Play Store account settings.",
-          [{ text: "OK" }]
-        );
-      }
-    } catch (error: any) {
-      console.error("Error opening subscription management:", error);
-      Alert.alert(
-        "Error",
-        "Failed to open subscription management. Please go to your App Store or Play Store account settings.",
-        [{ text: "OK" }]
-      );
-    }
+    router.push("/subscription");
   };
 
   const handleRestorePurchases = async () => {
@@ -239,10 +204,16 @@ export default function Setting() {
               <View className="flex-row items-center mb-1">
                 <Ionicons name="calendar-outline" size={14} color="#9CA3AF" />
                 <Text className="text-xs text-gray-500 ml-1.5">
-                  {renewalInfo.willRenew 
-                    ? `Renews ${formatExpirationDate(renewalInfo.expirationDate)}`
-                    : `Expires ${formatExpirationDate(renewalInfo.expirationDate)}`
-                  }
+                  {(() => {
+                    const dateText = formatExpirationDate(renewalInfo.expirationDate);
+                    // Handle expired case specially
+                    if (dateText === "has expired") {
+                      return "Has expired";
+                    }
+                    return renewalInfo.willRenew 
+                      ? `Renews ${dateText}`
+                      : `Expires ${dateText}`;
+                  })()}
                 </Text>
               </View>
               {renewalInfo.isCancelled && (
@@ -406,39 +377,27 @@ export default function Setting() {
               )}
             </View>
             {subscriptionTier !== "FREE" && !revenueCatLoading ? (
-              <>
-                <TouchableOpacity
-                  onPress={() => router.push("/subscription")}
-                  activeOpacity={0.8}
-                  className="bg-tab-active rounded-xl py-4 px-5 flex-row items-center justify-center mb-3 shadow-md"
-                  style={{
-                    shadowColor: '#4A90E2',
-                    shadowOffset: { width: 0, height: 4 },
-                    shadowOpacity: 0.3,
-                    shadowRadius: 8,
-                    elevation: 6,
-                  }}
-                >
-                  <Ionicons
-                    name="arrow-up-circle-outline"
-                    size={20}
-                    color="#FFFFFF"
-                  />
-                  <Text className="text-white font-bold text-base ml-2">
-                    Change Plan
-                  </Text>
-                </TouchableOpacity>
-                <TouchableOpacity
-                  onPress={handleManageSubscription}
-                  activeOpacity={0.7}
-                  className="bg-white border-2 border-gray-200 rounded-xl py-3.5 px-5 flex-row items-center justify-center mb-3"
-                >
-                  <Ionicons name="settings-outline" size={18} color="#4A5568" />
-                  <Text className="text-gray-700 font-semibold text-base ml-2">
-                    Manage Subscription
-                  </Text>
-                </TouchableOpacity>
-              </>
+              <TouchableOpacity
+                onPress={() => router.push("/subscription")}
+                activeOpacity={0.8}
+                className="bg-tab-active rounded-xl py-4 px-5 flex-row items-center justify-center mb-3 shadow-md"
+                style={{
+                  shadowColor: '#4A90E2',
+                  shadowOffset: { width: 0, height: 4 },
+                  shadowOpacity: 0.3,
+                  shadowRadius: 8,
+                  elevation: 6,
+                }}
+              >
+                <Ionicons
+                  name="arrow-up-circle-outline"
+                  size={20}
+                  color="#FFFFFF"
+                />
+                <Text className="text-white font-bold text-base ml-2">
+                  Change Plan
+                </Text>
+              </TouchableOpacity>
             ) : (
                 <TouchableOpacity
                   onPress={handleSubscriptionPress}
