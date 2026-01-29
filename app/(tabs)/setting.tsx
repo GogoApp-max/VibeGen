@@ -4,6 +4,7 @@ import { SettingsSection } from "@/components/settings/SettingsSection";
 import { RevenueCatPaywall } from "@/components/subscription/RevenueCatPaywall";
 import { useAuth } from "@/contexts/AuthContext";
 import { useRevenueCat } from "@/contexts/RevenueCatContext";
+import { getBillingPeriodFromProductId } from "@/services/revenuecat";
 import { getMonthlyRequestStatus } from "@/utils/monthlyRequestTracker";
 import { formatExpirationDate } from "@/utils/subscription";
 import { Ionicons } from "@expo/vector-icons";
@@ -22,18 +23,17 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-// Note: RevenueCat UI Customer Center is available via the PaywallView component
-// For direct Customer Center access, we'll use platform-specific URLs as fallback
 
 export default function Setting() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { user, signOut, deleteAccount } = useAuth();
   const {
-    isPro,
     subscriptionTier,
     subscriptionStatus,
+    customerInfo,
     isLoading: revenueCatLoading,
+    restoreUserPurchases,
   } = useRevenueCat();
   const [showPaywall, setShowPaywall] = useState(false);
   const [monthlyRequestStatus, setMonthlyRequestStatus] = useState<{
@@ -41,6 +41,7 @@ export default function Setting() {
     limit: number;
     used: number;
   } | null>(null);
+  const [isRestoring, setIsRestoring] = useState(false);
   const userName = user?.name;
 
   const handleHelpCenter = () => {
@@ -85,15 +86,9 @@ export default function Setting() {
       return;
     }
 
-    // Check if user has any active subscription (Pro, or Basic for backward compatibility)
-    const hasActiveSubscription =
-      subscriptionTier === "BASIC" || subscriptionTier === "PRO";
-
-    if (hasActiveSubscription) {
-      // If user has subscription, open Customer Center
+    if (subscriptionTier === "PRO") {
       handleManageSubscription();
     } else {
-      // If no subscription, navigate to subscription page
       router.push("/subscription");
     }
   };
@@ -103,8 +98,6 @@ export default function Setting() {
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
 
       // Open platform-specific subscription management
-      // RevenueCat Customer Center can be integrated via PaywallView component
-      // For now, we'll direct users to platform subscription management
       if (Platform.OS === "ios") {
         Linking.openURL("https://apps.apple.com/account/subscriptions");
       } else if (Platform.OS === "android") {
@@ -123,6 +116,37 @@ export default function Setting() {
         "Failed to open subscription management. Please go to your App Store or Play Store account settings.",
         [{ text: "OK" }]
       );
+    }
+  };
+
+  const handleRestorePurchases = async () => {
+    if (!user) {
+      Alert.alert("Sign In Required", "Please sign in to restore purchases.");
+      return;
+    }
+
+    try {
+      setIsRestoring(true);
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+
+      await restoreUserPurchases();
+
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      Alert.alert(
+        "Restored",
+        "Your purchases have been restored successfully.",
+        [{ text: "OK" }]
+      );
+    } catch (error: any) {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+      console.error("Error restoring purchases:", error);
+      Alert.alert(
+        "Error",
+        error.message || "Failed to restore purchases. Please try again.",
+        [{ text: "OK" }]
+      );
+    } finally {
+      setIsRestoring(false);
     }
   };
 
@@ -156,6 +180,22 @@ export default function Setting() {
     }, [subscriptionStatus, revenueCatLoading, loadMonthlyRequestStatus])
   );
 
+  const getRenewalInfo = () => {
+    if (!subscriptionStatus || subscriptionStatus.tier !== "PRO" || !subscriptionStatus.expirationDate) {
+      return null;
+    }
+
+    // Note: Detecting pending changes (e.g., Yearly -> Monthly) is complex
+    // RevenueCat's CustomerInfo doesn't always expose this directly
+    // The productIdentifier shows the current product, but detecting what it will renew into
+    // requires checking the store's native subscription status APIs
+    return {
+      willRenew: subscriptionStatus.willRenew,
+      expirationDate: subscriptionStatus.expirationDate,
+      isCancelled: !subscriptionStatus.willRenew,
+    };
+  };
+
   const getSubscriptionDisplay = () => {
     if (revenueCatLoading) {
       return (
@@ -163,68 +203,53 @@ export default function Setting() {
       );
     }
 
-    if (subscriptionStatus && subscriptionStatus.tier !== "FREE") {
-      // For backward compatibility, BASIC users see "Basic", but new subscriptions are PRO only
-      const tierName = subscriptionStatus.tier === "PRO" ? "Pro" : "Basic";
-      const isPro = subscriptionStatus.tier === "PRO";
-      const tierColor = isPro ? "#FFB347" : "#87CEEB";
-      const isUnlimited = subscriptionStatus.requestsPerMonth === -1;
-      
-      // Determine if subscription is monthly or yearly based on productIdentifier
-      const productId = subscriptionStatus.productIdentifier?.toLowerCase() || "";
-      const billingPeriod = productId.includes("yearly") || productId.includes("annual") 
-        ? "Yearly" 
-        : productId.includes("monthly") || productId.includes("month")
-        ? "Monthly"
-        : null;
+    if (subscriptionStatus && subscriptionStatus.tier === "PRO") {
+      const billingPeriod = getBillingPeriodFromProductId(
+        subscriptionStatus.productIdentifier
+      );
+      const billingPeriodText = billingPeriod === "yearly" ? "Yearly" : billingPeriod === "monthly" ? "Monthly" : "";
+      const renewalInfo = getRenewalInfo();
 
       return (
-        <View className="flex-1">
+        <View>
           <View className="flex-row items-center mb-2">
             <View 
               className="px-3 py-1 rounded-full mr-2"
-              style={{ backgroundColor: `${tierColor}20` }}
+              style={{ backgroundColor: "#FFB34720" }}
             >
               <Text 
                 className="text-xs font-bold uppercase tracking-wide"
-                style={{ color: tierColor }}
+                style={{ color: "#FFB347" }}
               >
-                {tierName}
+                Pro
               </Text>
             </View>
             <Text className="text-xl font-bold text-gray-900">
-              VibeGen {tierName}{billingPeriod ? ` ${billingPeriod}` : ""}
+              VibeGen Pro{billingPeriodText ? ` ${billingPeriodText}` : ""}
             </Text>
           </View>
-          {isUnlimited ? (
-            <View className="bg-white rounded-lg px-3 py-2">
-              <Text className="text-xs text-gray-500 mb-0.5">Requests</Text>
-              <Text className="text-lg font-bold text-gray-900">
-                Unlimited
-              </Text>
-            </View>
-          ) : (
-            <View className="flex-row items-center mb-2">
-              <View className="flex-1 bg-white rounded-lg px-3 py-2 mr-2">
-                <Text className="text-xs text-gray-500 mb-0.5">Remaining</Text>
-                <Text className="text-lg font-bold text-gray-900">
-                  {monthlyRequestStatus?.remaining ?? 0}
-              </Text>
-            </View>
-            <View className="flex-1 bg-white rounded-lg px-3 py-2">
-              <Text className="text-xs text-gray-500 mb-0.5">Total</Text>
-              <Text className="text-lg font-bold text-gray-900">
-                {subscriptionStatus.requestsPerMonth}
-              </Text>
-            </View>
+          <View className="bg-white rounded-lg px-3 py-2 mb-2">
+            <Text className="text-xs text-gray-500 mb-0.5">Requests</Text>
+            <Text className="text-lg font-bold text-gray-900">
+              Unlimited
+            </Text>
           </View>
-          )}
-          {subscriptionStatus.expirationDate && (
-            <View className="flex-row items-center mt-1">
-              <Ionicons name="calendar-outline" size={14} color="#9CA3AF" />
-              <Text className="text-xs text-gray-500 ml-1.5">
-                {formatExpirationDate(subscriptionStatus.expirationDate)}
-              </Text>
+          {renewalInfo && (
+            <View>
+              <View className="flex-row items-center mb-1">
+                <Ionicons name="calendar-outline" size={14} color="#9CA3AF" />
+                <Text className="text-xs text-gray-500 ml-1.5">
+                  {renewalInfo.willRenew 
+                    ? `Renews ${formatExpirationDate(renewalInfo.expirationDate)}`
+                    : `Expires ${formatExpirationDate(renewalInfo.expirationDate)}`
+                  }
+                </Text>
+              </View>
+              {renewalInfo.isCancelled && (
+                <Text className="text-xs text-orange-600 ml-5">
+                  Subscription cancelled - access until expiration
+                </Text>
+              )}
             </View>
           )}
         </View>
@@ -235,7 +260,7 @@ export default function Setting() {
     const remaining = monthlyRequestStatus?.remaining ?? 3;
     const limit = monthlyRequestStatus?.limit ?? 3;
     return (
-      <View className="flex-1">
+      <View>
         <View className="flex-row items-center mb-2">
           <View 
             className="px-3 py-1 rounded-full mr-2"
@@ -406,7 +431,7 @@ export default function Setting() {
                 <TouchableOpacity
                   onPress={handleManageSubscription}
                   activeOpacity={0.7}
-                  className="bg-white border-2 border-gray-200 rounded-xl py-3.5 px-5 flex-row items-center justify-center"
+                  className="bg-white border-2 border-gray-200 rounded-xl py-3.5 px-5 flex-row items-center justify-center mb-3"
                 >
                   <Ionicons name="settings-outline" size={18} color="#4A5568" />
                   <Text className="text-gray-700 font-semibold text-base ml-2">
@@ -418,7 +443,7 @@ export default function Setting() {
                 <TouchableOpacity
                   onPress={handleSubscriptionPress}
                   activeOpacity={0.8}
-                className="bg-primary-orange rounded-xl py-4 px-4 flex-row items-center justify-center shadow-md"
+                className="bg-primary-orange rounded-xl py-4 px-4 flex-row items-center justify-center mb-3 shadow-md"
                   style={{
                     shadowColor: '#FFB347',
                     shadowOffset: { width: 0, height: 4 },
@@ -432,6 +457,30 @@ export default function Setting() {
                     View Plans
                   </Text>
                 </TouchableOpacity>
+            )}
+            {user && !revenueCatLoading && (
+              <TouchableOpacity
+                onPress={handleRestorePurchases}
+                disabled={isRestoring}
+                activeOpacity={0.7}
+                className="bg-white border border-gray-200 rounded-xl py-3.5 px-5 flex-row items-center justify-center"
+              >
+                {isRestoring ? (
+                  <>
+                    <ActivityIndicator size="small" color="#4A5568" />
+                    <Text className="text-gray-700 font-semibold text-base ml-2">
+                      Restoring...
+                    </Text>
+                  </>
+                ) : (
+                  <>
+                    <Ionicons name="refresh-outline" size={18} color="#4A5568" />
+                    <Text className="text-gray-700 font-semibold text-base ml-2">
+                      Restore Purchases
+                    </Text>
+                  </>
+                )}
+              </TouchableOpacity>
             )}
           </View>
         </SettingsSection>

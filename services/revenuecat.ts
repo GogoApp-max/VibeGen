@@ -6,13 +6,10 @@ import Purchases, {
 } from "react-native-purchases";
 
 // RevenueCat API Key
-// Note: In Expo, environment variables must be prefixed with EXPO_PUBLIC_ to be accessible in client-side code
 function getRevenueCatApiKey(): string | null {
   try {
-    // Safe access to prevent Hermes crashes
     let apiKey: string | undefined;
     
-    // Try Constants.expoConfig.extra first
     const extra = Constants.expoConfig?.extra;
     if (extra && typeof extra === 'object' && 'revenueCatApiKey' in extra) {
       const value = (extra as any).revenueCatApiKey;
@@ -21,13 +18,10 @@ function getRevenueCatApiKey(): string | null {
       }
     }
     
-    // Fallback to process.env
     if (!apiKey && typeof process !== 'undefined' && process.env) {
-      if(__DEV__) {
-        apiKey = process.env.EXPO_PUBLIC_REVENUECAT_API_KEY_DEV;
-      } else {
-        apiKey = process.env.EXPO_PUBLIC_REVENUECAT_API_KEY;
-      }
+      apiKey = __DEV__ 
+        ? process.env.EXPO_PUBLIC_REVENUECAT_API_KEY_DEV
+        : process.env.EXPO_PUBLIC_REVENUECAT_API_KEY;
     }
 
     if (!apiKey || typeof apiKey !== 'string' || apiKey.length === 0) {
@@ -44,17 +38,16 @@ function getRevenueCatApiKey(): string | null {
   }
 }
 
-// Entitlement identifiers - must match RevenueCat dashboard exactly
+// Entitlement identifier - both Monthly and Yearly subscriptions grant "pro_access"
 export const ENTITLEMENTS = {
-  PRO: "pro_access", // Unlimited requests/month
+  PRO: "pro_access",
 } as const;
 
-// Legacy support - keeping for backward compatibility
+// Legacy support
 export const ENTITLEMENT_ID = ENTITLEMENTS.PRO;
 
-// Package identifiers - must match RevenueCat dashboard exactly
-// Production product identifiers:
-// - pro_access: VibeGen_Pro_Monthly, VibeGen_Pro_Yearly
+// Package identifiers for backward compatibility (used by existing UI components)
+// Note: RevenueCat automatically identifies monthly/annual packages via offerings.current.monthly/annual
 export const PACKAGE_IDS = {
   PRO_MONTHLY: __DEV__ ? "pro_monthly" : "Monthly",
   PRO_YEARLY: __DEV__ ? "pro_yearly" : "yearly",
@@ -63,7 +56,7 @@ export const PACKAGE_IDS = {
 // Offering identifier
 export const OFFERING_ID = "default";
 
-// Subscription tier type
+// Subscription tier type - only FREE and PRO exist (no BASIC tier)
 export type SubscriptionTier = "FREE" | "PRO";
 
 export interface SubscriptionStatus {
@@ -90,18 +83,15 @@ export async function initializeRevenueCat(userId?: string): Promise<void> {
       return;
     }
 
-    // Configure RevenueCat
     await Purchases.configure({
       apiKey,
       appUserID: userId || undefined,
     });
 
-    // Set user ID if provided
     if (userId) {
       await Purchases.logIn(userId);
     }
 
-    // Only log in development
     if (__DEV__) {
       console.log("RevenueCat initialized successfully");
     }
@@ -111,35 +101,29 @@ export async function initializeRevenueCat(userId?: string): Promise<void> {
   }
 }
 
-// Track if getCustomerInfo is in progress
+// Track if getCustomerInfo is in progress to prevent concurrent calls
 let isGettingCustomerInfo = false;
 
 /**
  * Get current customer info
  */
 export async function getCustomerInfo(): Promise<CustomerInfo> {
-  // Prevent concurrent calls
   if (isGettingCustomerInfo) {
-    // Wait a bit and retry
     await new Promise((resolve) => setTimeout(resolve, 100));
     if (isGettingCustomerInfo) {
-      // Still in progress, retry once more
       await new Promise((resolve) => setTimeout(resolve, 200));
     }
   }
 
   try {
     isGettingCustomerInfo = true;
-    const customerInfo = await Purchases.getCustomerInfo();
-    return customerInfo;
+    return await Purchases.getCustomerInfo();
   } catch (error: any) {
     // Handle rate limit error (429) gracefully
     if (error?.code === 16 && error?.info?.backendErrorCode === 7638) {
-      // Only log in development
       if (__DEV__) {
         console.log("Customer info request already in progress, retrying...");
       }
-      // Wait and retry once
       await new Promise((resolve) => setTimeout(resolve, 500));
       try {
         return await Purchases.getCustomerInfo();
@@ -171,21 +155,14 @@ export async function hasActiveEntitlement(
 }
 
 /**
- * Get user's subscription tier based on entitlements
- * Only PRO and FREE tiers are supported
+ * Get user's subscription tier - only PRO or FREE
+ * Both Monthly and Yearly subscriptions grant PRO tier
  */
 export async function getSubscriptionTier(): Promise<SubscriptionTier> {
   try {
     const customerInfo = await getCustomerInfo();
-    const activeEntitlements = customerInfo.entitlements.active;
-
-    // Check for PRO entitlement
-    if (activeEntitlements[ENTITLEMENTS.PRO]) {
-      return "PRO";
-    }
-
-    // No active subscription
-    return "FREE";
+    const hasPro = customerInfo.entitlements.active[ENTITLEMENTS.PRO] !== undefined;
+    return hasPro ? "PRO" : "FREE";
   } catch (error) {
     console.error("Error getting subscription tier:", error);
     return "FREE";
@@ -196,32 +173,19 @@ export async function getSubscriptionTier(): Promise<SubscriptionTier> {
  * Get requests per month based on subscription tier
  */
 export function getRequestsPerMonth(tier: SubscriptionTier): number {
-  switch (tier) {
-    case "PRO":
-      return -1; // -1 represents unlimited
-    case "BASIC":
-      // Legacy BASIC tier - treat as FREE for backward compatibility
-      return 3;
-    case "FREE":
-      return 3;
-    default:
-      return 3;
-  }
+  return tier === "PRO" ? -1 : 3; // -1 represents unlimited
 }
 
 /**
- * Get subscription status with tier information
+ * Get subscription status - checks if user has pro_access entitlement
+ * Both Monthly and Yearly subscriptions grant the same PRO tier
  */
 export async function getSubscriptionStatus(): Promise<SubscriptionStatus> {
   try {
     const customerInfo = await getCustomerInfo();
-    const tier = await getSubscriptionTier();
-    const activeEntitlements = customerInfo.entitlements.active;
+    const entitlement = customerInfo.entitlements.active[ENTITLEMENTS.PRO];
 
-    // Get PRO entitlement
-    const entitlement = activeEntitlements[ENTITLEMENTS.PRO];
-
-    if (!entitlement || tier === "FREE") {
+    if (!entitlement) {
       return {
         isActive: false,
         tier: "FREE",
@@ -229,20 +193,20 @@ export async function getSubscriptionStatus(): Promise<SubscriptionStatus> {
         expirationDate: null,
         productIdentifier: null,
         willRenew: false,
-        requestsPerMonth: getRequestsPerMonth("FREE"),
+        requestsPerMonth: 3,
       };
     }
 
     return {
       isActive: true,
-      tier,
+      tier: "PRO",
       entitlementId: entitlement.identifier,
       expirationDate: entitlement.expirationDate
         ? new Date(entitlement.expirationDate)
         : null,
       productIdentifier: entitlement.productIdentifier || null,
       willRenew: entitlement.willRenew || false,
-      requestsPerMonth: getRequestsPerMonth(tier),
+      requestsPerMonth: -1, // Unlimited for PRO
     };
   } catch (error) {
     console.error("Error getting subscription status:", error);
@@ -260,19 +224,12 @@ export async function getSubscriptionStatus(): Promise<SubscriptionStatus> {
 
 /**
  * Get available offerings
- * Returns the "default" offering if available
+ * Returns the "default" offering if available, otherwise current offering
  */
 export async function getOfferings(): Promise<PurchasesOffering | null> {
   try {
     const offerings = await Purchases.getOfferings();
-
-    // Try to get the "default" offering first
-    if (offerings.all[OFFERING_ID]) {
-      return offerings.all[OFFERING_ID];
-    }
-
-    // Fallback to current offering
-    return offerings.current;
+    return offerings.all[OFFERING_ID] || offerings.current;
   } catch (error) {
     console.error("Error getting offerings:", error);
     return null;
@@ -285,10 +242,7 @@ export async function getOfferings(): Promise<PurchasesOffering | null> {
 export async function getPackages(): Promise<PurchasesPackage[]> {
   try {
     const offering = await getOfferings();
-    if (!offering) {
-      return [];
-    }
-    return offering.availablePackages;
+    return offering?.availablePackages || [];
   } catch (error) {
     console.error("Error getting packages:", error);
     return [];
@@ -296,13 +250,13 @@ export async function getPackages(): Promise<PurchasesPackage[]> {
 }
 
 /**
- * Filter packages by tier (Pro only)
+ * Filter packages by tier - only PRO packages exist now
+ * Kept for backward compatibility with existing UI components
  */
 export function filterPackagesByTier(
   packages: PurchasesPackage[],
   tier: "basic" | "pro"
 ): PurchasesPackage[] {
-  // Only PRO packages are supported now
   if (tier !== "pro") {
     return [];
   }
@@ -312,19 +266,8 @@ export function filterPackagesByTier(
 }
 
 /**
- * Find package by identifier
- */
-export function findPackageByIdentifier(
-  packages: PurchasesPackage[],
-  identifier: string
-): PurchasesPackage | undefined {
-  return packages.find(
-    (pkg) => pkg.identifier.toLowerCase() === identifier.toLowerCase()
-  );
-}
-
-/**
  * Purchase a package
+ * Works the same for both Monthly and Yearly - RevenueCat handles the subscription group switching automatically
  */
 export async function purchasePackage(
   packageToPurchase: PurchasesPackage
@@ -333,11 +276,9 @@ export async function purchasePackage(
     const { customerInfo } = await Purchases.purchasePackage(packageToPurchase);
     return customerInfo;
   } catch (error: any) {
-    // Handle user cancellation
     if (error.userCancelled) {
       throw new Error("Purchase cancelled by user");
     }
-    // Handle other errors
     console.error("Error purchasing package:", error);
     throw error;
   }
@@ -348,8 +289,7 @@ export async function purchasePackage(
  */
 export async function restorePurchases(): Promise<CustomerInfo> {
   try {
-    const customerInfo = await Purchases.restorePurchases();
-    return customerInfo;
+    return await Purchases.restorePurchases();
   } catch (error) {
     console.error("Error restoring purchases:", error);
     throw error;
@@ -376,9 +316,7 @@ let isResetting = false;
  * Reset user (logout)
  */
 export async function resetUser(): Promise<void> {
-  // Prevent concurrent reset calls
   if (isResetting) {
-    // Only log in development
     if (__DEV__) {
       console.log("Reset already in progress, skipping...");
     }
@@ -389,16 +327,14 @@ export async function resetUser(): Promise<void> {
     isResetting = true;
     await Purchases.logOut();
   } catch (error: any) {
-    // Handle rate limit error (429) gracefully - this happens when another request is in flight
+    // Handle rate limit error (429) gracefully
     if (error?.code === 16 && error?.info?.backendErrorCode === 7638) {
-      // Only log in development
       if (__DEV__) {
         console.log("Reset request already in progress, ignoring duplicate call");
       }
       return;
     }
     console.error("Error resetting user:", error);
-    // Don't throw for concurrent request errors
     if (
       error?.underlyingErrorMessage?.includes("429") ||
       error?.underlyingErrorMessage?.includes("7638")
@@ -413,72 +349,13 @@ export async function resetUser(): Promise<void> {
 
 /**
  * Present Customer Center for subscription management
- * Note: RevenueCat UI provides Customer Center functionality
- * This is a placeholder - actual implementation should use RevenueCat UI
  */
 export async function presentCustomerCenter(): Promise<void> {
   try {
-    // RevenueCat UI Customer Center should be presented via the UI component
-    // For now, we'll use the code redemption sheet as a fallback
-    // In production, use RevenueCatUI.presentCustomerCenter() from react-native-purchases-ui
     await Purchases.presentCodeRedemptionSheet();
   } catch (error) {
     console.error("Error presenting Customer Center:", error);
     throw error;
-  }
-}
-
-/**
- * Get product info for a package
- */
-export function getProductInfo(packageToGet: PurchasesPackage): {
-  identifier: string;
-  price: string;
-  priceString: string;
-  currencyCode: string;
-  period: string;
-  periodUnit: string;
-} {
-  const product = packageToGet.product;
-  const period = product.subscriptionPeriod as any;
-
-  return {
-    identifier: packageToGet.identifier,
-    price: product.price.toString(),
-    priceString: product.priceString,
-    currencyCode: product.currencyCode,
-    period: period?.unit || "",
-    periodUnit: period?.unit || "",
-  };
-}
-
-/**
- * Format subscription period for display
- */
-export function formatSubscriptionPeriod(
-  packageToFormat: PurchasesPackage
-): string {
-  const product = packageToFormat.product;
-  const period = product.subscriptionPeriod as any;
-
-  if (!period || !period.unit) {
-    return "";
-  }
-
-  const unit = period.unit;
-  const value = period.value || 1;
-
-  switch (unit) {
-    case "MONTH":
-      return value === 1 ? "month" : `${value} months`;
-    case "YEAR":
-      return value === 1 ? "year" : `${value} years`;
-    case "WEEK":
-      return value === 1 ? "week" : `${value} weeks`;
-    case "DAY":
-      return value === 1 ? "day" : `${value} days`;
-    default:
-      return "";
   }
 }
 
@@ -495,7 +372,7 @@ export function getBillingPeriodFromProductId(
 
   const id = productId.toLowerCase();
 
-  // Check for yearly/annual patterns first (more specific)
+  // Check for yearly/annual patterns first
   if (
     id.includes("yearly") ||
     id.includes("annual") ||
@@ -515,4 +392,16 @@ export function getBillingPeriodFromProductId(
   }
 
   return null;
+}
+
+/**
+ * Find package by identifier - kept for backward compatibility
+ */
+export function findPackageByIdentifier(
+  packages: PurchasesPackage[],
+  identifier: string
+): PurchasesPackage | undefined {
+  return packages.find(
+    (pkg) => pkg.identifier.toLowerCase() === identifier.toLowerCase()
+  );
 }

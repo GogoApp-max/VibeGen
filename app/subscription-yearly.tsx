@@ -1,7 +1,6 @@
 import { useAuth } from "@/contexts/AuthContext";
 import { useRevenueCat } from "@/contexts/RevenueCatContext";
 import {
-  filterPackagesByTier,
   findPackageByIdentifier,
   getBillingPeriodFromProductId,
   PACKAGE_IDS,
@@ -19,7 +18,6 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-import type { PurchasesPackage } from "react-native-purchases";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 interface Plan {
@@ -66,8 +64,6 @@ export default function SubscriptionYearly() {
   const [purchasingPackageId, setPurchasingPackageId] = useState<string | null>(
     null
   );
-  const [basicPackages, setBasicPackages] = useState<PurchasesPackage[]>([]);
-  const [proPackages, setProPackages] = useState<PurchasesPackage[]>([]);
 
   // Redirect to signin if not authenticated
   useEffect(() => {
@@ -75,36 +71,6 @@ export default function SubscriptionYearly() {
       router.replace("/signin");
     }
   }, [user, authLoading, router]);
-
-  useEffect(() => {
-    // Debug: Log all available packages (development only)
-    if (__DEV__ && packages.length > 0) {
-      console.log(
-        "📦 Available RevenueCat packages:",
-        packages.map((p) => ({
-          identifier: p.identifier,
-          productId: p.product.identifier,
-          price: p.product.priceString,
-        }))
-      );
-    } else if (packages.length === 0) {
-      if (__DEV__) {
-        console.warn(
-          "⚠️ No packages available from RevenueCat. Check offering configuration."
-        );
-      }
-    }
-
-    // Filter packages by tier for yearly
-    const basic = filterPackagesByTier(packages, "basic").filter((pkg) =>
-      pkg.identifier.toLowerCase().includes("yearly")
-    );
-    const pro = filterPackagesByTier(packages, "pro").filter((pkg) =>
-      pkg.identifier.toLowerCase().includes("yearly")
-    );
-    setBasicPackages(basic);
-    setProPackages(pro);
-  }, [packages]);
 
   // Show loading state while checking auth
   if (authLoading) {
@@ -147,22 +113,13 @@ export default function SubscriptionYearly() {
     // Wait a moment for state to update
     await new Promise((resolve) => setTimeout(resolve, 500));
 
-    // Check if this is the current plan (same tier AND same billing period)
+    // Check if this is the current plan (same billing period)
     const currentBillingPeriod = getBillingPeriodFromProductId(
       subscriptionStatus?.productIdentifier
     );
     
-    if (__DEV__) {
-      console.log("Current subscription status:", {
-        tier: subscriptionStatus?.tier,
-        productIdentifier: subscriptionStatus?.productIdentifier,
-        billingPeriod: currentBillingPeriod,
-        planId: plan.id.toUpperCase(),
-      });
-    }
-    
     const isCurrentPlan =
-      subscriptionStatus?.tier === plan.id.toUpperCase() &&
+      subscriptionStatus?.tier === "PRO" &&
       currentBillingPeriod === "yearly";
 
     if (isCurrentPlan) {
@@ -172,19 +129,15 @@ export default function SubscriptionYearly() {
         "You are currently subscribed to this plan.",
         [{ text: "OK" }]
       );
-      return; // Don't allow subscribing to current plan
+      return;
     }
 
-    // Check for billing period switch (monthly ↔ yearly)
-    const isSwitchingToYearly =
+    // Check if switching from monthly to yearly (both are PRO tier)
+    const isSwitchingFromMonthly =
       subscriptionStatus?.tier === "PRO" &&
       currentBillingPeriod === "monthly";
-    const isSwitchingToMonthly =
-      subscriptionStatus?.tier === "PRO" &&
-      currentBillingPeriod === "yearly";
 
-    if (isSwitchingToYearly) {
-      // Switching from monthly to yearly (same tier)
+    if (isSwitchingFromMonthly) {
       const savings = plan.monthlyPrice * 12 - plan.yearlyPrice;
       Alert.alert(
         "Switch to Yearly Billing?",
@@ -204,25 +157,7 @@ export default function SubscriptionYearly() {
       return;
     }
 
-    if (isSwitchingToMonthly) {
-      // Switching from yearly to monthly (same tier)
-      Alert.alert(
-        "Switch to Monthly Billing?",
-        `Switch to monthly billing at $${plan.monthlyPrice.toFixed(
-          2
-        )}/month? Your yearly subscription will be cancelled and you'll be billed monthly going forward.`,
-        [
-          { text: "Cancel", style: "cancel" },
-          {
-            text: "Switch to Monthly",
-            onPress: () => proceedWithPurchase(plan),
-          },
-        ]
-      );
-      return;
-    }
-
-    // For new subscriptions or switching billing period, proceed directly
+    // For new subscriptions, proceed directly
     proceedWithPurchase(plan);
   };
 
@@ -231,83 +166,36 @@ export default function SubscriptionYearly() {
       return;
     }
 
-    // Debug: Log available packages (development only)
-    if (__DEV__) {
-      console.log(
-        "Available packages:",
-        packages.map((p) => p.identifier)
-      );
-      console.log("Looking for plan:", plan.id);
-    }
+    // Find yearly PRO package
+    let matchingPackage = findPackageByIdentifier(packages, PACKAGE_IDS.PRO_YEARLY);
 
-    // Find matching package by exact identifier first
-    const packageId = PACKAGE_IDS.PRO_YEARLY;
-
-    let matchingPackage = findPackageByIdentifier(packages, packageId);
-
-    // Fallback: Try fuzzy matching if exact match fails
+    // Fallback: find any PRO yearly package
     if (!matchingPackage) {
-      if (__DEV__) {
-        console.log("Exact match failed, trying fuzzy match for:", packageId);
-      }
-      matchingPackage = packages.find((pkg) => {
-        const identifier = pkg.identifier.toLowerCase();
-        const planMatch = identifier.includes(plan.id.toLowerCase());
-        const yearlyMatch =
-          identifier.includes("yearly") || identifier.includes("year");
-        return planMatch && yearlyMatch;
-      });
-    }
-
-    // Another fallback: Try matching by plan name in identifier
-    if (!matchingPackage) {
-      if (__DEV__) {
-        console.log("Fuzzy match failed, trying plan name match");
-      }
       matchingPackage = packages.find((pkg) => {
         const identifier = pkg.identifier.toLowerCase();
         return (
           identifier.includes("pro") &&
-          (identifier.includes("yearly") || identifier.includes("year"))
+          (identifier.includes("yearly") || identifier.includes("year") || identifier.includes("annual"))
         );
       });
     }
 
     if (!matchingPackage) {
-      console.error(
-        "No matching package found. Available packages:",
-        packages.map((p) => ({
-          id: p.identifier,
-          productId: p.product.identifier,
-        }))
-      );
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
       Alert.alert(
         "Package Not Available",
-        `The subscription package is not available. Please check RevenueCat configuration.\n\nLooking for: ${packageId}\nAvailable: ${
-          packages.map((p) => p.identifier).join(", ") || "none"
-        }`,
+        "The subscription package is not available. Please try again later.",
         [{ text: "OK" }]
       );
       return;
-    }
-
-    if (__DEV__) {
-      console.log("Found matching package:", matchingPackage.identifier);
     }
 
     try {
       setPurchasingPackageId(matchingPackage.identifier);
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
 
-      // Purchase the package
+      // Purchase the package - RevenueCat handles subscription switching automatically
       await purchasePackage(matchingPackage);
-
-      // Refresh customer info - wait a bit for RevenueCat to update
-      await refreshCustomerInfo();
-      
-      // Wait a moment and refresh again to ensure status is updated
-      await new Promise((resolve) => setTimeout(resolve, 1000));
       await refreshCustomerInfo();
 
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
@@ -355,17 +243,6 @@ export default function SubscriptionYearly() {
     return `$${plan.yearlyPrice.toFixed(2)}`;
   };
 
-  const getCurrentPlanDisplay = (): string => {
-    if (!subscriptionStatus || subscriptionStatus.tier === "FREE") {
-      return "Free - 3 reqs/mo";
-    }
-    const tierName = subscriptionStatus.tier === "PRO" ? "Pro" : "Basic";
-    const billingPeriod = getBillingPeriodFromProductId(
-      subscriptionStatus.productIdentifier
-    );
-    const periodText = billingPeriod === "yearly" ? "Yearly" : billingPeriod === "monthly" ? "Monthly" : "";
-    return `${tierName}${periodText ? ` ${periodText}` : ""} - ${subscriptionStatus.requestsPerMonth} reqs/mo`;
-  };
 
   return (
     <View className="flex-1 bg-gray-50">
@@ -474,7 +351,7 @@ export default function SubscriptionYearly() {
             subscriptionStatus?.productIdentifier
           );
           const isCurrentPlan =
-            subscriptionStatus?.tier === plan.id.toUpperCase() &&
+            subscriptionStatus?.tier === "PRO" &&
             currentBillingPeriod === "yearly";
           const isSwitchingFromMonthly =
             subscriptionStatus?.tier === "PRO" &&
@@ -512,13 +389,6 @@ export default function SubscriptionYearly() {
                       <Text className="text-xl font-bold text-gray-900">
                         {plan.name}
                       </Text>
-                      {isSwitchingFromMonthly && (
-                        <View className="ml-2 bg-blue-100 px-2 py-0.5 rounded">
-                          <Text className="text-xs text-blue-700 font-semibold">
-                            Save {savings}%
-                          </Text>
-                        </View>
-                      )}
                     </View>
                     <View className="mt-1">
                       <View className="flex-row items-baseline flex-wrap">
