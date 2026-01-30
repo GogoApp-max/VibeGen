@@ -57,7 +57,7 @@ export default {
       },
       edgeToEdgeEnabled: true,
       predictiveBackGestureEnabled: false,
-      package: "com.wanxiaohan.vibegen",
+      package: "com.gogoapps.vibegen",
     },
     web: {
       output: "static",
