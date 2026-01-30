@@ -2,7 +2,6 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useRevenueCat } from "@/contexts/RevenueCatContext";
 import {
   findPackageByIdentifier,
-  getBillingPeriodFromProductId,
   PACKAGE_IDS,
 } from "@/services/revenuecat";
 import { Ionicons } from "@expo/vector-icons";
@@ -57,7 +56,6 @@ export default function SubscriptionYearly() {
     packages,
     refreshCustomerInfo,
     subscriptionTier,
-    subscriptionStatus,
     isLoading: revenueCatLoading,
     handlePurchase,
   } = useRevenueCat();
@@ -108,56 +106,7 @@ export default function SubscriptionYearly() {
       return;
     }
 
-    // Refresh subscription status first to ensure we have latest data
-    await refreshCustomerInfo();
-    // Wait a moment for state to update
-    await new Promise((resolve) => setTimeout(resolve, 500));
-
-    // Check if this is the current plan (same billing period)
-    const currentBillingPeriod = getBillingPeriodFromProductId(
-      subscriptionStatus?.productIdentifier
-    );
-    
-    const isCurrentPlan =
-      subscriptionStatus?.tier === "PRO" &&
-      currentBillingPeriod === "yearly";
-
-    if (isCurrentPlan) {
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-      Alert.alert(
-        "Already Subscribed",
-        "You are currently subscribed to this plan.",
-        [{ text: "OK" }]
-      );
-      return;
-    }
-
-    // Check if switching from monthly to yearly (both are PRO tier)
-    const isSwitchingFromMonthly =
-      subscriptionStatus?.tier === "PRO" &&
-      currentBillingPeriod === "monthly";
-
-    if (isSwitchingFromMonthly) {
-      const savings = plan.monthlyPrice * 12 - plan.yearlyPrice;
-      Alert.alert(
-        "Switch to Yearly Billing?",
-        `Switch to yearly billing and save $${savings.toFixed(
-          2
-        )} per year? You'll be billed $${plan.yearlyPrice.toFixed(
-          2
-        )} today, and your current monthly subscription will be cancelled.`,
-        [
-          { text: "Cancel", style: "cancel" },
-          {
-            text: "Switch to Yearly",
-            onPress: () => proceedWithPurchase(plan),
-          },
-        ]
-      );
-      return;
-    }
-
-    // For new subscriptions, proceed directly
+    // Proceed directly with purchase
     proceedWithPurchase(plan);
   };
 
@@ -351,31 +300,15 @@ export default function SubscriptionYearly() {
               100
           );
           const totalSavings = plan.monthlyPrice * 12 - plan.yearlyPrice;
-          const currentBillingPeriod = getBillingPeriodFromProductId(
-            subscriptionStatus?.productIdentifier
-          );
-          const isCurrentPlan =
-            subscriptionStatus?.tier === "PRO" &&
-            currentBillingPeriod === "yearly";
-          const isSwitchingFromMonthly =
-            subscriptionStatus?.tier === "PRO" &&
-            currentBillingPeriod === "monthly";
 
           return (
             <View
               key={plan.id}
               className="bg-white rounded-2xl shadow-sm border-2 mb-4 overflow-hidden"
               style={{
-                borderColor: isCurrentPlan ? "#FF6B35" : "#E5E7EB",
+                borderColor: "#E5E7EB",
               }}
             >
-              {isCurrentPlan && (
-                <View className="bg-primary-orange py-2 px-4">
-                  <Text className="text-center text-white text-sm font-semibold">
-                    Current Plan
-                  </Text>
-                </View>
-              )}
               <View className="p-6">
                 <View className="flex-row items-center mb-4">
                   <View
@@ -446,15 +379,12 @@ export default function SubscriptionYearly() {
                 <TouchableOpacity
                   onPress={() => handleSubscribe(plan)}
                   className={`py-4 rounded-xl flex-row items-center justify-center ${
-                    isCurrentPlan
-                      ? "bg-gray-300"
-                      : plan.popular
+                    plan.popular
                       ? "bg-primary-orange"
                       : "bg-tab-active"
                   }`}
                   activeOpacity={0.8}
                   disabled={
-                    isCurrentPlan ||
                     purchasingPackageId !== null ||
                     revenueCatLoading
                   }
@@ -466,14 +396,6 @@ export default function SubscriptionYearly() {
                         Processing...
                       </Text>
                     </>
-                  ) : isCurrentPlan ? (
-                    <Text className="text-center text-gray-600 font-semibold text-base">
-                      Current Plan
-                    </Text>
-                  ) : isSwitchingFromMonthly ? (
-                    <Text className="text-center text-white font-semibold text-base">
-                      Switch to Yearly
-                    </Text>
                   ) : (
                     <Text className="text-center text-white font-semibold text-base">
                       Subscribe to {plan.name}
@@ -481,17 +403,9 @@ export default function SubscriptionYearly() {
                   )}
                 </TouchableOpacity>
 
-                {isSwitchingFromMonthly && (
-                  <Text className="text-xs text-green-600 font-semibold text-center mt-2">
-                    Save ${totalSavings.toFixed(2)} per year by switching to
-                    yearly!
-                  </Text>
-                )}
-                {!isCurrentPlan && !isSwitchingFromMonthly && (
-                  <Text className="text-xs text-gray-500 text-center mt-2">
-                    Unlimited AI recommendations
-                  </Text>
-                )}
+                <Text className="text-xs text-gray-500 text-center mt-2">
+                  Unlimited AI recommendations
+                </Text>
               </View>
             </View>
           );

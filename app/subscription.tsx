@@ -2,8 +2,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useRevenueCat } from "@/contexts/RevenueCatContext";
 import {
   findPackageByIdentifier,
-  getBillingPeriodFromProductId,
-  PACKAGE_IDS,
+  PACKAGE_IDS
 } from "@/services/revenuecat";
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
@@ -57,7 +56,6 @@ export default function Subscription() {
     packages,
     refreshCustomerInfo,
     subscriptionTier,
-    subscriptionStatus,
     isLoading: revenueCatLoading,
     handlePurchase,
   } = useRevenueCat();
@@ -108,53 +106,7 @@ export default function Subscription() {
       return;
     }
 
-    // Refresh subscription status first to ensure we have latest data
-    await refreshCustomerInfo();
-    // Wait a moment for state to update
-    await new Promise((resolve) => setTimeout(resolve, 500));
-
-    // Check if this is the current plan (same billing period)
-    const currentBillingPeriod = getBillingPeriodFromProductId(
-      subscriptionStatus?.productIdentifier
-    );
-    
-    const isCurrentPlan =
-      subscriptionStatus?.tier === "PRO" &&
-      currentBillingPeriod === "monthly";
-
-    if (isCurrentPlan) {
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-      Alert.alert(
-        "Already Subscribed",
-        "You are currently subscribed to this plan.",
-        [{ text: "OK" }]
-      );
-      return;
-    }
-
-    // Check if switching from yearly to monthly (both are PRO tier)
-    const isSwitchingFromYearly =
-      subscriptionStatus?.tier === "PRO" &&
-      currentBillingPeriod === "yearly";
-
-    if (isSwitchingFromYearly) {
-      Alert.alert(
-        "Switch to Monthly Billing?",
-        `Switch to monthly billing at $${plan.monthlyPrice.toFixed(
-          2
-        )}/month? Your yearly subscription will be cancelled and you'll be billed monthly going forward.`,
-        [
-          { text: "Cancel", style: "cancel" },
-          {
-            text: "Switch to Monthly",
-            onPress: () => proceedWithPurchase(plan),
-          },
-        ]
-      );
-      return;
-    }
-
-    // For new subscriptions, proceed directly
+    // Proceed directly with purchase
     proceedWithPurchase(plan);
   };
 
@@ -341,31 +293,14 @@ export default function Subscription() {
 
         {/* Plans */}
         {plans.map((plan) => {
-          const currentBillingPeriod = getBillingPeriodFromProductId(
-            subscriptionStatus?.productIdentifier
-          );
-          const isCurrentPlan =
-            subscriptionStatus?.tier === "PRO" &&
-            currentBillingPeriod === "monthly";
-          const isSwitchingToYearly =
-            subscriptionStatus?.tier === "PRO" &&
-            currentBillingPeriod === "monthly";
-
           return (
             <View
               key={plan.id}
               className="bg-white rounded-2xl shadow-sm border-2 mb-4 overflow-hidden"
               style={{
-                borderColor: isCurrentPlan ? "#FF6B35" : "#E5E7EB",
+                borderColor: "#E5E7EB",
               }}
             >
-              {isCurrentPlan && (
-                <View className="bg-primary-orange py-2 px-4">
-                  <Text className="text-center text-white text-sm font-semibold">
-                    Current Plan
-                  </Text>
-                </View>
-              )}
               <View className="p-6">
                 <View className="flex-row items-center mb-4">
                   <View
@@ -419,15 +354,12 @@ export default function Subscription() {
                 <TouchableOpacity
                   onPress={() => handleSubscribe(plan)}
                   className={`py-4 rounded-xl flex-row items-center justify-center ${
-                    isCurrentPlan
-                      ? "bg-gray-300"
-                      : plan.popular
+                    plan.popular
                       ? "bg-primary-orange"
                       : "bg-tab-active"
                   }`}
                   activeOpacity={0.8}
                   disabled={
-                    isCurrentPlan ||
                     purchasingPackageId !== null ||
                     revenueCatLoading
                   }
@@ -439,14 +371,6 @@ export default function Subscription() {
                         Processing...
                       </Text>
                     </>
-                  ) : isCurrentPlan ? (
-                    <Text className="text-center text-gray-600 font-semibold text-base">
-                      Current Plan
-                    </Text>
-                  ) : isSwitchingToYearly ? (
-                    <Text className="text-center text-white font-semibold text-base">
-                      Switch to Yearly
-                    </Text>
                   ) : (
                     <Text className="text-center text-white font-semibold text-base">
                       Subscribe to {plan.name}
@@ -454,16 +378,9 @@ export default function Subscription() {
                   )}
                 </TouchableOpacity>
 
-                {isSwitchingToYearly && (
-                  <Text className="text-xs text-gray-500 text-center mt-2">
-                    Save 16% with yearly billing. Switch anytime.
-                  </Text>
-                )}
-                {!isCurrentPlan && !isSwitchingToYearly && (
-                  <Text className="text-xs text-gray-500 text-center mt-2">
-                    Unlimited AI recommendations
-                  </Text>
-                )}
+                <Text className="text-xs text-gray-500 text-center mt-2">
+                  Unlimited AI recommendations
+                </Text>
               </View>
             </View>
           );

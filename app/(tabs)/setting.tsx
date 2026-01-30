@@ -6,7 +6,6 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useRevenueCat } from "@/contexts/RevenueCatContext";
 import { getBillingPeriodFromProductId } from "@/services/revenuecat";
 import { getMonthlyRequestStatus } from "@/utils/monthlyRequestTracker";
-import { formatExpirationDate } from "@/utils/subscription";
 import { Ionicons } from "@expo/vector-icons";
 import Constants from "expo-constants";
 import * as Haptics from "expo-haptics";
@@ -29,7 +28,6 @@ export default function Setting() {
   const {
     subscriptionTier,
     subscriptionStatus,
-    customerInfo,
     isLoading: revenueCatLoading,
     restoreUserPurchases,
   } = useRevenueCat();
@@ -145,21 +143,6 @@ export default function Setting() {
     }, [subscriptionStatus, revenueCatLoading, loadMonthlyRequestStatus])
   );
 
-  const getRenewalInfo = () => {
-    if (!subscriptionStatus || subscriptionStatus.tier !== "PRO" || !subscriptionStatus.expirationDate) {
-      return null;
-    }
-
-    // Note: Detecting pending changes (e.g., Yearly -> Monthly) is complex
-    // RevenueCat's CustomerInfo doesn't always expose this directly
-    // The productIdentifier shows the current product, but detecting what it will renew into
-    // requires checking the store's native subscription status APIs
-    return {
-      willRenew: subscriptionStatus.willRenew,
-      expirationDate: subscriptionStatus.expirationDate,
-      isCancelled: !subscriptionStatus.willRenew,
-    };
-  };
 
   const getSubscriptionDisplay = () => {
     if (revenueCatLoading) {
@@ -172,8 +155,7 @@ export default function Setting() {
       const billingPeriod = getBillingPeriodFromProductId(
         subscriptionStatus.productIdentifier
       );
-      const billingPeriodText = billingPeriod === "yearly" ? "Yearly" : billingPeriod === "monthly" ? "Monthly" : "";
-      const renewalInfo = getRenewalInfo();
+
 
       return (
         <View>
@@ -190,7 +172,7 @@ export default function Setting() {
               </Text>
             </View>
             <Text className="text-xl font-bold text-gray-900">
-              VibeGen Pro{billingPeriodText ? ` ${billingPeriodText}` : ""}
+              VibeGen Pro
             </Text>
           </View>
           <View className="bg-white rounded-lg px-3 py-2 mb-2">
@@ -199,30 +181,6 @@ export default function Setting() {
               Unlimited
             </Text>
           </View>
-          {renewalInfo && (
-            <View>
-              <View className="flex-row items-center mb-1">
-                <Ionicons name="calendar-outline" size={14} color="#9CA3AF" />
-                <Text className="text-xs text-gray-500 ml-1.5">
-                  {(() => {
-                    const dateText = formatExpirationDate(renewalInfo.expirationDate);
-                    // Handle expired case specially
-                    if (dateText === "has expired") {
-                      return "Has expired";
-                    }
-                    return renewalInfo.willRenew 
-                      ? `Renews ${dateText}`
-                      : `Expires ${dateText}`;
-                  })()}
-                </Text>
-              </View>
-              {renewalInfo.isCancelled && (
-                <Text className="text-xs text-orange-600 ml-5">
-                  Subscription cancelled - access until expiration
-                </Text>
-              )}
-            </View>
-          )}
         </View>
       );
     }
