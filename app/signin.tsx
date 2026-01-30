@@ -1,11 +1,13 @@
 import { useAuth } from "@/contexts/AuthContext";
 import { Ionicons } from "@expo/vector-icons";
+import Constants from "expo-constants";
 import * as Haptics from "expo-haptics";
 import { useRouter } from "expo-router";
 import { useState } from "react";
 import {
   ActivityIndicator,
   Alert,
+  Linking,
   Platform,
   ScrollView,
   Text,
@@ -13,6 +15,14 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+
+const TERMS_OF_SERVICE_URL =
+  Constants.expoConfig?.extra?.termsOfServiceUrl ||
+  "https://gogoapp-max.github.io/VibeGen-terms/terms-of-service.html";
+
+const PRIVACY_POLICY_URL =
+  Constants.expoConfig?.extra?.privacyPolicyUrl ||
+  "https://gogoapp-max.github.io/VibeGen-terms/privacy-policy.html";
 
 export default function SignIn() {
   const insets = useSafeAreaInsets();
@@ -32,6 +42,34 @@ export default function SignIn() {
       const errorMessage =
         error?.message || "Failed to sign in. Please try again.";
       Alert.alert("Error", errorMessage);
+    }
+  };
+
+  const handleOpenTerms = async () => {
+    try {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      const supported = await Linking.canOpenURL(TERMS_OF_SERVICE_URL);
+      if (supported) {
+        await Linking.openURL(TERMS_OF_SERVICE_URL);
+      } else {
+        console.error("Cannot open URL:", TERMS_OF_SERVICE_URL);
+      }
+    } catch (error) {
+      console.error("Error opening Terms of Service URL:", error);
+    }
+  };
+
+  const handleOpenPrivacy = async () => {
+    try {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      const supported = await Linking.canOpenURL(PRIVACY_POLICY_URL);
+      if (supported) {
+        await Linking.openURL(PRIVACY_POLICY_URL);
+      } else {
+        console.error("Cannot open URL:", PRIVACY_POLICY_URL);
+      }
+    } catch (error) {
+      console.error("Error opening Privacy Policy URL:", error);
     }
   };
 
@@ -123,14 +161,14 @@ export default function SignIn() {
             By continuing, you agree to our{" "}
             <Text
               className="text-primary-blue"
-              onPress={() => router.push("/terms-of-service")}
+              onPress={handleOpenTerms}
             >
               Terms of Service
             </Text>{" "}
             and{" "}
             <Text
               className="text-primary-blue"
-              onPress={() => router.push("/privacy-policy")}
+              onPress={handleOpenPrivacy}
             >
               Privacy Policy
             </Text>

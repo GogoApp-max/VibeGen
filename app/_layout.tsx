@@ -27,20 +27,6 @@ function RootLayoutNav() {
         options={{ animation: "none" }}
       />
       <Stack.Screen
-        name="privacy-policy"
-        options={{
-          headerShown: false,
-          animation: "default",
-        }}
-      />
-      <Stack.Screen
-        name="terms-of-service"
-        options={{
-          headerShown: false,
-          animation: "default",
-        }}
-      />
-      <Stack.Screen
         name="help-center"
         options={{
           headerShown: false,

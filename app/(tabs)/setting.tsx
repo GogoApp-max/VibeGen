@@ -14,12 +14,21 @@ import { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
+  Linking,
   ScrollView,
   Text,
   TouchableOpacity,
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+
+const TERMS_OF_SERVICE_URL =
+  Constants.expoConfig?.extra?.termsOfServiceUrl ||
+  "https://gogoapp-max.github.io/VibeGen-terms/terms-of-service.html";
+
+const PRIVACY_POLICY_URL =
+  Constants.expoConfig?.extra?.privacyPolicyUrl ||
+  "https://gogoapp-max.github.io/VibeGen-terms/privacy-policy.html";
 
 export default function Setting() {
   const insets = useSafeAreaInsets();
@@ -54,18 +63,32 @@ export default function Setting() {
     });
   };
 
-  const handleTermsOfService = () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    router.push({
-      pathname: "/terms-of-service" as any,
-    });
+  const handleTermsOfService = async () => {
+    try {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      const supported = await Linking.canOpenURL(TERMS_OF_SERVICE_URL);
+      if (supported) {
+        await Linking.openURL(TERMS_OF_SERVICE_URL);
+      } else {
+        console.error("Cannot open URL:", TERMS_OF_SERVICE_URL);
+      }
+    } catch (error) {
+      console.error("Error opening Terms of Service URL:", error);
+    }
   };
 
-  const handlePrivacyPolicy = () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    router.push({
-      pathname: "/privacy-policy" as any,
-    });
+  const handlePrivacyPolicy = async () => {
+    try {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      const supported = await Linking.canOpenURL(PRIVACY_POLICY_URL);
+      if (supported) {
+        await Linking.openURL(PRIVACY_POLICY_URL);
+      } else {
+        console.error("Cannot open URL:", PRIVACY_POLICY_URL);
+      }
+    } catch (error) {
+      console.error("Error opening Privacy Policy URL:", error);
+    }
   };
 
   const handleSubscriptionPress = () => {
