@@ -152,18 +152,7 @@ export default function Subscription() {
       await refreshCustomerInfo();
 
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      Alert.alert(
-        "Success!",
-        `You've successfully subscribed to ${plan.name} Monthly!`,
-        [
-          {
-            text: "OK",
-            onPress: () => {
-              router.back();
-            },
-          },
-        ]
-      );
+      router.back();
     } catch (error: any) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
 
