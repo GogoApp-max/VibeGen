@@ -11,7 +11,7 @@ export default {
     ios: {
       supportsTablet: true,
       bundleIdentifier: "com.gogoapps.vibegen",
-      buildNumber: "10",
+      buildNumber: "11",
       config: {
         googleMapsApiKey: process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY || "",
       },

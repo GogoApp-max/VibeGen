@@ -2,28 +2,26 @@ import { styles } from "@/constants/discover";
 import { splitIntoRows } from "@/utils/arrayUtils";
 import { Ionicons } from "@expo/vector-icons";
 import { ScrollView, Text, View } from "react-native";
-import { CustomStyleChip } from "./CustomStyleChip";
-import { CustomStyleInput } from "./CustomStyleInput";
 import { SelectionChip } from "./SelectionChip";
 
 interface StyleSectionProps {
   selectedStyles: string[];
-  customStyles: string[];
-  customStyleInput: string;
+  // customStyles: string[];
+  // customStyleInput: string;
   onToggleStyle: (style: string) => void;
-  onAddCustomStyle: () => void;
-  onRemoveCustomStyle: (style: string) => void;
-  onCustomStyleInputChange: (text: string) => void;
+  // onAddCustomStyle: () => void;
+  // onRemoveCustomStyle: (style: string) => void;
+  // onCustomStyleInputChange: (text: string) => void;
 }
 
 export function StyleSection({
   selectedStyles,
-  customStyles,
-  customStyleInput,
+  // customStyles,
+  // customStyleInput,
   onToggleStyle,
-  onAddCustomStyle,
-  onRemoveCustomStyle,
-  onCustomStyleInputChange,
+  // onAddCustomStyle,
+  // onRemoveCustomStyle,
+  // onCustomStyleInputChange,
 }: StyleSectionProps) {
   const styleRows = splitIntoRows(styles, 3);
 
@@ -36,10 +34,10 @@ export function StyleSection({
           </View>
           <View className="flex-1">
             <Text className="text-lg font-bold text-gray-900">
-              Style & Vibe
+              Vibe
             </Text>
             <Text className="text-xs text-gray-600 mt-0.5">
-              Choose up to 3 styles that match your mood and preferences
+              Choose one vibe that matches your mood and preferences
             </Text>
           </View>
         </View>
@@ -54,7 +52,7 @@ export function StyleSection({
             <View key={rowIndex} className="flex-row mb-2.5">
               {row.map((style) => {
                 const isSelected = selectedStyles.includes(style);
-                const isDisabled = !isSelected && selectedStyles.length >= 3;
+                const isDisabled = !isSelected && selectedStyles.length >= 1;
                 return (
                   <SelectionChip
                     key={style}
@@ -68,11 +66,11 @@ export function StyleSection({
             </View>
           ))}
           {/* Custom styles row */}
-          {customStyles.length > 0 && (
+          {/* {customStyles.length > 0 && (
             <View className="flex-row mb-2.5 flex-wrap">
               {customStyles.map((customStyle) => {
                 const isSelected = selectedStyles.includes(customStyle);
-                const isDisabled = !isSelected && selectedStyles.length >= 3;
+                const isDisabled = !isSelected && selectedStyles.length >= 1;
                 return (
                   <CustomStyleChip
                     key={customStyle}
@@ -85,17 +83,17 @@ export function StyleSection({
                 );
               })}
             </View>
-          )}
+          )} */}
         </View>
       </ScrollView>
-      <CustomStyleInput
+      {/* <CustomStyleInput
         value={customStyleInput}
         onChangeText={onCustomStyleInputChange}
         onSubmit={onAddCustomStyle}
         customStyles={customStyles}
         selectedStylesCount={selectedStyles.length}
         existingStyles={styles}
-      />
+      /> */}
     </View>
   );
 }

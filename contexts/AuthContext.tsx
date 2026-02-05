@@ -111,12 +111,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       // This must match the redirect URL configured in Supabase dashboard
       const redirectUrl = "vibegen://auth/callback";
 
+      // Add prompt=select_account to force account selection for both providers
+      const options: {
+        redirectTo: string;
+        skipBrowserRedirect: boolean;
+        queryParams?: { prompt?: string };
+      } = {
+        redirectTo: redirectUrl,
+        skipBrowserRedirect: true,
+        queryParams: { prompt: "select_account" },
+      };
+
       const { data, error } = await supabase.auth.signInWithOAuth({
         provider,
-        options: {
-          redirectTo: redirectUrl,
-          skipBrowserRedirect: true,
-        },
+        options,
       });
 
       if (error) {

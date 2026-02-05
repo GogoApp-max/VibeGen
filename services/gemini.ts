@@ -3,6 +3,7 @@
  * Optimized for Realism, Speed, and Cost
  */
 
+import { Filter } from "@/constants/filters";
 import { getLocationPhotos } from "@/utils/geocoding";
 import { sanitizeErrorMessage } from "@/utils/inputValidator";
 import Constants from "expo-constants";
@@ -17,6 +18,17 @@ export interface GeminiRecommendation {
   website?: string;
   openHours?: string;
   phoneNumber?: string;
+  // Vibe-specific emotional data
+  perfectFor?: string[]; // ["Solo reflection", "Date night", "Friends gathering"]
+  bestTime?: string; // "Golden hour sunset", "Late night", "Morning coffee"
+  atmosphere?: string; // "Intimate and cozy", "Bustling and energetic"
+  vibeMatch?: number; // 0-100 score showing how well it matches selected vibe
+  whyThisVibe?: string; // "The dim lighting and jazz music create a dreamy atmosphere..."
+  crowdLevel?: "Quiet" | "Moderate" | "Busy" | "Very Busy";
+  moodBoosters?: string[]; // ["Live music", "Outdoor seating", "Art on walls"]
+  photoSpots?: string[]; // ["Rooftop terrace", "Window seat", "Garden area"]
+  distanceFromLocation?: string; // "0.5 km", "2.3 miles"
+  estimatedCost?: string; // "$", "$$", "$$$" based on budget filter
 }
 
 export interface GeminiResponse {
@@ -25,22 +37,34 @@ export interface GeminiResponse {
 
 // System Instruction: Updated to force usage of real data
 const SYSTEM_INSTRUCTION = `
-You are a local travel expert. 
+You are a local travel expert specializing in emotional, vibe-based recommendations. 
 1. You MUST use Google Search to find REAL, EXISTING places. 
 2. Verify the address, website, and phone number are currently valid.
 3. If a website or phone number is not found, leave it empty. DO NOT INVENT DATA.
-4. Return ONLY valid JSON in this exact format (no markdown, no code blocks, just raw JSON):
+4. For each place, provide emotional and vibe-specific insights that help users understand WHY this place matches their mood.
+5. Include all optional fields when relevant - they make recommendations more valuable and unique.
+6. Return ONLY valid JSON in this exact format (no markdown, no code blocks, just raw JSON):
 {
   "recommendations": [
     {
       "name": "Place Name",
-      "vibeSummary": "Short description",
+      "vibeSummary": "Short emotional description capturing the vibe",
       "address": "Full address",
       "tags": ["tag1", "tag2"],
       "category": "Category",
       "website": "URL or empty string",
       "openHours": "Hours or empty string",
-      "phoneNumber": "Phone or empty string"
+      "phoneNumber": "Phone or empty string",
+      "perfectFor": ["Solo reflection", "Date night"] or [],
+      "bestTime": "Golden hour sunset" or "",
+      "atmosphere": "Intimate and cozy" or "",
+      "vibeMatch": 85 or null,
+      "whyThisVibe": "The dim lighting and jazz music create a dreamy atmosphere..." or "",
+      "crowdLevel": "Quiet" or "Moderate" or "Busy" or "Very Busy" or "",
+      "moodBoosters": ["Live music", "Outdoor seating"] or [],
+      "photoSpots": ["Rooftop terrace", "Window seat"] or [],
+      "distanceFromLocation": "0.5 km" or "",
+      "estimatedCost": "$" or "$$" or "$$$" or ""
     }
   ]
 }
@@ -58,7 +82,7 @@ const RESPONSE_SCHEMA = {
           name: { type: "STRING", description: "Official Place Name" },
           vibeSummary: {
             type: "STRING",
-            description: "Short vibe description",
+            description: "Short emotional vibe description",
           },
           address: { type: "STRING", description: "Real physical address" },
           tags: { type: "ARRAY", items: { type: "STRING" } },
@@ -66,6 +90,16 @@ const RESPONSE_SCHEMA = {
           website: { type: "STRING" },
           openHours: { type: "STRING" },
           phoneNumber: { type: "STRING" },
+          perfectFor: { type: "ARRAY", items: { type: "STRING" }, description: "Who this place is perfect for (e.g., Solo reflection, Date night, Friends gathering)" },
+          bestTime: { type: "STRING", description: "Best time to visit (e.g., Golden hour sunset, Late night, Morning coffee)" },
+          atmosphere: { type: "STRING", description: "Atmosphere description (e.g., Intimate and cozy, Bustling and energetic)" },
+          vibeMatch: { type: "INTEGER", description: "Vibe match score 0-100" },
+          whyThisVibe: { type: "STRING", description: "Explanation of why this place matches the selected vibe" },
+          crowdLevel: { type: "STRING", description: "Crowd level: Quiet, Moderate, Busy, or Very Busy" },
+          moodBoosters: { type: "ARRAY", items: { type: "STRING" }, description: "Features that enhance the mood (e.g., Live music, Outdoor seating)" },
+          photoSpots: { type: "ARRAY", items: { type: "STRING" }, description: "Photo-worthy spots (e.g., Rooftop terrace, Window seat)" },
+          distanceFromLocation: { type: "STRING", description: "Distance from selected location (e.g., 0.5 km, 2.3 miles)" },
+          estimatedCost: { type: "STRING", description: "Estimated cost: $, $$, or $$$" },
         },
         required: ["name", "vibeSummary", "address", "tags", "category"],
       },
@@ -79,7 +113,8 @@ function buildUserQuery(
   styles: string[],
   numberOfSpots: number,
   location: string,
-  excludedItems?: Array<{ name: string; address: string }>
+  excludedItems?: Array<{ name: string; address: string }>,
+  filters?: Filter[]
 ): string {
   // Simplified query to save tokens
   let query = `Find ${numberOfSpots} ${styles.join(
@@ -88,6 +123,40 @@ function buildUserQuery(
 
   if (categories.length > 0) {
     query += ` Focus on categories: ${categories.join(", ")}.`;
+  }
+
+  // Add filter context
+  if (filters && filters.length > 0) {
+    const whoFilter = filters.find((f) => f.type === "who");
+    const budgetFilter = filters.find((f) => f.type === "budget");
+    const distanceFilter = filters.find((f) => f.type === "distance");
+
+    if (whoFilter) {
+      const whoContext: Record<string, string> = {
+        Solo: "perfect for solo experiences, intimate and personal",
+        Date: "romantic and perfect for couples, intimate atmosphere",
+        Friends: "great for groups, social and fun atmosphere",
+      };
+      query += ` Ideal for ${whoFilter.value.toLowerCase()}: ${whoContext[whoFilter.value] || whoFilter.value.toLowerCase()}.`;
+    }
+
+    if (budgetFilter) {
+      const budgetContext: Record<string, string> = {
+        Budget: "affordable and budget-friendly options",
+        Mid: "moderately priced, good value",
+        "Treat Night": "special occasion, can splurge a bit",
+      };
+      query += ` Budget preference: ${budgetContext[budgetFilter.value] || budgetFilter.value.toLowerCase()}.`;
+    }
+
+    if (distanceFilter) {
+      const distanceContext: Record<string, string> = {
+        "Walking Distance": "within walking distance, close by",
+        "Short Drive": "within a short drive, nearby area",
+        Anywhere: "distance is not a concern, willing to travel",
+      };
+      query += ` Distance preference: ${distanceContext[distanceFilter.value] || distanceFilter.value.toLowerCase()}.`;
+    }
   }
 
   if (excludedItems && excludedItems.length > 0) {
@@ -109,7 +178,8 @@ export async function generateVibeRecommendations(
   styles: string[],
   numberOfSpots: number,
   location: string,
-  excludedItems?: Array<{ name: string; address: string }>
+  excludedItems?: Array<{ name: string; address: string }>,
+  filters?: Filter[]
 ): Promise<GeminiRecommendation[]> {
   // Safe access to prevent Hermes crashes
   let apiKey: string | undefined;
@@ -151,7 +221,8 @@ export async function generateVibeRecommendations(
               styles,
               numberOfSpots,
               location,
-              excludedItems
+              excludedItems,
+              filters
             ),
           },
         ],

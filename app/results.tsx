@@ -38,6 +38,17 @@ interface Recommendation {
   website?: string;
   openHours?: string;
   phoneNumber?: string;
+  // Vibe-specific fields
+  perfectFor?: string[];
+  bestTime?: string;
+  atmosphere?: string;
+  vibeMatch?: number;
+  whyThisVibe?: string;
+  crowdLevel?: "Quiet" | "Moderate" | "Busy" | "Very Busy";
+  moodBoosters?: string[];
+  photoSpots?: string[];
+  distanceFromLocation?: string;
+  estimatedCost?: string;
 }
 
 export default function Results() {
@@ -52,6 +63,7 @@ export default function Results() {
   const [selectedImageIndex, setSelectedImageIndex] = useState<number>(0);
   const [selectedImageList, setSelectedImageList] = useState<string[]>([]);
   const [showBackConfirmation, setShowBackConfirmation] = useState(false);
+  const [savingItems, setSavingItems] = useState<Set<string>>(new Set());
   const { user } = useAuth();
   const { subscriptionTier } = useRevenueCat();
   const imageScrollViewRef = useRef<ScrollView>(null);
@@ -74,6 +86,9 @@ export default function Results() {
     : [];
   const styles = params.styles ? JSON.parse(params.styles as string) : [];
   const location = (params.location as string) || "All over the world";
+  const activeFilters = params.filters
+    ? JSON.parse(params.filters as string)
+    : [];
 
   // Parse AI-generated recommendations from params
   const parseRecommendations = (): Recommendation[] => {
@@ -110,7 +125,7 @@ export default function Results() {
             id: generateRecommendationId(rec.name, rec.address),
             name: rec.name,
             description: rec.vibeSummary,
-            distance: "Nearby", // Distance can be calculated later with geocoding
+            distance: rec.distanceFromLocation || "Nearby",
             imageUrl: validImages[0] || "",
             images: validImages,
             isSaved: false,
@@ -120,6 +135,17 @@ export default function Results() {
             website: rec.website,
             openHours: rec.openHours,
             phoneNumber: rec.phoneNumber,
+            // Vibe-specific fields
+            perfectFor: rec.perfectFor,
+            bestTime: rec.bestTime,
+            atmosphere: rec.atmosphere,
+            vibeMatch: rec.vibeMatch,
+            whyThisVibe: rec.whyThisVibe,
+            crowdLevel: rec.crowdLevel,
+            moodBoosters: rec.moodBoosters,
+            photoSpots: rec.photoSpots,
+            distanceFromLocation: rec.distanceFromLocation,
+            estimatedCost: rec.estimatedCost,
           };
         });
       } catch (error) {
@@ -178,27 +204,50 @@ export default function Results() {
       return;
     }
 
+    // Prevent multiple clicks
+    if (savingItems.has(item.id)) {
+      return;
+    }
+
     const isCurrentlySaved = savedItems.has(item.id);
+
+    // Optimistic update - update UI immediately
+    setSavingItems((prev) => new Set(prev).add(item.id));
+    setSavedItems((prev) => {
+      const newSet = new Set(prev);
+      if (isCurrentlySaved) {
+        newSet.delete(item.id);
+      } else {
+        newSet.add(item.id);
+      }
+      return newSet;
+    });
 
     try {
       if (isCurrentlySaved) {
         await unsaveRecommendation(user.id, item.id);
-        setSavedItems((prev) => {
-          const newSet = new Set(prev);
-          newSet.delete(item.id);
-          return newSet;
-        });
       } else {
         await saveRecommendation(user.id, item, subscriptionTier || "FREE");
-        setSavedItems((prev) => {
-          const newSet = new Set(prev);
-          newSet.add(item.id);
-          return newSet;
-        });
       }
     } catch (error: any) {
+      // Revert optimistic update on error
+      setSavedItems((prev) => {
+        const newSet = new Set(prev);
+        if (isCurrentlySaved) {
+          newSet.add(item.id);
+        } else {
+          newSet.delete(item.id);
+        }
+        return newSet;
+      });
       const errorMessage = error?.message || "Failed to save item";
-        Alert.alert("Error", errorMessage);
+      Alert.alert("Error", errorMessage);
+    } finally {
+      setSavingItems((prev) => {
+        const newSet = new Set(prev);
+        newSet.delete(item.id);
+        return newSet;
+      });
     }
   };
 
@@ -247,119 +296,137 @@ export default function Results() {
           })
         }
         key={item.id}
+        activeOpacity={0.7}
       >
-        <View className="bg-white rounded-2xl mb-4 p-5 shadow-sm border border-gray-100">
-          <View className="flex-row">
-            <View className="flex-1">
-              <View className="flex-row items-start justify-between mb-2">
-                <View className="flex-1 mr-2">
-                  <Text className="text-xl font-bold text-gray-900 mb-1">
-                    {item.name}
+        <View className="bg-white mb-3 rounded-lg overflow-hidden" style={{ shadowColor: "#000", shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.05, shadowRadius: 2, elevation: 1 }}>
+          {/* Main Image */}
+          {validImages && validImages.length > 0 && (
+            <View className="relative">
+              <Image
+                source={{ uri: validImages[0] }}
+                style={{
+                  width: "100%",
+                  height: 200,
+                  backgroundColor: "#F5F5F5",
+                }}
+                contentFit="cover"
+                transition={200}
+                onError={() => handleImageError(validImages[0])}
+              />
+              {/* Vibe Match - Above Image */}
+              {item.vibeMatch !== undefined && item.vibeMatch !== null && (
+                <View className="absolute top-3 left-3 bg-white/95 rounded-full px-3 py-1.5 flex-row items-center">
+                  <Ionicons name="star" size={16} color="#1A73E8" />
+                  <Text className="text-sm text-gray-700 ml-1.5 font-medium">
+                    {item.vibeMatch}% match
                   </Text>
-                  {item.category && (
-                    <View className="bg-primary-orange/10 px-2 py-1 rounded-full self-start mb-2">
-                      <Text className="text-sm font-medium text-primary-orange">
-                        {item.category}
-                      </Text>
-                    </View>
-                  )}
                 </View>
-                {subscriptionTier === "PRO" ? (
+              )}
+            </View>
+          )}
+
+          <View className="p-4">
+            {/* Header Row */}
+            <View className="flex-row items-start justify-between mb-2">
+              <View className="flex-1 mr-2">
+                <Text className="text-lg font-medium text-gray-900 mb-1" numberOfLines={2}>
+                  {item.name}
+                </Text>
+                {item.category && (
+                  <Text className="text-xs text-gray-500 mb-2">
+                    {item.category}
+                  </Text>
+                )}
+              </View>
+              {subscriptionTier === "PRO" ? (
                 <TouchableOpacity
                   onPress={(e) => {
                     e.stopPropagation();
                     toggleSave(item);
                   }}
-                  className="bg-gray-50 rounded-full p-2"
                   hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
                 >
                   <Ionicons
                     name={isSaved ? "bookmark" : "bookmark-outline"}
                     size={22}
-                    color={isSaved ? "#FFB347" : "#9CA3AF"}
+                    color={isSaved ? "#1A73E8" : "#5F6368"}
                   />
                 </TouchableOpacity>
-                ) : (
-                  <TouchableOpacity
-                    onPress={(e) => {
-                      e.stopPropagation();
-                      toggleSave(item);
-                    }}
-                    className="bg-gray-50 rounded-full p-2 opacity-50"
-                    hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-                  >
-                    <Ionicons
-                      name="lock-closed-outline"
-                      size={22}
-                      color="#9CA3AF"
-                    />
-                  </TouchableOpacity>
-                )}
-              </View>
+              ) : (
+                <TouchableOpacity
+                  onPress={(e) => {
+                    e.stopPropagation();
+                    toggleSave(item);
+                  }}
+                  hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                >
+                  <Ionicons
+                    name="lock-closed-outline"
+                    size={22}
+                    color="#9AA0A6"
+                  />
+                </TouchableOpacity>
+              )}
+            </View>
 
-              <Text className="text-sm text-gray-600 mb-3 leading-6">
-                {item.description}
-              </Text>
+            {/* Description */}
+            <Text className="text-sm text-gray-700 mb-3 leading-5" numberOfLines={2}>
+              {item.description}
+            </Text>
 
-              {item.address && (
-                <View className="flex-row items-start gap-2 mb-3 bg-gray-50 rounded-lg px-3 py-2">
-                  <Ionicons name="location" size={16} color="#87CEEB" />
-                  <Text className="text-xs text-gray-700 flex-1 leading-4">
-                    {item.address}
+            {/* Quick Info Row */}
+            <View className="flex-row items-center gap-4 mb-3">
+              {item.distanceFromLocation && (
+                <View className="flex-row items-center">
+                  <Ionicons name="location-outline" size={14} color="#5F6368" />
+                  <Text className="text-xs text-gray-600 ml-1">
+                    {item.distanceFromLocation}
                   </Text>
                 </View>
               )}
-
-              {item.tags && item.tags.length > 0 && (
-                <View className="flex-row flex-wrap gap-2 mt-1">
-                  {item.tags.map((tag, tagIndex) => (
-                    <View
-                      key={tagIndex}
-                      className="bg-primary-blue/10 px-3 py-1.5 rounded-full"
-                    >
-                      <Text className="text-xs font-medium text-primary-classicBlue">
-                        {tag}
-                      </Text>
-                    </View>
-                  ))}
+              {item.estimatedCost && (
+                <View className="flex-row items-center">
+                  <Ionicons name="cash-outline" size={14} color="#5F6368" />
+                  <Text className="text-xs text-gray-600 ml-1">
+                    {item.estimatedCost}
+                  </Text>
                 </View>
               )}
             </View>
-          </View>
 
-          {/* Images ScrollView - Outside flex-row to span full width */}
-          {validImages && validImages.length > 0 && (
-            <View className="mt-4">
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={{ paddingRight: 4 }}
-                style={{ height: 140 }}
-              >
-                {validImages.map((imageUrl, imgIndex) => (
-                  <TouchableOpacity
-                    key={imgIndex}
-                    onPress={() => handleImagePress(imageUrl, imgIndex)}
-                    activeOpacity={0.9}
-                    className="mr-3"
+            {/* Address */}
+            {item.address && (
+              <View className="flex-row items-start mb-2">
+                <Ionicons name="location" size={14} color="#5F6368" style={{ marginTop: 2 }} />
+                <Text className="text-xs text-gray-600 ml-1 flex-1" numberOfLines={1}>
+                  {item.address}
+                </Text>
+              </View>
+            )}
+
+            {/* Tags - Minimal */}
+            {item.tags && item.tags.length > 0 && (
+              <View className="flex-row flex-wrap gap-1.5 mt-2">
+                {item.tags.slice(0, 3).map((tag, tagIndex) => (
+                  <View
+                    key={tagIndex}
+                    className="bg-gray-100 px-2 py-1 rounded"
                   >
-                    <Image
-                      source={{ uri: imageUrl }}
-                      style={{
-                        width: 140,
-                        height: 140,
-                        borderRadius: 12,
-                        backgroundColor: "#F3F4F6",
-                      }}
-                      contentFit="cover"
-                      transition={200}
-                      onError={() => handleImageError(imageUrl)}
-                    />
-                  </TouchableOpacity>
+                    <Text className="text-xs text-gray-600">
+                      {tag}
+                    </Text>
+                  </View>
                 ))}
-              </ScrollView>
-            </View>
-          )}
+                {item.tags.length > 3 && (
+                  <View className="bg-gray-100 px-2 py-1 rounded">
+                    <Text className="text-xs text-gray-600">
+                      +{item.tags.length - 3}
+                    </Text>
+                  </View>
+                )}
+              </View>
+            )}
+          </View>
         </View>
       </TouchableOpacity>
     );
@@ -442,30 +509,28 @@ export default function Results() {
     <View className="flex-1 bg-white">
       {/* Header */}
       <View
-        className="bg-white border-b border-gray-100 px-4"
+        className="bg-white border-b border-gray-200 px-4"
         style={{ paddingTop: Math.max(insets.top, 8) }}
       >
-        <View className="flex-row items-center justify-between py-4">
+        <View className="flex-row items-center justify-between py-3">
           <TouchableOpacity
             onPress={handleBack}
-            className="bg-gray-50 rounded-full p-2"
             hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
           >
-            <Ionicons name="arrow-back" size={20} color="#374151" />
+            <Ionicons name="arrow-back" size={24} color="#202124" />
           </TouchableOpacity>
-          <Text className="text-lg font-bold text-gray-900">
-            Vibe Recommendations
+          <Text className="text-base font-medium text-gray-900">
+            Recommendations
           </Text>
           {subscriptionTier === "PRO" ? (
             <TouchableOpacity
               onPress={handleShare}
-              className="bg-gray-50 rounded-full p-2"
               hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
             >
-              <Ionicons name="share-outline" size={20} color="#374151" />
+              <Ionicons name="share-outline" size={24} color="#202124" />
             </TouchableOpacity>
           ) : (
-            <View className="w-10" />
+            <View className="w-6" />
           )}
         </View>
       </View>
@@ -475,21 +540,33 @@ export default function Results() {
         contentContainerStyle={{ paddingBottom: 24 }}
         showsVerticalScrollIndicator={false}
       >
-        <View className="px-4 pt-6">
+        <View className="px-4 pt-4">
           {/* Location and Category Info */}
-          <View className="bg-primary-blue/5 rounded-2xl px-5 py-4 mb-6 border border-primary-blue/20">
-            <View className="flex-row items-center gap-2 mb-2 pr-2">
-              <Ionicons name="location" size={20} color="#87CEEB" />
-              <Text className="text-lg font-bold text-gray-900">
+          <View className="mb-4 pb-3 border-b border-gray-200">
+            <View className="flex-row items-center mb-2">
+              <Ionicons name="location-outline" size={18} color="#5F6368" />
+              <Text className="text-base font-medium text-gray-900 ml-2">
                 {location}
               </Text>
             </View>
-            <View className="flex-row items-center gap-2 pr-2">
-              <Ionicons name="pricetag" size={16} color="#FFB347" />
-              <Text className="text-sm text-gray-700 font-medium">
-                {getCategoryStyleText()}
-              </Text>
-            </View>
+            <Text className="text-sm text-gray-600 ml-7">
+              {getCategoryStyleText()}
+            </Text>
+            {/* Active Filters */}
+            {activeFilters.length > 0 && (
+              <View className="flex-row flex-wrap gap-1.5 mt-2 ml-7">
+                {activeFilters.map((filter: any, idx: number) => (
+                  <View
+                    key={idx}
+                    className="bg-gray-100 px-2 py-1 rounded"
+                  >
+                    <Text className="text-xs text-gray-600">
+                      {filter.value}
+                    </Text>
+                  </View>
+                ))}
+              </View>
+            )}
           </View>
 
           {/* Recommendations List */}
@@ -499,10 +576,8 @@ export default function Results() {
             )
           ) : (
             <View className="items-center justify-center py-16">
-              <View className="bg-primary-blue/10 rounded-full p-6 mb-4">
-                <Ionicons name="search-outline" size={48} color="#87CEEB" />
-              </View>
-              <Text className="text-lg font-semibold text-gray-900 mb-2">
+              <Ionicons name="search-outline" size={48} color="#9AA0A6" />
+              <Text className="text-base font-medium text-gray-900 mt-4 mb-1">
                 No recommendations found
               </Text>
               <Text className="text-sm text-gray-500 text-center">
@@ -524,7 +599,7 @@ export default function Results() {
           {/* Close Button */}
           <TouchableOpacity
             onPress={() => setSelectedImage(null)}
-            className="absolute top-12 right-4 z-10 bg-white/20 rounded-full p-3"
+            className="absolute top-12 right-4 z-10 bg-black/50 rounded-full p-2"
             hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
           >
             <Ionicons name="close" size={24} color="#FFFFFF" />
@@ -532,8 +607,8 @@ export default function Results() {
 
           {/* Image Counter */}
           {selectedImageList.length > 1 && (
-            <View className="absolute top-24 bg-primary-orange/90 rounded-full px-4 py-2 z-10">
-              <Text className="text-white text-sm font-semibold">
+            <View className="absolute top-12 left-4 z-10 bg-black/50 rounded px-3 py-1.5">
+              <Text className="text-white text-sm font-medium">
                 {selectedImageIndex + 1} / {selectedImageList.length}
               </Text>
             </View>
@@ -587,7 +662,7 @@ export default function Results() {
                     setSelectedImageIndex(newIndex);
                     scrollToImage(newIndex);
                   }}
-                  className="absolute left-4 bg-primary-blue/80 rounded-full p-3"
+                  className="absolute left-4 bg-black/50 rounded-full p-2"
                   hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
                 >
                   <Ionicons name="chevron-back" size={24} color="#FFFFFF" />
@@ -601,7 +676,7 @@ export default function Results() {
                     setSelectedImageIndex(newIndex);
                     scrollToImage(newIndex);
                   }}
-                  className="absolute right-4 bg-primary-blue/80 rounded-full p-3"
+                  className="absolute right-4 bg-black/50 rounded-full p-2"
                   hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
                 >
                   <Ionicons name="chevron-forward" size={24} color="#FFFFFF" />

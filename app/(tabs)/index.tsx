@@ -1,18 +1,16 @@
+import { ActiveFiltersDisplay } from "@/components/discover/ActiveFiltersDisplay";
 import { CategorySection } from "@/components/discover/CategorySection";
+import { FilterModal } from "@/components/discover/FilterModal";
 import { GenerateButton } from "@/components/discover/GenerateButton";
 import { MapSection } from "@/components/discover/MapSection";
 import { SpotsSelector } from "@/components/discover/SpotsSelector";
 import { StyleSection } from "@/components/discover/StyleSection";
-import { categories, styles } from "@/constants/discover";
+import { Filter, FilterType } from "@/constants/filters";
 import { useAuth } from "@/contexts/AuthContext";
 import { useRevenueCat } from "@/contexts/RevenueCatContext";
 import {
-  removeCustomCategory as deleteCustomCategory,
-  removeCustomStyle as deleteCustomStyle,
   getCustomCategories,
-  getCustomStyles,
-  addCustomCategory as saveCustomCategory,
-  addCustomStyle as saveCustomStyle,
+  getCustomStyles
 } from "@/services/customPreferences";
 import { generateVibeRecommendations } from "@/services/gemini";
 import { getSavedItems } from "@/services/savedItems";
@@ -27,6 +25,7 @@ import {
 import { checkRateLimit } from "@/utils/rateLimiter";
 import { debounceRequest } from "@/utils/requestDebouncer";
 import { Ionicons } from "@expo/vector-icons";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Location from "expo-location";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
@@ -38,8 +37,15 @@ import {
   ScrollView,
   Switch,
   Text,
-  View,
+  TouchableOpacity,
+  View
 } from "react-native";
+
+// Storage keys for local preferences
+const STORAGE_KEYS = {
+  SHOW_CATEGORY_SECTION: "vibegen_show_category_section",
+  SHOW_SPOTS_SELECTOR: "vibegen_show_spots_selector",
+};
 
 export default function Discover() {
   const router = useRouter();
@@ -56,6 +62,55 @@ export default function Discover() {
   const [location, setLocation] = useState("");
   const [rateLimitError, setRateLimitError] = useState<string | null>(null);
   const [excludeHistoryPlaces, setExcludeHistoryPlaces] = useState(true);
+  const [activeFilters, setActiveFilters] = useState<Filter[]>([]);
+  const [isFilterModalVisible, setIsFilterModalVisible] = useState(false);
+  const [showCategorySection, setShowCategorySection] = useState(true);
+  const [showSpotsSelector, setShowSpotsSelector] = useState(true);
+
+  // Load screen section visibility preferences from local storage
+  useEffect(() => {
+    const loadScreenPreferences = async () => {
+      try {
+        const [categorySectionPref, spotsSelectorPref] = await Promise.all([
+          AsyncStorage.getItem(STORAGE_KEYS.SHOW_CATEGORY_SECTION),
+          AsyncStorage.getItem(STORAGE_KEYS.SHOW_SPOTS_SELECTOR),
+        ]);
+
+        if (categorySectionPref !== null) {
+          setShowCategorySection(JSON.parse(categorySectionPref));
+        }
+        if (spotsSelectorPref !== null) {
+          setShowSpotsSelector(JSON.parse(spotsSelectorPref));
+        }
+      } catch (error) {
+        console.error("Failed to load screen preferences:", error);
+      }
+    };
+
+    loadScreenPreferences();
+  }, []);
+
+  // Save screen section visibility preferences when they change
+  useEffect(() => {
+    const saveScreenPreferences = async () => {
+      try {
+        await Promise.all([
+          AsyncStorage.setItem(
+            STORAGE_KEYS.SHOW_CATEGORY_SECTION,
+            JSON.stringify(showCategorySection)
+          ),
+          AsyncStorage.setItem(
+            STORAGE_KEYS.SHOW_SPOTS_SELECTOR,
+            JSON.stringify(showSpotsSelector)
+          ),
+        ]);
+      } catch (error) {
+        console.error("Failed to save screen preferences:", error);
+      }
+    };
+
+    saveScreenPreferences();
+  }, [showCategorySection, showSpotsSelector]);
 
   // Load custom categories and styles when user is available
   useEffect(() => {
@@ -110,13 +165,11 @@ export default function Discover() {
   const toggleCategory = (category: string) => {
     setSelectedCategories((prev) => {
       if (prev.includes(category)) {
-        return prev.filter((c) => c !== category);
+        // Deselect if already selected
+        return [];
       } else {
-        // Limit to 5 categories
-        if (prev.length >= 5) {
-          return prev;
-        }
-        return [...prev, category];
+        // Only allow 1 category - replace any existing selection
+        return [category];
       }
     });
   };
@@ -124,120 +177,141 @@ export default function Discover() {
   const toggleStyle = (style: string) => {
     setSelectedStyles((prev) => {
       if (prev.includes(style)) {
-        return prev.filter((s) => s !== style);
+        // Deselect if already selected
+        return [];
       } else {
-        // Limit to 3 styles (including custom styles)
-        if (prev.length >= 3) {
-          return prev;
-        }
-        return [...prev, style];
+        // Only allow 1 style - replace any existing selection
+        return [style];
       }
     });
   };
 
-  const addCustomStyle = async () => {
-    const trimmedInput = customStyleInput.trim();
-    if (
-      trimmedInput &&
-      !customStyles.includes(trimmedInput) &&
-      !styles.includes(trimmedInput) &&
-      customStyles.length < 10
-    ) {
-      // Update local state immediately for better UX
-      setCustomStyles((prev) => [...prev, trimmedInput]);
-      setCustomStyleInput("");
+  // const addCustomStyle = async () => {
+  //   const trimmedInput = customStyleInput.trim();
+  //   if (
+  //     trimmedInput &&
+  //     !customStyles.includes(trimmedInput) &&
+  //     !styles.includes(trimmedInput) &&
+  //     customStyles.length < 10
+  //   ) {
+  //     // Update local state immediately for better UX
+  //     setCustomStyles((prev) => [...prev, trimmedInput]);
+  //     setCustomStyleInput("");
 
-      // Save to database (only if user is logged in)
-      if (user) {
-        try {
-          await saveCustomStyle(user.id, trimmedInput);
-        } catch (error) {
-          console.error("Failed to save custom style:", error);
-          // Revert local state if save fails
-          setCustomStyles((prev) => prev.filter((s) => s !== trimmedInput));
-          Alert.alert(
-            "Error",
-            "Failed to save custom style. Please try again."
-          );
-        }
-      }
-    }
-  };
+  //     // Save to database (only if user is logged in)
+  //     if (user) {
+  //       try {
+  //         await saveCustomStyle(user.id, trimmedInput);
+  //       } catch (error) {
+  //         console.error("Failed to save custom style:", error);
+  //         // Revert local state if save fails
+  //         setCustomStyles((prev) => prev.filter((s) => s !== trimmedInput));
+  //         Alert.alert(
+  //           "Error",
+  //           "Failed to save custom style. Please try again."
+  //         );
+  //       }
+  //     }
+  //   }
+  // };
 
-  const removeCustomStyle = async (styleToRemove: string) => {
-    // Update local state immediately
-    setCustomStyles((prev) => prev.filter((s) => s !== styleToRemove));
-    setSelectedStyles((prev) => prev.filter((s) => s !== styleToRemove));
+  // const removeCustomStyle = async (styleToRemove: string) => {
+  //   // Update local state immediately
+  //   setCustomStyles((prev) => prev.filter((s) => s !== styleToRemove));
+  //   setSelectedStyles((prev) => prev.filter((s) => s !== styleToRemove));
 
-    // Delete from database (only if user is logged in)
-    if (user) {
-      try {
-        await deleteCustomStyle(user.id, styleToRemove);
-      } catch (error) {
-        console.error("Failed to delete custom style:", error);
-        // Could reload from database here if needed
-      }
-    }
-  };
+  //   // Delete from database (only if user is logged in)
+  //   if (user) {
+  //     try {
+  //       await deleteCustomStyle(user.id, styleToRemove);
+  //     } catch (error) {
+  //       console.error("Failed to delete custom style:", error);
+  //       // Could reload from database here if needed
+  //     }
+  //   }
+  // };
 
-  const addCustomCategory = async () => {
-    const trimmedInput = customCategoryInput.trim();
-    if (
-      trimmedInput &&
-      !customCategories.includes(trimmedInput) &&
-      !categories.includes(trimmedInput) &&
-      customCategories.length < 5
-    ) {
-      // Update local state immediately for better UX
-      setCustomCategories((prev) => [...prev, trimmedInput]);
-      setCustomCategoryInput("");
+  // const addCustomCategory = async () => {
+  //   const trimmedInput = customCategoryInput.trim();
+  //   if (
+  //     trimmedInput &&
+  //     !customCategories.includes(trimmedInput) &&
+  //     !categories.includes(trimmedInput) &&
+  //     customCategories.length < 5
+  //   ) {
+  //     // Update local state immediately for better UX
+  //     setCustomCategories((prev) => [...prev, trimmedInput]);
+  //     setCustomCategoryInput("");
 
-      // Save to database (only if user is logged in)
-      if (user) {
-        try {
-          await saveCustomCategory(user.id, trimmedInput);
-        } catch (error) {
-          console.error("Failed to save custom category:", error);
-          // Revert local state if save fails
-          setCustomCategories((prev) => prev.filter((c) => c !== trimmedInput));
-          Alert.alert(
-            "Error",
-            "Failed to save custom category. Please try again."
-          );
-        }
-      }
-    }
-  };
+  //     // Save to database (only if user is logged in)
+  //     if (user) {
+  //       try {
+  //         await saveCustomCategory(user.id, trimmedInput);
+  //       } catch (error) {
+  //         console.error("Failed to save custom category:", error);
+  //         // Revert local state if save fails
+  //         setCustomCategories((prev) => prev.filter((c) => c !== trimmedInput));
+  //         Alert.alert(
+  //           "Error",
+  //           "Failed to save custom category. Please try again."
+  //         );
+  //       }
+  //     }
+  //   }
+  // };
 
-  const removeCustomCategory = async (categoryToRemove: string) => {
-    // Update local state immediately
-    setCustomCategories((prev) => prev.filter((c) => c !== categoryToRemove));
-    setSelectedCategories((prev) => prev.filter((c) => c !== categoryToRemove));
+  // const removeCustomCategory = async (categoryToRemove: string) => {
+  //   // Update local state immediately
+  //   setCustomCategories((prev) => prev.filter((c) => c !== categoryToRemove));
+  //   setSelectedCategories((prev) => prev.filter((c) => c !== categoryToRemove));
 
-    // Delete from database (only if user is logged in)
-    if (user) {
-      try {
-        await deleteCustomCategory(user.id, categoryToRemove);
-      } catch (error) {
-        console.error("Failed to delete custom category:", error);
-        // Could reload from database here if needed
-      }
-    }
-  };
+  //   // Delete from database (only if user is logged in)
+  //   if (user) {
+  //     try {
+  //       await deleteCustomCategory(user.id, categoryToRemove);
+  //     } catch (error) {
+  //       console.error("Failed to delete custom category:", error);
+  //       // Could reload from database here if needed
+  //     }
+  //   }
+  // };
 
   const handleSpotSelect = (num: number) => {
     setNumberOfSpots(num);
   };
 
+  const handleToggleFilter = (type: FilterType, value: string) => {
+    setActiveFilters((prev) => {
+      const existingFilter = prev.find((f) => f.type === type);
+      if (existingFilter) {
+        if (existingFilter.value === value) {
+          // Remove filter if same value is clicked
+          return prev.filter((f) => f.type !== type);
+        } else {
+          // Replace with new value
+          return prev.map((f) =>
+            f.type === type ? { type, value } : f
+          );
+        }
+      } else {
+        // Add new filter
+        return [...prev, { type, value }];
+      }
+    });
+  };
+
+  const handleRemoveFilter = (type: FilterType) => {
+    setActiveFilters((prev) => prev.filter((f) => f.type !== type));
+  };
+
   // Auto-update spots when categories change - spots auto-set to category count
-  // but user can increase it up to 5
   // Note: This is optional behavior - only numberOfSpots is required
   useEffect(() => {
     const categoryCount = selectedCategories.length;
     if (categoryCount > 0) {
-      // Automatically set spots to match category count (capped at 5)
+      // Automatically set spots to match category count (max 1 category now)
       // Only update if current spots is less than category count
-      const minSpots = Math.min(categoryCount, 5);
+      const minSpots = Math.min(categoryCount, 1);
       if (numberOfSpots < minSpots) {
         setNumberOfSpots(minSpots);
       }
@@ -248,6 +322,24 @@ export default function Discover() {
   const handleGenerate = async () => {
     // Clear any previous rate limit errors
     setRateLimitError(null);
+
+    // Validate required fields
+    const missingFields: string[] = [];
+    if (selectedStyles.length === 0) {
+      missingFields.push("Vibe");
+    }
+    if (!location || location.trim() === "") {
+      missingFields.push("Location");
+    }
+
+    if (missingFields.length > 0) {
+      Alert.alert(
+        "Required Fields Missing",
+        `Please select ${missingFields.join(" and ")} to generate recommendations.`,
+        [{ text: "OK", style: "default" }]
+      );
+      return;
+    }
 
     // Check monthly request limit first
     const monthlyLimitCheck = await checkMonthlyRequestLimit(
@@ -386,7 +478,8 @@ export default function Discover() {
         selectedStyles,
         numberOfSpots,
         location,
-        excludedItems.length > 0 ? excludedItems : undefined
+        excludedItems.length > 0 ? excludedItems : undefined,
+        activeFilters.length > 0 ? activeFilters : undefined
       );
 
       // Increment monthly request count after successful generation
@@ -434,6 +527,7 @@ export default function Discover() {
           styles: JSON.stringify(selectedStyles),
           spots: numberOfSpots.toString(),
           location: location,
+          filters: JSON.stringify(activeFilters),
           recommendations: JSON.stringify(recommendations),
         },
       });
@@ -491,17 +585,78 @@ export default function Discover() {
           keyboardShouldPersistTaps="handled"
         >
           <View className="px-4 pt-6">
-            <View className="mb-6">
+            <View className="mb-4">
               <Text className="text-3xl font-bold text-gray-900 mb-2">
                 Discover Your Perfect Vibe
               </Text>
-              <Text className="text-base text-gray-600 leading-5">
-                Let AI curate personalized itineraries based on your preferences
-              </Text>
+              <View className="flex-row items-center justify-between">
+                <Text className="text-base text-gray-600 leading-5 flex-1">
+                  Your mood decides the itinerary.
+                </Text>
+                <TouchableOpacity
+                  onPress={() => setIsFilterModalVisible(true)}
+                  className="ml-4 px-4 py-3 bg-primary-blue rounded-xl flex-row items-center shadow-md"
+                  style={{
+                    shadowColor: "#87CEEB",
+                    shadowOffset: { width: 0, height: 2 },
+                    shadowOpacity: 0.2,
+                    shadowRadius: 4,
+                    elevation: 4,
+                  }}
+                  activeOpacity={0.8}
+                >
+                  <Ionicons name="options" size={20} color="#FFFFFF" />
+                  <Text className="text-sm font-semibold text-white ml-2">
+                    Filters
+                  </Text>
+                  {activeFilters.length > 0 && (
+                    <View className="ml-2 px-2 py-0.5 bg-primary-orange rounded-full min-w-[20px] items-center justify-center">
+                      <Text className="text-xs font-bold text-white">
+                        {activeFilters.length}
+                      </Text>
+                    </View>
+                  )}
+                </TouchableOpacity>
+              </View>
             </View>
 
-            {user && (
-              <View className="mb-4">
+            <ActiveFiltersDisplay
+              activeFilters={activeFilters}
+              onRemoveFilter={handleRemoveFilter}
+            />
+
+<StyleSection
+              selectedStyles={selectedStyles}
+              // customStyles={customStyles}
+              // customStyleInput={customStyleInput}
+              onToggleStyle={toggleStyle}
+              // onAddCustomStyle={addCustomStyle}
+              // onRemoveCustomStyle={removeCustomStyle}
+              // onCustomStyleInputChange={setCustomStyleInput}
+            />
+
+            {showCategorySection && (
+              <CategorySection
+                selectedCategories={selectedCategories}
+                // customCategories={customCategories}
+                // customCategoryInput={customCategoryInput}
+                onToggleCategory={toggleCategory}
+                // onAddCustomCategory={addCustomCategory}
+                // onRemoveCustomCategory={removeCustomCategory}
+                // onCustomCategoryInputChange={setCustomCategoryInput}
+              />
+            )}
+
+            {showSpotsSelector && (
+              <SpotsSelector
+                numberOfSpots={numberOfSpots}
+                minSpots={selectedCategories.length}
+                onSpotSelect={handleSpotSelect}
+              />
+            )}
+
+{user && (
+              <View className="mb-20">
                 <View className="flex-row items-center justify-between bg-gray-50 rounded-xl px-4 py-3 border border-gray-100">
                   <View className="flex-1 mr-3">
                     <Text className="text-sm font-medium text-gray-900 mb-0.5">
@@ -521,36 +676,26 @@ export default function Discover() {
                 </View>
               </View>
             )}
-            <SpotsSelector
-              numberOfSpots={numberOfSpots}
-              minSpots={selectedCategories.length}
-              onSpotSelect={handleSpotSelect}
-            />
 
-            <CategorySection
-              selectedCategories={selectedCategories}
-              customCategories={customCategories}
-              customCategoryInput={customCategoryInput}
-              onToggleCategory={toggleCategory}
-              onAddCustomCategory={addCustomCategory}
-              onRemoveCustomCategory={removeCustomCategory}
-              onCustomCategoryInputChange={setCustomCategoryInput}
-            />
-
-            <StyleSection
-              selectedStyles={selectedStyles}
-              customStyles={customStyles}
-              customStyleInput={customStyleInput}
-              onToggleStyle={toggleStyle}
-              onAddCustomStyle={addCustomStyle}
-              onRemoveCustomStyle={removeCustomStyle}
-              onCustomStyleInputChange={setCustomStyleInput}
-            />
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
 
       <GenerateButton isGenerating={isGenerating} onGenerate={handleGenerate} />
+
+
+
+      <FilterModal
+        visible={isFilterModalVisible}
+        activeFilters={activeFilters}
+        showCategorySection={showCategorySection}
+        showSpotsSelector={showSpotsSelector}
+        onClose={() => setIsFilterModalVisible(false)}
+        onToggleFilter={handleToggleFilter}
+        onRemoveFilter={handleRemoveFilter}
+        onToggleCategorySection={setShowCategorySection}
+        onToggleSpotsSelector={setShowSpotsSelector}
+      />
     </View>
   );
 }

@@ -4,7 +4,6 @@ import { SettingsSection } from "@/components/settings/SettingsSection";
 import { RevenueCatPaywall } from "@/components/subscription/RevenueCatPaywall";
 import { useAuth } from "@/contexts/AuthContext";
 import { useRevenueCat } from "@/contexts/RevenueCatContext";
-import { getBillingPeriodFromProductId } from "@/services/revenuecat";
 import { getMonthlyRequestStatus } from "@/utils/monthlyRequestTracker";
 import { Ionicons } from "@expo/vector-icons";
 import Constants from "expo-constants";
@@ -23,8 +22,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 const TERMS_OF_SERVICE_URL =
-  Constants.expoConfig?.extra?.termsOfServiceUrl ||
-  "https://gogoapp-max.github.io/VibeGen-terms/terms-of-service.html";
+  "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/"; // Apple's Standard End User License Agreement
 
 const PRIVACY_POLICY_URL =
   Constants.expoConfig?.extra?.privacyPolicyUrl ||
@@ -73,7 +71,7 @@ export default function Setting() {
         console.error("Cannot open URL:", TERMS_OF_SERVICE_URL);
       }
     } catch (error) {
-      console.error("Error opening Terms of Service URL:", error);
+      console.error("Error opening Terms of Use URL:", error);
     }
   };
 
@@ -175,10 +173,6 @@ export default function Setting() {
     }
 
     if (subscriptionStatus && subscriptionStatus.tier === "PRO") {
-      const billingPeriod = getBillingPeriodFromProductId(
-        subscriptionStatus.productIdentifier
-      );
-
 
       return (
         <View>
@@ -209,7 +203,7 @@ export default function Setting() {
     }
 
     // For free tier, show remaining requests
-    const remaining = monthlyRequestStatus?.remaining ?? 3;
+    const remaining = monthlyRequestStatus?.remaining ?? 0;
     const limit = monthlyRequestStatus?.limit ?? 3;
     return (
       <View>
@@ -463,7 +457,7 @@ export default function Setting() {
             <SettingsItem
               icon="document-text-outline"
               iconColor="#87CEEB"
-              label="Terms of Service"
+              label="Terms of Use"
               onPress={handleTermsOfService}
               showChevron={true}
               isLast={false}

@@ -35,6 +35,17 @@ interface Recommendation {
   website?: string;
   openHours?: string;
   phoneNumber?: string;
+  // Vibe-specific fields
+  perfectFor?: string[];
+  bestTime?: string;
+  atmosphere?: string;
+  vibeMatch?: number;
+  whyThisVibe?: string;
+  crowdLevel?: "Quiet" | "Moderate" | "Busy" | "Very Busy";
+  moodBoosters?: string[];
+  photoSpots?: string[];
+  distanceFromLocation?: string;
+  estimatedCost?: string;
 }
 
 export default function Collection() {
@@ -196,97 +207,117 @@ export default function Collection() {
           })
         }
         key={item.id}
+        activeOpacity={0.7}
       >
-        <View className="bg-white rounded-2xl mb-4 p-5 shadow-sm border border-gray-100">
-          <View className="flex-row">
-            <View className="flex-1">
-              <View className="flex-row items-start justify-between mb-2">
-                <View className="flex-1 mr-2">
-                  <Text className="text-xl font-bold text-gray-900 mb-1">
-                    {item.name}
-                  </Text>
-                  {item.category && (
-                    <View className="bg-primary-orange/10 px-2 py-1 rounded-full self-start mb-2">
-                      <Text className="text-sm font-medium text-primary-orange">
-                        {item.category}
-                      </Text>
-                    </View>
-                  )}
-                </View>
-                <TouchableOpacity
-                  onPress={(e) => {
-                    e.stopPropagation();
-                    toggleSave(item);
-                  }}
-                  className="bg-gray-50 rounded-full p-2"
-                  hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-                >
-                  <Ionicons name="bookmark" size={22} color="#FFB347" />
-                </TouchableOpacity>
-              </View>
-
-              <Text className="text-sm text-gray-600 mb-3 leading-6">
-                {item.description}
-              </Text>
-
-              {item.address && (
-                <View className="flex-row items-start gap-2 mb-3 bg-gray-50 rounded-lg px-3 py-2">
-                  <Ionicons name="location" size={16} color="#87CEEB" />
-                  <Text className="text-xs text-gray-700 flex-1 leading-4">
-                    {item.address}
-                  </Text>
-                </View>
-              )}
-
-              {item.tags && item.tags.length > 0 && (
-                <View className="flex-row flex-wrap gap-2 mt-1">
-                  {item.tags.map((tag, tagIndex) => (
-                    <View
-                      key={tagIndex}
-                      className="bg-primary-blue/10 px-3 py-1.5 rounded-full"
-                    >
-                      <Text className="text-xs font-medium text-primary-classicBlue">
-                        {tag}
-                      </Text>
-                    </View>
-                  ))}
-                </View>
-              )}
-            </View>
-          </View>
-
+        <View className="bg-white mb-3 rounded-lg overflow-hidden" style={{ shadowColor: "#000", shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.05, shadowRadius: 2, elevation: 1 }}>
+          {/* Main Image */}
           {validImages && validImages.length > 0 && (
-            <View className="mt-4">
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={{ paddingRight: 4 }}
-                style={{ height: 140 }}
-              >
-                {validImages.map((imageUrl, imgIndex) => (
-                  <TouchableOpacity
-                    key={imgIndex}
-                    onPress={() => handleImagePress(imageUrl, imgIndex)}
-                    activeOpacity={0.9}
-                    className="mr-3"
-                  >
-                    <Image
-                      source={{ uri: imageUrl }}
-                      style={{
-                        width: 140,
-                        height: 140,
-                        borderRadius: 12,
-                        backgroundColor: "#F3F4F6",
-                      }}
-                      contentFit="cover"
-                      transition={200}
-                      onError={() => handleImageError(imageUrl)}
-                    />
-                  </TouchableOpacity>
-                ))}
-              </ScrollView>
+            <View className="relative">
+              <Image
+                source={{ uri: validImages[0] }}
+                style={{
+                  width: "100%",
+                  height: 200,
+                  backgroundColor: "#F5F5F5",
+                }}
+                contentFit="cover"
+                transition={200}
+                onError={() => handleImageError(validImages[0])}
+              />
+              {/* Vibe Match - Above Image */}
+              {item.vibeMatch !== undefined && item.vibeMatch !== null && (
+                <View className="absolute top-3 left-3 bg-white/95 rounded-full px-3 py-1.5 flex-row items-center">
+                  <Ionicons name="star" size={16} color="#1A73E8" />
+                  <Text className="text-sm text-gray-700 ml-1.5 font-medium">
+                    {item.vibeMatch}% match
+                  </Text>
+                </View>
+              )}
             </View>
           )}
+
+          <View className="p-4">
+            {/* Header Row */}
+            <View className="flex-row items-start justify-between mb-2">
+              <View className="flex-1 mr-2">
+                <Text className="text-lg font-medium text-gray-900 mb-1" numberOfLines={2}>
+                  {item.name}
+                </Text>
+                {item.category && (
+                  <Text className="text-xs text-gray-500 mb-2">
+                    {item.category}
+                  </Text>
+                )}
+              </View>
+              <TouchableOpacity
+                onPress={(e) => {
+                  e.stopPropagation();
+                  toggleSave(item);
+                }}
+                hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+              >
+                <Ionicons name="bookmark" size={22} color="#1A73E8" />
+              </TouchableOpacity>
+            </View>
+
+            {/* Description */}
+            <Text className="text-sm text-gray-700 mb-3 leading-5" numberOfLines={2}>
+              {item.description}
+            </Text>
+
+            {/* Quick Info Row */}
+            <View className="flex-row items-center gap-4 mb-3">
+              {item.distanceFromLocation && (
+                <View className="flex-row items-center">
+                  <Ionicons name="location-outline" size={14} color="#5F6368" />
+                  <Text className="text-xs text-gray-600 ml-1">
+                    {item.distanceFromLocation}
+                  </Text>
+                </View>
+              )}
+              {item.estimatedCost && (
+                <View className="flex-row items-center">
+                  <Ionicons name="cash-outline" size={14} color="#5F6368" />
+                  <Text className="text-xs text-gray-600 ml-1">
+                    {item.estimatedCost}
+                  </Text>
+                </View>
+              )}
+            </View>
+
+            {/* Address */}
+            {item.address && (
+              <View className="flex-row items-start mb-2">
+                <Ionicons name="location" size={14} color="#5F6368" style={{ marginTop: 2 }} />
+                <Text className="text-xs text-gray-600 ml-1 flex-1" numberOfLines={1}>
+                  {item.address}
+                </Text>
+              </View>
+            )}
+
+            {/* Tags - Minimal */}
+            {item.tags && item.tags.length > 0 && (
+              <View className="flex-row flex-wrap gap-1.5 mt-2">
+                {item.tags.slice(0, 3).map((tag, tagIndex) => (
+                  <View
+                    key={tagIndex}
+                    className="bg-gray-100 px-2 py-1 rounded"
+                  >
+                    <Text className="text-xs text-gray-600">
+                      {tag}
+                    </Text>
+                  </View>
+                ))}
+                {item.tags.length > 3 && (
+                  <View className="bg-gray-100 px-2 py-1 rounded">
+                    <Text className="text-xs text-gray-600">
+                      +{item.tags.length - 3}
+                    </Text>
+                  </View>
+                )}
+              </View>
+            )}
+          </View>
         </View>
       </TouchableOpacity>
     );
@@ -300,9 +331,10 @@ export default function Collection() {
         </Text>
         <TouchableOpacity
           onPress={() => router.push("/signin")}
-          className="bg-primary-blue px-6 py-3 rounded-full"
+          className="bg-blue-600 px-6 py-3 rounded-lg"
+          activeOpacity={0.8}
         >
-          <Text className="text-white font-semibold">Sign In</Text>
+          <Text className="text-white font-medium">Sign In</Text>
         </TouchableOpacity>
       </View>
     );
@@ -313,37 +345,29 @@ export default function Collection() {
     return (
       <View className="flex-1 bg-white">
         <View
-          className="bg-white border-b border-gray-100 px-4"
+          className="bg-white border-b border-gray-200 px-4"
           style={{ paddingTop: Math.max(insets.top, 8) }}
         >
-          <View className="flex-row items-center justify-between py-4 px-4">
-            <Text className="text-lg font-bold text-gray-900">
+          <View className="flex-row items-center justify-between py-3">
+            <Text className="text-base font-medium text-gray-900">
               My Collection
             </Text>
           </View>
         </View>
         <View className="flex-1 items-center justify-center px-6">
-          <View className="bg-primary-orange/10 rounded-full p-6 mb-4">
-            <Ionicons name="lock-closed" size={48} color="#FFB347" />
-          </View>
-          <Text className="text-xl font-bold text-gray-900 mb-2 text-center">
+          <Ionicons name="lock-closed-outline" size={48} color="#9AA0A6" />
+          <Text className="text-base font-medium text-gray-900 mt-4 mb-2 text-center">
             Pro Feature
           </Text>
-          <Text className="text-sm text-gray-600 text-center mb-6 leading-6">
-            Saving and viewing your collection is available for Pro subscribers only. Upgrade to Pro to save unlimited recommendations!
+          <Text className="text-sm text-gray-500 text-center mb-6 leading-5 px-4">
+            Saving and viewing your collection is available for Pro subscribers only.
           </Text>
           <TouchableOpacity
             onPress={() => router.push("/subscription")}
-            className="bg-primary-orange px-8 py-4 rounded-xl shadow-md"
-            style={{
-              shadowColor: '#FFB347',
-              shadowOffset: { width: 0, height: 4 },
-              shadowOpacity: 0.3,
-              shadowRadius: 8,
-              elevation: 6,
-            }}
+            className="bg-primary-orange px-6 py-3 rounded-lg"
+            activeOpacity={0.8}
           >
-            <Text className="text-white font-bold text-base">
+            <Text className="text-white font-medium text-base">
               Upgrade to Pro
             </Text>
           </TouchableOpacity>
@@ -355,12 +379,9 @@ export default function Collection() {
   if (authLoading || isLoading) {
     return (
       <View className="absolute inset-0 z-10 items-center justify-center bg-white/95">
-        <ActivityIndicator size="large" color="#FFB347" className="mb-4" />
-        <Text className="text-sm text-gray-500 text-center">
+        <ActivityIndicator size="large" color="#1A73E8" className="mb-4" />
+        <Text className="text-sm text-gray-600 text-center">
           Loading your collection...
-        </Text>
-        <Text className="text-xs text-gray-400 text-center mt-4">
-          This may take a few moments...
         </Text>
       </View>
     );
@@ -370,17 +391,16 @@ export default function Collection() {
     <View className="flex-1 bg-white">
       {/* Header */}
       <View
-        className="bg-white border-b border-gray-100 px-4"
+        className="bg-white border-b border-gray-200 px-4"
         style={{ paddingTop: Math.max(insets.top, 8) }}
       >
-        <View className="flex-row items-center justify-between py-4 px-4">
+        <View className="flex-row items-center justify-between py-3">
           <View className="flex-1">
-            <Text className="text-lg font-bold text-gray-900">
+            <Text className="text-base font-medium text-gray-900">
               My Collection
             </Text>
-            <Text className="text-sm text-gray-500 mt-1">
-              {savedItems.length} saved{" "}
-              {savedItems.length === 1 ? "item" : "items"}
+            <Text className="text-sm text-gray-500 mt-0.5">
+              {savedItems.length} {savedItems.length === 1 ? "item" : "items"}
             </Text>
           </View>
         </View>
@@ -391,17 +411,15 @@ export default function Collection() {
         contentContainerStyle={{ paddingBottom: 24 }}
         showsVerticalScrollIndicator={false}
       >
-        <View className="px-4 pt-6">
+        <View className="px-4 pt-4">
           {savedItems.length > 0 ? (
             savedItems.map((item, index) =>
               renderRecommendationItem(item, index)
             )
           ) : (
-            <View className="items-center justify-center py-32">
-              <View className="bg-primary-blue/10 rounded-full p-6 mb-4">
-                <Ionicons name="bookmark-outline" size={48} color="#87CEEB" />
-              </View>
-              <Text className="text-lg font-semibold text-gray-900 mb-2">
+            <View className="items-center justify-center py-16">
+              <Ionicons name="bookmark-outline" size={48} color="#9AA0A6" />
+              <Text className="text-base font-medium text-gray-900 mt-4 mb-1">
                 No saved items yet
               </Text>
               <Text className="text-sm text-gray-500 text-center">
@@ -422,15 +440,15 @@ export default function Collection() {
         <View className="flex-1 bg-black/95 items-center justify-center">
           <TouchableOpacity
             onPress={() => setSelectedImage(null)}
-            className="absolute top-12 right-4 z-10 bg-white/20 rounded-full p-3"
+            className="absolute top-12 right-4 z-10 bg-black/50 rounded-full p-2"
             hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
           >
             <Ionicons name="close" size={24} color="#FFFFFF" />
           </TouchableOpacity>
 
           {selectedImageList.length > 1 && (
-            <View className="absolute top-24 bg-primary-orange/90 rounded-full px-4 py-2 z-10">
-              <Text className="text-white text-sm font-semibold">
+            <View className="absolute top-12 left-4 z-10 bg-black/50 rounded px-3 py-1.5">
+              <Text className="text-white text-sm font-medium">
                 {selectedImageIndex + 1} / {selectedImageList.length}
               </Text>
             </View>
@@ -482,7 +500,7 @@ export default function Collection() {
                     setSelectedImageIndex(newIndex);
                     scrollToImage(newIndex);
                   }}
-                  className="absolute left-4 bg-primary-blue/80 rounded-full p-3"
+                  className="absolute left-4 bg-black/50 rounded-full p-2"
                   hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
                 >
                   <Ionicons name="chevron-back" size={24} color="#FFFFFF" />
@@ -496,7 +514,7 @@ export default function Collection() {
                     setSelectedImageIndex(newIndex);
                     scrollToImage(newIndex);
                   }}
-                  className="absolute right-4 bg-primary-blue/80 rounded-full p-3"
+                  className="absolute right-4 bg-black/50 rounded-full p-2"
                   hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
                 >
                   <Ionicons name="chevron-forward" size={24} color="#FFFFFF" />

@@ -17,8 +17,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 const TERMS_OF_SERVICE_URL =
-  Constants.expoConfig?.extra?.termsOfServiceUrl ||
-  "https://gogoapp-max.github.io/VibeGen-terms/terms-of-service.html";
+  "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/"; // Apple's Standard End User License Agreement
 
 const PRIVACY_POLICY_URL =
   Constants.expoConfig?.extra?.privacyPolicyUrl ||
@@ -163,7 +162,7 @@ export default function SignIn() {
               className="text-primary-blue"
               onPress={handleOpenTerms}
             >
-              Terms of Service
+              Terms of Use
             </Text>{" "}
             and{" "}
             <Text

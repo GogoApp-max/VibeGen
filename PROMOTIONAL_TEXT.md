@@ -5,68 +5,100 @@
 ### App Name
 **VibeGen**
 
+### Subtitle (One Line)
+Match your mood, find your place—instantly.
+
 ### Tagline
-*Build Your Perfect Itinerary*
+*Match Your Mood, Find Your Place*
 
 ### Promotional Text (170 characters max)
-Generate your perfect itinerary with AI-powered recommendations. Tell us your vibe, and we'll create a personalized plan—from cozy cafes to vibrant nightlife.
+Match places to your mood in seconds. VibeGen removes decision fatigue by understanding how you feel and delivering instant, personalized recommendations that fit your vibe perfectly.
 
 ### Short Description (80 characters max)
-AI-powered itinerary builder that matches your style and preferences.
+Emotion-based place finder that matches your mood instantly—no decision fatigue.
 
 ### Full Description
 
-**Build Your Perfect Itinerary with AI-Powered Recommendations**
+**Match Your Mood, Find Your Place—Instantly**
 
-Tired of planning your day? VibeGen uses advanced AI to create personalized itineraries that match your unique style and preferences. Whether you're planning a romantic dinner, a family-friendly adventure, or exploring the trendiest cafes in town, we'll build the perfect plan for you.
+Tired of endless scrolling and decision paralysis? VibeGen is the emotion-based app that matches places to your mood in seconds. No more decision fatigue—just tell us how you're feeling, and we'll find the perfect spots that fit your vibe.
+
+**Why VibeGen?**
+
+✨ **Mood-First Discovery**
+Select a vibe that matches your current mood—whether you're feeling "Chill & Cozy", "Lively", "Romantic", "Dreamy", or something else entirely. Our AI understands your emotional state and finds places that match perfectly.
+
+⚡ **Lightning Fast**
+Get personalized recommendations in seconds, not minutes. No more spending hours researching—VibeGen delivers mood-matched results instantly.
+
+🎯 **Removes Decision Fatigue**
+Stop overthinking. By matching places to your mood, we eliminate the overwhelming choice paralysis. Just pick your vibe, and we'll handle the rest.
 
 **Key Features:**
 
-✨ **AI-Powered Itinerary Builder**
-Get personalized place recommendations based on your selected categories, style preferences, and location. Our AI understands what you're looking for and builds a curated itinerary tailored just for you.
+🎨 **Emotion-Based Matching**
+Choose from 13+ vibes including Chill & Cozy, Lively, Romantic, Classy, Hidden Gem, Dreamy, Vintage, Energetic, Serene, Intimate, Playful, Mysterious, and Artsy. Each recommendation includes a vibe match score so you know exactly how well it fits your mood.
 
-🎯 **Customizable Preferences**
-Choose from 12+ categories including restaurants, cafes, bars, shopping, entertainment, nature spots, museums, beaches, parks, hotels, spas, and gyms. Select up to 3 styles that match your vibe—from romantic and luxurious to budget-friendly and vibrant.
+📍 **12+ Categories**
+Select from Dining, Coffee, Nightlife, Local Shops, Experiences, Nature, Culture, Beaches, Parks, Stays, Wellness, and Fitness. Pick one category that matches what you're looking for.
 
-📍 **Location-Based Discovery**
-Use our interactive map to select any location worldwide, or let us use your current location to find the best spots nearby. Discover hidden gems and popular destinations tailored to your preferences.
+🔍 **Smart Filters**
+Refine your mood-matched results with filters for Who (Solo, Date, Friends), Budget (Budget, Mid, Treat Night), and Distance (Walking Distance, Short Drive, Anywhere).
 
-🎨 **Personalized Style Matching**
-Define your perfect atmosphere with styles like Must-Visit, SNS Popular, Family-Friendly, Romantic, Adventure, Luxury, Budget-Friendly, Quiet, Vibrant, Traditional, Modern, Cozy, and Elegant. Create custom styles to match your unique preferences.
+💫 **Rich Place Details**
+Each recommendation includes:
+- Vibe match score showing how well it fits your mood
+- Atmosphere description
+- Why this place matches your vibe
+- Perfect-for tags (Solo reflection, Date night, etc.)
+- Best time to visit
+- Crowd level
+- Mood boosters
+- Photo-worthy spots
+- Contact information
 
-💾 **Save Your Favorites**
-Build your personal collection of favorite places. Save recommendations you love and access them anytime. Your saved spots are automatically excluded from future searches to ensure fresh discoveries.
+💾 **Save Your Favorites** (Pro)
+Build your personal collection of mood-matched places. Pro subscribers get unlimited saves. Free users can explore but cannot save items.
 
 🔄 **Smart Exclusion System**
 Never see the same place twice. Our intelligent system excludes places you've already visited or saved, ensuring every recommendation is fresh and exciting.
 
-🗺️ **Interactive Map Experience**
-Explore your itinerary visually with our integrated map. See exactly where each recommended place is located and get directions with ease.
+🗺️ **Location-Based Discovery**
+Use our interactive map to select any location worldwide, or let us use your current location to find the best mood-matched spots nearby.
 
 **Perfect For:**
-- Travelers planning city trips
-- Locals building weekend itineraries
-- Date night planners
-- Family outing organizers
-- Food enthusiasts exploring new spots
-- Adventure seekers
-- Anyone who wants a personalized itinerary
+- Anyone feeling decision fatigue when choosing where to go
+- People who want instant, mood-matched recommendations
+- Travelers planning city trips based on their current vibe
+- Locals looking for places that match their mood
+- Date night planners seeking the perfect atmosphere
+- Solo explorers wanting places that fit their emotional state
+- Anyone who wants to skip the research and get instant results
 
 **How It Works:**
-1. Select your preferred categories (up to 5)
-2. Choose styles that match your vibe (up to 3)
+1. Select a vibe that matches your current mood (one selection)
+2. Choose a category that interests you (one selection)
 3. Pick a location on the map
-4. Select how many spots you'd like in your itinerary
-5. Let AI generate your personalized itinerary
+4. Optionally add filters (who, budget, distance)
+5. Get instant, mood-matched recommendations in seconds
 
 **Why VibeGen?**
-- No more planning stress—let AI build your itinerary
-- Personalized to your exact preferences
+- Emotion-based matching—places that fit how you feel
+- Lightning-fast results—no waiting, no research
+- Removes decision fatigue—mood-first approach eliminates choice paralysis
+- Personalized to your vibe—every recommendation matches your emotional state
 - Discover places you never knew existed
 - Save hours of research and planning
-- Get an itinerary that matches your unique style
 
-Download VibeGen today and start building your perfect itinerary!
+**Subscription Plans:**
+- **Free**: 3 AI recommendations per month
+- **Pro**: $2.99/month or $29.99/year
+  - Unlimited AI recommendations
+  - Unlimited location searches
+  - Save unlimited favorites
+  - Priority support
+
+Download VibeGen today and let your mood guide your discovery!
 
 ---
 
@@ -75,63 +107,62 @@ Download VibeGen today and start building your perfect itinerary!
 ### Social Media Posts
 
 **Twitter/X (280 characters)**
-🎯 Build your perfect itinerary with VibeGen! AI-powered recommendations create personalized plans that match your style. From cozy cafes to vibrant nightlife, we craft the perfect day for you. Download now! ✨ #VibeGen #AIDiscovery #TravelApp #Itinerary
+⚡ Match your mood, find your place—instantly. VibeGen removes decision fatigue by understanding how you feel and delivering personalized recommendations in seconds. No more endless scrolling. Just pick your vibe and go! ✨ #VibeGen #MoodMatch #DecisionFatigue #TravelApp
 
 **Instagram Post**
-🎨 What's your vibe? 
+How are you feeling right now? 
 
-VibeGen uses AI to build YOUR perfect itinerary. Whether you're planning romantic dinners, adventurous hikes, or trendy cafe crawls—we create personalized plans just for you.
+VibeGen matches places to your mood in seconds. No decision fatigue, no endless scrolling—just instant recommendations that fit your vibe perfectly.
 
-✨ AI-built itineraries
-📍 Location-based planning  
-💾 Save your favorites
-🎯 Customizable preferences
+✨ Emotion-based matching
+⚡ Lightning-fast results
+🎯 Removes decision fatigue
+💫 Mood-matched recommendations
 
-Download now and build your perfect itinerary! Link in bio 🔗
+Pick your vibe and discover places that match how you feel. Link in bio 🔗
 
-#VibeGen #AIDiscovery #TravelApp #ItineraryBuilder #TravelTips #LocalDiscovery #TravelPlanning
+#VibeGen #MoodMatch #DecisionFatigue #TravelApp #LocalDiscovery #MoodBased #TravelTips #InstantRecommendations
 
 **Facebook Post**
-Tired of planning your day? 
+Tired of decision fatigue when choosing where to go?
 
-VibeGen is here to help! Our AI-powered app learns your preferences and builds personalized itineraries that match your unique style.
+VibeGen is the emotion-based app that matches places to your mood in seconds. No more endless scrolling or overthinking—just pick your vibe and get instant, personalized recommendations.
 
-✨ Choose from 12+ categories
-🎨 Select styles that match your vibe
-📍 Plan trips anywhere in the world
-💾 Save your favorite places
+✨ Match your mood instantly
+⚡ Lightning-fast results
+🎯 Removes decision fatigue
+💫 Places that fit how you feel
 
-Whether you're planning a date night, family outing, or solo adventure, VibeGen creates the perfect itinerary for you.
+Whether you're feeling "Chill & Cozy", "Lively", "Romantic", or "Dreamy", VibeGen finds the perfect spots that match your vibe.
 
-Download now and start building your perfect itinerary!
+Download now and let your mood guide your discovery!
 
 ---
 
 ### Email Marketing
 
 **Subject Line Options:**
-- Build Your Perfect Itinerary with AI
-- Stop Planning. Let AI Build Your Itinerary
-- AI-Powered Itinerary Builder is Here
-- Your Perfect Day, Planned by AI
+- Match Your Mood, Find Your Place—Instantly
+- Stop Decision Fatigue. Match Your Mood Instead.
+- Emotion-Based Place Finder is Here
+- Your Mood, Your Places—In Seconds
 
 **Email Body:**
 Hi [Name],
 
-Tired of spending hours planning your day? VibeGen uses advanced AI to build personalized itineraries that match your unique style and preferences.
+Tired of spending hours deciding where to go? VibeGen removes decision fatigue by matching places to your mood in seconds.
 
 **What makes VibeGen different?**
-- AI-powered itinerary builder tailored to you
-- Choose from 12+ categories and multiple style options
-- Interactive map for location-based planning
-- Save favorites and never see duplicates
-- Discover hidden gems and popular spots
+- Emotion-based matching—places that fit how you feel
+- Lightning-fast results—no waiting, no research
+- Removes decision fatigue—mood-first approach eliminates choice paralysis
+- Personalized to your vibe—every recommendation matches your emotional state
 
-Whether you're planning a romantic dinner, a family-friendly adventure, or exploring the trendiest cafes in town, VibeGen creates the perfect itinerary every time.
+Simply select a vibe that matches your current mood (like "Chill & Cozy" or "Lively"), choose a category, pick your location, and get instant recommendations. No more endless scrolling or overthinking.
 
 [Download Now] → [Link]
 
-Start building your perfect itinerary today!
+Let your mood guide your discovery!
 
 Best,
 The VibeGen Team
@@ -140,64 +171,63 @@ The VibeGen Team
 
 ### Press Release Summary
 
-**Headline:** VibeGen Launches AI-Powered Itinerary Builder App
+**Headline:** VibeGen Launches Emotion-Based Place Finder That Removes Decision Fatigue
 
 **Summary:**
-VibeGen, a new mobile app, uses advanced AI technology to build personalized itineraries based on user preferences. The app allows users to select categories, styles, and locations to receive curated recommendations for restaurants, cafes, entertainment venues, and more. With features like interactive maps, saved favorites, and smart exclusion systems, VibeGen aims to eliminate planning stress and help users build perfect itineraries that match their unique vibe.
+VibeGen, a new mobile app, uses emotion-based matching to help users find places that match their mood in seconds. The app eliminates decision fatigue by understanding how users feel and delivering instant, personalized recommendations. Users select a vibe (like "Chill & Cozy" or "Lively"), choose a category, pick a location, and receive mood-matched results with detailed information including vibe match scores, atmosphere descriptions, and mood boosters. With features like smart filters, location-based discovery, and saved favorites, VibeGen aims to transform how people discover places by prioritizing emotional fit over endless options.
 
 ---
 
 ## Keywords for App Store Optimization
 
 **Primary Keywords:**
-- itinerary builder
-- AI itinerary
-- travel itinerary
-- trip planner
-- travel guide
-- AI recommendations
-- personalized itinerary
-- vibe matching
-- day planner
-- location finder
+- mood match
+- emotion-based discovery
+- decision fatigue
+- mood finder
+- vibe match
+- instant recommendations
+- mood-based places
+- emotion travel
+- mood discovery
+- vibe finder
 
 **Secondary Keywords:**
+- place finder
+- local discovery
+- travel app
 - restaurant finder
 - cafe finder
-- bar finder
-- travel app
-- local guide
-- city guide
-- place suggestions
-- AI travel
-- personalized travel
-- discovery app
+- mood-based recommendations
+- instant travel guide
+- personalized places
+- emotion-based travel
+- fast recommendations
 
 ---
 
 ## Feature Highlights (for App Store screenshots/text)
 
-1. **AI-Powered Itinerary Builder**
-   "Advanced AI that builds personalized itineraries"
+1. **Emotion-Based Matching**
+   "Match places to your mood in seconds"
 
-2. **Personalized Planning**
-   "Itineraries tailored to your unique style"
+2. **Lightning-Fast Results**
+   "Get personalized recommendations instantly—no waiting"
 
-3. **Multiple Categories**
-   "12+ categories from restaurants to nature spots"
+3. **Removes Decision Fatigue**
+   "Mood-first approach eliminates choice paralysis"
 
-4. **Style Customization**
-   "Match your vibe with customizable styles"
+4. **Vibe Match Scores**
+   "See how well each place fits your mood"
 
-5. **Interactive Maps**
-   "Visual itinerary planning with integrated maps"
+5. **Rich Place Details**
+   "Atmosphere, mood boosters, and vibe explanations"
 
-6. **Smart Exclusions**
-   "Never see places you've already visited"
+6. **Smart Filters**
+   "Refine by who, budget, and distance"
 
-7. **Save Favorites**
-   "Build your personal collection of loved places"
+7. **Location-Based Discovery**
+   "Find mood-matched places anywhere in the world"
 
-8. **Global Planning**
-   "Build itineraries anywhere in the world"
-
+8. **Save Favorites**
+   "Build your personal collection of mood-matched places"

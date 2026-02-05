@@ -5,18 +5,27 @@ import {
   PACKAGE_IDS
 } from "@/services/revenuecat";
 import { Ionicons } from "@expo/vector-icons";
+import Constants from "expo-constants";
 import * as Haptics from "expo-haptics";
 import { Redirect, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
+  Linking,
   ScrollView,
   Text,
   TouchableOpacity,
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+
+const TERMS_OF_SERVICE_URL =
+  "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/"; // Apple's Standard End User License Agreement
+
+const PRIVACY_POLICY_URL =
+  Constants.expoConfig?.extra?.privacyPolicyUrl ||
+  "https://gogoapp-max.github.io/VibeGen-terms/privacy-policy.html";
 
 interface Plan {
   id: string;
@@ -183,6 +192,34 @@ export default function Subscription() {
 
     // Fallback to hardcoded price
     return `$${plan.monthlyPrice.toFixed(2)}`;
+  };
+
+  const handleTermsOfService = async () => {
+    try {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      const supported = await Linking.canOpenURL(TERMS_OF_SERVICE_URL);
+      if (supported) {
+        await Linking.openURL(TERMS_OF_SERVICE_URL);
+      } else {
+        console.error("Cannot open URL:", TERMS_OF_SERVICE_URL);
+      }
+    } catch (error) {
+      console.error("Error opening Terms of Use URL:", error);
+    }
+  };
+
+  const handlePrivacyPolicy = async () => {
+    try {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      const supported = await Linking.canOpenURL(PRIVACY_POLICY_URL);
+      if (supported) {
+        await Linking.openURL(PRIVACY_POLICY_URL);
+      } else {
+        console.error("Cannot open URL:", PRIVACY_POLICY_URL);
+      }
+    } catch (error) {
+      console.error("Error opening Privacy Policy URL:", error);
+    }
   };
 
 
@@ -374,6 +411,29 @@ export default function Subscription() {
             </View>
           );
         })}
+
+        {/* Terms of Use and Privacy Policy - Apple Requirement */}
+        <View className="mt-4 mb-2">
+          <View className="flex-row items-center justify-center flex-wrap">
+            <TouchableOpacity
+              onPress={handleTermsOfService}
+              activeOpacity={0.7}
+            >
+              <Text className="text-xs text-gray-500 underline">
+                Terms of Use
+              </Text>
+            </TouchableOpacity>
+            <Text className="text-xs text-gray-500 mx-2">•</Text>
+            <TouchableOpacity
+              onPress={handlePrivacyPolicy}
+              activeOpacity={0.7}
+            >
+              <Text className="text-xs text-gray-500 underline">
+                Privacy Policy
+              </Text>
+            </TouchableOpacity>
+          </View>
+        </View>
       </ScrollView>
     </View>
   );
