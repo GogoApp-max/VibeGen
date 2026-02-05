@@ -51,7 +51,15 @@ export function RevenueCatProvider({
 
   const updateAccessState = async (info: CustomerInfo) => {
     const activeEntitlements = info.entitlements.active;
-    const hasPro = activeEntitlements[ENTITLEMENTS.PRO] !== undefined;
+    const entitlement = activeEntitlements[ENTITLEMENTS.PRO];
+    
+    // Validate entitlement - must exist and have a productIdentifier (indicates real purchase)
+    // This prevents false positives in sandbox where entitlements may exist without purchases
+    const hasPro = entitlement !== undefined && 
+                   entitlement !== null &&
+                   entitlement.productIdentifier !== undefined &&
+                   entitlement.productIdentifier !== null &&
+                   entitlement.productIdentifier.length > 0;
 
     setIsPro(hasPro);
 
@@ -61,7 +69,6 @@ export function RevenueCatProvider({
 
     // Use the customerInfo passed in directly to avoid stale data
     // This is especially important after purchases when RevenueCat might not have synced yet
-    const entitlement = activeEntitlements[ENTITLEMENTS.PRO];
     setSubscriptionStatus({
       isActive: tier !== "FREE",
       tier,
@@ -187,6 +194,15 @@ export function RevenueCatProvider({
     setIsLoading(true);
     try {
       const info = await Purchases.restorePurchases();
+      
+      // Validate that restore actually found a valid purchase
+      const entitlement = info.entitlements.active[ENTITLEMENTS.PRO];
+      if (!entitlement || !entitlement.productIdentifier) {
+        if (__DEV__) {
+          console.log("Restore completed but no valid PRO entitlement found");
+        }
+      }
+      
       await updateAccessState(info);
     } catch (error) {
       console.error("Error restoring purchases:", error);

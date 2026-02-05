@@ -331,7 +331,7 @@ export default function Collection() {
         </Text>
         <TouchableOpacity
           onPress={() => router.push("/signin")}
-          className="bg-blue-600 px-6 py-3 rounded-lg"
+          className="bg-primary-orange px-6 py-3 rounded-lg"
           activeOpacity={0.8}
         >
           <Text className="text-white font-medium">Sign In</Text>

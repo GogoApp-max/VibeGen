@@ -113,14 +113,37 @@ export default function Setting() {
       setIsRestoring(true);
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
 
+      const previousTier = subscriptionTier;
       await restoreUserPurchases();
-
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      Alert.alert(
-        "Restored",
-        "Your purchases have been restored successfully.",
-        [{ text: "OK" }]
-      );
+      
+      // Wait a moment for state to update
+      await new Promise(resolve => setTimeout(resolve, 300));
+      
+      // Check if restore actually found a subscription
+      if (subscriptionTier === "PRO" && previousTier !== "PRO") {
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+        Alert.alert(
+          "Restored",
+          "Your purchases have been restored successfully.",
+          [{ text: "OK" }]
+        );
+      } else if (subscriptionTier === "PRO") {
+        // Already had PRO, restore didn't change anything
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+        Alert.alert(
+          "Restored",
+          "Your purchases have been restored successfully.",
+          [{ text: "OK" }]
+        );
+      } else {
+        // No purchases found
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+        Alert.alert(
+          "No Purchases Found",
+          "No previous purchases were found to restore. If you believe this is an error, please contact support.",
+          [{ text: "OK" }]
+        );
+      }
     } catch (error: any) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
       console.error("Error restoring purchases:", error);
