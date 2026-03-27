@@ -7,11 +7,22 @@ import {
   Dimensions,
   Linking,
   ScrollView,
+  Share,
   Text,
   TouchableOpacity,
   View,
 } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import {
+  SafeAreaView,
+  useSafeAreaInsets,
+} from "react-native-safe-area-context";
+
+interface BackupSpot {
+  name: string;
+  description: string;
+  distance: string;
+  address?: string;
+}
 
 interface Recommendation {
   id: string;
@@ -27,7 +38,6 @@ interface Recommendation {
   website?: string;
   openHours?: string;
   phoneNumber?: string;
-  // Vibe-specific fields
   perfectFor?: string[];
   bestTime?: string;
   atmosphere?: string;
@@ -38,6 +48,65 @@ interface Recommendation {
   photoSpots?: string[];
   distanceFromLocation?: string;
   estimatedCost?: string;
+  conversationStarters?: string[];
+  reservationNeeded?: string;
+  dressvibe?: string;
+  signatureItem?: string;
+  backupSpot?: BackupSpot;
+}
+
+const SCREEN_WIDTH = Dimensions.get("window").width;
+
+function SectionCard({ children }: { children: React.ReactNode }) {
+  return (
+    <View
+      className="bg-white rounded-2xl p-4 mb-4"
+      style={{
+        shadowColor: "#000",
+        shadowOffset: { width: 0, height: 2 },
+        shadowOpacity: 0.05,
+        shadowRadius: 8,
+        elevation: 2,
+      }}
+    >
+      {children}
+    </View>
+  );
+}
+
+function SectionTitle({ label }: { label: string }) {
+  return (
+    <Text className="text-base font-bold text-dategen-dark mb-3">{label}</Text>
+  );
+}
+
+function QuickInfoTile({
+  icon,
+  label,
+  value,
+}: {
+  icon: string;
+  label: string;
+  value?: string;
+}) {
+  if (!value) return null;
+  return (
+    <View
+      className="flex-1 bg-dategen-bg rounded-xl p-3 items-center"
+      style={{ minHeight: 72 }}
+    >
+      <Ionicons name={icon as any} size={18} color="#E8739A" />
+      <Text className="text-xs text-gray-400 mt-1 mb-0.5 uppercase tracking-wide text-center">
+        {label}
+      </Text>
+      <Text
+        className="text-xs font-bold text-dategen-dark text-center"
+        numberOfLines={2}
+      >
+        {value}
+      </Text>
+    </View>
+  );
 }
 
 export default function Details() {
@@ -45,14 +114,11 @@ export default function Details() {
   const insets = useSafeAreaInsets();
   const params = useLocalSearchParams();
   const [failedImageUrls, setFailedImageUrls] = useState<Set<string>>(
-    new Set()
+    new Set(),
   );
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
-
-  const screenWidth = Dimensions.get("window").width;
   const imageScrollViewRef = useRef<ScrollView>(null);
 
-  // Parse recommendation from params
   const parseRecommendation = (): Recommendation | null => {
     if (params.recommendation) {
       try {
@@ -64,324 +130,329 @@ export default function Details() {
     return null;
   };
 
-  const recommendation = parseRecommendation();
+  const rec = parseRecommendation();
 
-  if (!recommendation) {
+  if (!rec) {
     return (
-      <View className="flex-1 bg-white items-center justify-center">
-        <Text className="text-gray-500">No recommendation data found</Text>
+      <SafeAreaView className="flex-1 bg-dategen-bg items-center justify-center">
+        <Image
+          source={require("../assets/images/decoration-empty.png")}
+          style={{ width: 80, height: 80 }}
+          contentFit="contain"
+        />
+        <Text className="text-gray-500 mt-4 mb-4">No spot data found</Text>
         <TouchableOpacity
           onPress={() => router.back()}
-          className="mt-4 bg-primary-blue px-6 py-3 rounded-full"
+          className="rounded-2xl px-6 py-3"
+          style={{ backgroundColor: "#1A1A2E" }}
         >
-          <Text className="text-white font-semibold">Go Back</Text>
+          <Text className="text-white font-bold">Go Back</Text>
         </TouchableOpacity>
-      </View>
+      </SafeAreaView>
     );
   }
 
-  const validImages = (recommendation.images || []).filter(
-    (url) => !failedImageUrls.has(url) && url
+  const validImages = (rec.images || []).filter(
+    (url) => !failedImageUrls.has(url) && url,
   );
 
-  const handleImageError = (imageUrl: string) => {
-    setFailedImageUrls((prev) => new Set(prev).add(imageUrl));
-  };
+  const whyBullets = rec.whyThisVibe
+    ? rec.whyThisVibe
+        .split(/(?<=[.!])\s+/)
+        .map((s) => s.trim())
+        .filter((s) => s.length > 3)
+        .slice(0, 4)
+    : [];
 
-  const handlePhonePress = (phone?: string) => {
-    if (phone) {
-      Linking.openURL(`tel:${phone}`);
-    }
-  };
-
-  const handleWebsitePress = async (url?: string) => {
-    if (url) {
-      const formattedUrl = url.startsWith("http") ? url : `https://${url}`;
-      const canOpen = await Linking.canOpenURL(formattedUrl);
-      if (canOpen) {
-        await Linking.openURL(formattedUrl);
-      } else {
-        Alert.alert("Error", "Cannot open this website");
-      }
-    }
-  };
+  const vibeScore = rec.vibeMatch ?? 0;
 
   const handleNavigation = () => {
-    // Use address if available (most accurate), otherwise fall back to name
-    let searchQuery = "";
+    const query = rec.address ? `${rec.name}, ${rec.address}` : rec.name;
+    Linking.openURL(`https://maps.google.com/?q=${encodeURIComponent(query)}`);
+  };
 
-    if (recommendation.address) {
-      // Address is most accurate for navigation
-      searchQuery = recommendation.address;
-    } else if (recommendation.name) {
-      // Fall back to name if address not available
-      searchQuery = recommendation.name;
-    } else {
-      Alert.alert("Error", "Location information not available");
-      return;
+  const handleShare = async () => {
+    try {
+      await Share.share({
+        message: `${rec.name}\n${rec.description}${rec.address ? `\n📍 ${rec.address}` : ""}`,
+        title: rec.name,
+      });
+    } catch {
+      Alert.alert("Error", "Failed to share");
     }
+  };
 
-    // Combine name and address for better accuracy if both are available
-    if (recommendation.name && recommendation.address) {
-      searchQuery = `${recommendation.name}, ${recommendation.address}`;
-    }
+  const handlePhone = () =>
+    rec.phoneNumber && Linking.openURL(`tel:${rec.phoneNumber}`);
 
-    const encodedQuery = encodeURIComponent(searchQuery);
-    const url = `https://maps.google.com/?q=${encodedQuery}`;
-    Linking.openURL(url);
+  const handleWebsite = async () => {
+    if (!rec.website) return;
+    const url = rec.website.startsWith("http")
+      ? rec.website
+      : `https://${rec.website}`;
+    const canOpen = await Linking.canOpenURL(url);
+    if (canOpen) Linking.openURL(url);
+    else Alert.alert("Error", "Cannot open this website");
   };
 
   return (
-    <View className="flex-1 bg-white">
+    <SafeAreaView className="flex-1 bg-dategen-bg" edges={["top"]}>
       {/* Header */}
-      <View
-        className="bg-white border-b border-gray-200 px-4"
-        style={{ paddingTop: Math.max(insets.top, 8) }}
-      >
-        <View className="flex-row items-center py-3 relative">
-          <TouchableOpacity
-            onPress={() => router.back()}
-            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-          >
-            <Ionicons name="arrow-back" size={24} color="#202124" />
-          </TouchableOpacity>
-          <View className="absolute left-0 right-0 items-center px-12">
-            <Text
-              className="text-base font-medium text-gray-900 text-center"
-              numberOfLines={1}
-            >
-              {recommendation.name}
-            </Text>
-            {recommendation.category && (
-              <Text className="text-xs text-gray-500 mt-0.5">
-                {recommendation.category}
-              </Text>
-            )}
-          </View>
-        </View>
+      <View className="flex-row items-center px-5 py-3">
+        <TouchableOpacity
+          onPress={() => router.back()}
+          className="w-9 h-9 rounded-full bg-white items-center justify-center"
+          style={{
+            shadowColor: "#000",
+            shadowOffset: { width: 0, height: 1 },
+            shadowOpacity: 0.06,
+            shadowRadius: 4,
+            elevation: 2,
+          }}
+        >
+          <Ionicons name="chevron-back" size={20} color="#1A1A2E" />
+        </TouchableOpacity>
+
+        <Text className="flex-1 text-center text-base font-bold text-dategen-dark">
+          Spot Details
+        </Text>
+
+        <TouchableOpacity
+          onPress={handleShare}
+          className="w-9 h-9 rounded-full bg-white items-center justify-center"
+          style={{
+            shadowColor: "#000",
+            shadowOffset: { width: 0, height: 1 },
+            shadowOpacity: 0.06,
+            shadowRadius: 4,
+            elevation: 2,
+          }}
+        >
+          <Ionicons name="share-outline" size={20} color="#1A1A2E" />
+        </TouchableOpacity>
       </View>
 
       <ScrollView
-        className="flex-1"
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingBottom: insets.bottom + 100 }}
       >
-        {/* Images ScrollView */}
-        {validImages.length > 0 && (
+        {/* Hero image carousel */}
+        {validImages.length > 0 ? (
           <View
-            className="w-full relative"
-            style={{ height: screenWidth * 0.8 }}
+            style={{
+              width: "100%",
+              height: SCREEN_WIDTH * 0.72,
+              position: "relative",
+            }}
           >
             <ScrollView
               ref={imageScrollViewRef}
               horizontal
               pagingEnabled
               showsHorizontalScrollIndicator={false}
-              className="flex-1"
-              onMomentumScrollEnd={(event) => {
-                const index = Math.round(
-                  event.nativeEvent.contentOffset.x / screenWidth
+              onMomentumScrollEnd={(e) => {
+                const idx = Math.round(
+                  e.nativeEvent.contentOffset.x / SCREEN_WIDTH,
                 );
-                if (index >= 0 && index < validImages.length) {
-                  setCurrentImageIndex(index);
-                }
+                if (idx >= 0 && idx < validImages.length)
+                  setCurrentImageIndex(idx);
               }}
             >
-              {validImages.map((imageUrl, index) => (
+              {validImages.map((url, i) => (
                 <Image
-                  key={index}
-                  source={{ uri: imageUrl }}
-                  style={{
-                    width: screenWidth,
-                    height: screenWidth * 0.8,
-                  }}
+                  key={i}
+                  source={{ uri: url }}
+                  style={{ width: SCREEN_WIDTH, height: SCREEN_WIDTH * 0.72 }}
                   contentFit="cover"
                   transition={200}
-                  onError={() => handleImageError(imageUrl)}
+                  onError={() =>
+                    setFailedImageUrls((prev) => new Set(prev).add(url))
+                  }
                 />
               ))}
             </ScrollView>
-            {/* Vibe Match - Above Image */}
-            {recommendation.vibeMatch !== undefined &&
-              recommendation.vibeMatch !== null && (
-                <View className="absolute top-4 left-4 bg-white/95 rounded-full px-3 py-2 flex-row items-center z-10">
-                  <Ionicons name="star" size={18} color="#1A73E8" />
-                  <Text className="text-base text-gray-700 ml-2 font-medium">
-                    {recommendation.vibeMatch}% match
-                  </Text>
-                </View>
-              )}
+
+            {/* Vibe score ring overlay */}
+            {vibeScore > 0 && (
+              <View
+                className="absolute top-4 left-4"
+                style={{
+                  width: 56,
+                  height: 56,
+                  borderRadius: 28,
+                  backgroundColor: "rgba(0,0,0,0.5)",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  borderWidth: 3,
+                  borderColor: "#E8739A",
+                }}
+              >
+                <Text className="text-white text-xs font-extrabold leading-none">
+                  {vibeScore}
+                </Text>
+                <Text
+                  className="text-white"
+                  style={{ fontSize: 8, opacity: 0.8 }}
+                >
+                  MATCH
+                </Text>
+              </View>
+            )}
+
+            {/* Image dots */}
             {validImages.length > 1 && (
-              <View className="absolute bottom-4 left-0 right-0 flex-row justify-center gap-1.5">
-                {validImages.map((_, index) => (
+              <View className="absolute bottom-3 left-0 right-0 flex-row justify-center gap-1.5">
+                {validImages.map((_, i) => (
                   <View
-                    key={index}
-                    className={`h-1 rounded-full ${
-                      index === currentImageIndex
-                        ? "bg-white w-6"
-                        : "bg-white/50 w-1"
-                    }`}
+                    key={i}
+                    className="rounded-full"
+                    style={{
+                      width: i === currentImageIndex ? 20 : 6,
+                      height: 6,
+                      backgroundColor:
+                        i === currentImageIndex
+                          ? "#FFFFFF"
+                          : "rgba(255,255,255,0.45)",
+                    }}
                   />
                 ))}
               </View>
             )}
           </View>
+        ) : (
+          <View
+            className="w-full items-center justify-center bg-gray-100"
+            style={{ height: SCREEN_WIDTH * 0.72 }}
+          >
+            <Ionicons name="image-outline" size={48} color="#D1D5DB" />
+          </View>
         )}
 
-        <View className="px-4 pt-4">
-          {/* Tags */}
-          {recommendation.tags && recommendation.tags.length > 0 && (
-            <View className="flex-row flex-wrap gap-1.5 mb-4">
-              {recommendation.tags.map((tag, index) => (
-                <View
-                  key={index}
-                  className="bg-gray-100 px-2 py-1 rounded"
-                >
-                  <Text className="text-xs text-gray-600">
-                    {tag}
-                  </Text>
-                </View>
-              ))}
-            </View>
-          )}
-
-          {/* Description */}
-          <View className="mb-5 pb-4 border-b border-gray-200">
-            <Text className="text-base font-medium text-gray-900 mb-2">
-              About
+        {/* Content */}
+        <View className="px-5 pt-5">
+          {/* Name + rating */}
+          <View className="flex-row items-start justify-between mb-1">
+            <Text
+              className="font-extrabold text-dategen-dark flex-1 mr-3"
+              style={{ fontSize: 24, lineHeight: 30 }}
+              numberOfLines={2}
+            >
+              {rec.name}
             </Text>
-            <Text className="text-sm leading-6 text-gray-700">
-              {recommendation.description}
-            </Text>
-          </View>
-
-          {/* Why This Vibe */}
-          {recommendation.whyThisVibe && (
-            <View className="mb-5 pb-4 border-b border-gray-200">
-              <Text className="text-base font-medium text-gray-900 mb-2">
-                Why This Vibe?
-              </Text>
-              <Text className="text-sm leading-6 text-gray-700">
-                {recommendation.whyThisVibe}
-              </Text>
-            </View>
-          )}
-
-          {/* Atmosphere */}
-          {recommendation.atmosphere && (
-            <View className="mb-5 pb-4 border-b border-gray-200">
-              <Text className="text-base font-medium text-gray-900 mb-2">
-                Atmosphere
-              </Text>
-              <Text className="text-sm leading-6 text-gray-700">
-                {recommendation.atmosphere}
-              </Text>
-            </View>
-          )}
-
-          {/* Quick Info */}
-          {(recommendation.perfectFor ||
-            recommendation.bestTime ||
-            recommendation.crowdLevel ||
-            recommendation.distanceFromLocation ||
-            recommendation.estimatedCost) && (
-            <View className="mb-5 pb-4 border-b border-gray-200">
-              <Text className="text-base font-medium text-gray-900 mb-3">
-                Quick Info
-              </Text>
-              <View>
-                {recommendation.perfectFor &&
-                  recommendation.perfectFor.length > 0 && (
-                    <View className="mb-3">
-                      <Text className="text-xs text-gray-500 mb-2 uppercase tracking-wide">
-                        Perfect For
-                      </Text>
-                      <View className="flex-row flex-wrap gap-1.5">
-                        {recommendation.perfectFor.map((context, idx) => (
-                          <View
-                            key={idx}
-                            className="bg-gray-100 px-2 py-1 rounded"
-                          >
-                            <Text className="text-xs text-gray-600">
-                              {context}
-                            </Text>
-                          </View>
-                        ))}
-                      </View>
-                    </View>
-                  )}
-                {recommendation.bestTime && (
-                  <View className="flex-row items-center mb-2">
-                    <Ionicons name="time-outline" size={16} color="#5F6368" />
-                    <Text className="text-sm text-gray-700 ml-2">
-                      Best time: {recommendation.bestTime}
-                    </Text>
-                  </View>
-                )}
-                {recommendation.crowdLevel && (
-                  <View className="flex-row items-center mb-2">
-                    <Ionicons name="people-outline" size={16} color="#5F6368" />
-                    <Text className="text-sm text-gray-700 ml-2">
-                      Crowd level: {recommendation.crowdLevel}
-                    </Text>
-                  </View>
-                )}
-                {recommendation.distanceFromLocation && (
-                  <View className="flex-row items-center mb-2">
-                    <Ionicons name="location-outline" size={16} color="#5F6368" />
-                    <Text className="text-sm text-gray-700 ml-2">
-                      {recommendation.distanceFromLocation}
-                    </Text>
-                  </View>
-                )}
-                {recommendation.estimatedCost && (
-                  <View className="flex-row items-center">
-                    <Ionicons name="cash-outline" size={16} color="#5F6368" />
-                    <Text className="text-sm text-gray-700 ml-2">
-                      {recommendation.estimatedCost}
-                    </Text>
-                  </View>
-                )}
-              </View>
-            </View>
-          )}
-
-          {/* Mood Boosters */}
-          {recommendation.moodBoosters &&
-            recommendation.moodBoosters.length > 0 && (
-              <View className="mb-5 pb-4 border-b border-gray-200">
-                <Text className="text-base font-medium text-gray-900 mb-2">
-                  Mood Boosters
+            {vibeScore > 0 && (
+              <View className="flex-row items-center gap-1 mt-1">
+                <Ionicons name="star" size={16} color="#FFB347" />
+                <Text className="text-sm font-bold text-dategen-dark">
+                  {(vibeScore / 20).toFixed(1)}
                 </Text>
-                <View className="flex-row flex-wrap gap-1.5">
-                  {recommendation.moodBoosters.map((booster, idx) => (
-                    <View
-                      key={idx}
-                      className="bg-gray-100 px-2 py-1 rounded"
-                    >
-                      <Text className="text-xs text-gray-600">
-                        {booster}
-                      </Text>
-                    </View>
-                  ))}
-                </View>
               </View>
             )}
+          </View>
+          <Text className="text-sm text-gray-400 mb-5">
+            {[rec.category, rec.address?.split(",").slice(-2).join(",").trim()]
+              .filter(Boolean)
+              .join(" · ")}
+          </Text>
 
-          {/* Photo Spots */}
-          {recommendation.photoSpots && recommendation.photoSpots.length > 0 && (
-            <View className="mb-5 pb-4 border-b border-gray-200">
-              <Text className="text-base font-medium text-gray-900 mb-2">
-                Photo-Worthy Spots
-              </Text>
-              <View className="flex-row flex-wrap gap-1.5">
-                {recommendation.photoSpots.map((spot, idx) => (
+          {/* About */}
+          <SectionCard>
+            <SectionTitle label="About" />
+            <Text className="text-sm text-gray-600 leading-6">
+              {rec.description}
+            </Text>
+          </SectionCard>
+
+          {/* Why it's perfect for a date */}
+          {(whyBullets.length > 0 || rec.whyThisVibe) && (
+            <SectionCard>
+              <SectionTitle label="Why it's perfect for a date" />
+              {whyBullets.length > 0 ? (
+                whyBullets.map((bullet, i) => (
+                  <View key={i} className="flex-row items-start gap-2 mb-2">
+                    <Ionicons
+                      name="checkmark-circle"
+                      size={16}
+                      color="#E8739A"
+                      style={{ marginTop: 2 }}
+                    />
+                    <Text className="text-sm text-gray-600 leading-5 flex-1">
+                      {bullet}
+                    </Text>
+                  </View>
+                ))
+              ) : (
+                <Text className="text-sm text-gray-600 leading-6">
+                  {rec.whyThisVibe}
+                </Text>
+              )}
+            </SectionCard>
+          )}
+
+          {/* Quick Info 2x2 grid */}
+          {(rec.crowdLevel ||
+            rec.reservationNeeded ||
+            rec.dressvibe ||
+            rec.signatureItem) && (
+            <SectionCard>
+              <SectionTitle label="Quick Info" />
+              <View className="gap-2">
+                <View className="flex-row gap-2">
+                  <QuickInfoTile
+                    icon="volume-medium-outline"
+                    label="Noise Level"
+                    value={rec.crowdLevel}
+                  />
+                  <QuickInfoTile
+                    icon="calendar-outline"
+                    label="Reservation"
+                    value={rec.reservationNeeded}
+                  />
+                </View>
+                <View className="flex-row gap-2">
+                  <QuickInfoTile
+                    icon="shirt-outline"
+                    label="Dress Vibe"
+                    value={rec.dressvibe}
+                  />
+                  <QuickInfoTile
+                    icon="restaurant-outline"
+                    label="Signature"
+                    value={rec.signatureItem}
+                  />
+                </View>
+              </View>
+            </SectionCard>
+          )}
+
+          {/* Conversation Starters — dark card */}
+          {rec.conversationStarters && rec.conversationStarters.length > 0 && (
+            <View
+              className="rounded-2xl p-4 mb-4"
+              style={{ backgroundColor: "#1A1A2E" }}
+            >
+              <View className="flex-row items-center justify-between mb-3">
+                <Text className="text-base font-bold text-white">
+                  Conversation Starters
+                </Text>
+                <Image
+                  source={require("../assets/images/decoration-chat.png")}
+                  style={{ width: 36, height: 36 }}
+                  contentFit="contain"
+                />
+              </View>
+              <View className="gap-2">
+                {rec.conversationStarters.map((starter, i) => (
                   <View
-                    key={idx}
-                    className="bg-gray-100 px-2 py-1 rounded"
+                    key={i}
+                    className="mb-5 last:mb-0"
+                    style={{
+                      backgroundColor: "rgba(255,255,255,0.08)",
+                      borderRadius: 12,
+                      padding: 6,
+                    }}
                   >
-                    <Text className="text-xs text-gray-600">
-                      {spot}
+                    <Text className="text-white text-sm leading-5 italic">
+                      "{starter}"
                     </Text>
                   </View>
                 ))}
@@ -389,94 +460,202 @@ export default function Details() {
             </View>
           )}
 
-          {/* Contact Information */}
-          <View className="mb-5 pb-4 border-b border-gray-200">
-            <Text className="text-base font-medium text-gray-900 mb-3">
-              Contact
-            </Text>
-            <View>
-              {recommendation.address && (
+          {/* Contact & Hours */}
+          {(rec.address || rec.openHours || rec.phoneNumber || rec.website) && (
+            <SectionCard>
+              <SectionTitle label="Contact & Hours" />
+              {rec.address && (
                 <View className="flex-row items-start mb-3">
-                  <Ionicons name="location" size={18} color="#5F6368" style={{ marginTop: 2 }} />
+                  <Ionicons
+                    name="location-outline"
+                    size={18}
+                    color="#E8739A"
+                    style={{ marginTop: 1 }}
+                  />
                   <View className="flex-1 ml-3">
-                    <Text className="text-xs text-gray-500 mb-0.5 uppercase tracking-wide">Address</Text>
-                    <Text className="text-sm text-gray-900 leading-5">
-                      {recommendation.address}
+                    <Text className="text-xs text-gray-400 uppercase tracking-wide mb-0.5">
+                      Address
+                    </Text>
+                    <Text className="text-sm text-dategen-dark leading-5">
+                      {rec.address}
                     </Text>
                   </View>
                 </View>
               )}
-
-              {recommendation.openHours && (
+              {rec.openHours && (
                 <View className="flex-row items-start mb-3">
-                  <Ionicons name="time-outline" size={18} color="#5F6368" style={{ marginTop: 2 }} />
+                  <Ionicons
+                    name="time-outline"
+                    size={18}
+                    color="#E8739A"
+                    style={{ marginTop: 1 }}
+                  />
                   <View className="flex-1 ml-3">
-                    <Text className="text-xs text-gray-500 mb-0.5 uppercase tracking-wide">
-                      Opening Hours
+                    <Text className="text-xs text-gray-400 uppercase tracking-wide mb-0.5">
+                      Hours
                     </Text>
-                    <Text className="text-sm text-gray-900 leading-5">
-                      {recommendation.openHours}
+                    <Text className="text-sm text-dategen-dark leading-5">
+                      {rec.openHours}
                     </Text>
                   </View>
                 </View>
               )}
-
-              {recommendation.phoneNumber && (
+              {rec.phoneNumber && (
                 <TouchableOpacity
-                  className="flex-row items-start mb-3"
-                  onPress={() => handlePhonePress(recommendation.phoneNumber)}
+                  onPress={handlePhone}
                   activeOpacity={0.7}
+                  className="flex-row items-start mb-3"
                 >
-                  <Ionicons name="call-outline" size={18} color="#1A73E8" style={{ marginTop: 2 }} />
+                  <Ionicons
+                    name="call-outline"
+                    size={18}
+                    color="#E8739A"
+                    style={{ marginTop: 1 }}
+                  />
                   <View className="flex-1 ml-3">
-                    <Text className="text-xs text-gray-500 mb-0.5 uppercase tracking-wide">Phone</Text>
-                    <Text className="text-sm text-blue-600 leading-5">
-                      {recommendation.phoneNumber}
+                    <Text className="text-xs text-gray-400 uppercase tracking-wide mb-0.5">
+                      Phone
+                    </Text>
+                    <Text
+                      className="text-sm font-semibold"
+                      style={{ color: "#E8739A" }}
+                    >
+                      {rec.phoneNumber}
                     </Text>
                   </View>
                 </TouchableOpacity>
               )}
-
-              {recommendation.website && (
+              {rec.website && (
                 <TouchableOpacity
-                  className="flex-row items-start"
-                  onPress={() => handleWebsitePress(recommendation.website)}
+                  onPress={handleWebsite}
                   activeOpacity={0.7}
+                  className="flex-row items-start"
                 >
-                  <Ionicons name="globe-outline" size={18} color="#1A73E8" style={{ marginTop: 2 }} />
+                  <Ionicons
+                    name="globe-outline"
+                    size={18}
+                    color="#E8739A"
+                    style={{ marginTop: 1 }}
+                  />
                   <View className="flex-1 ml-3">
-                    <Text className="text-xs text-gray-500 mb-0.5 uppercase tracking-wide">Website</Text>
-                    <Text className="text-sm text-blue-600 leading-5">
+                    <Text className="text-xs text-gray-400 uppercase tracking-wide mb-0.5">
+                      Website
+                    </Text>
+                    <Text
+                      className="text-sm font-semibold"
+                      style={{ color: "#E8739A" }}
+                    >
                       Visit Website
                     </Text>
                   </View>
                 </TouchableOpacity>
               )}
+            </SectionCard>
+          )}
+
+          {/* Plan B: Backup Spot */}
+          {rec.backupSpot && (
+            <View
+              className="rounded-2xl p-4 mb-4"
+              style={{
+                backgroundColor: "#FFFFFF",
+                borderWidth: 1.5,
+                borderColor: "#F3E8EE",
+                shadowColor: "#000",
+                shadowOffset: { width: 0, height: 2 },
+                shadowOpacity: 0.05,
+                shadowRadius: 8,
+                elevation: 2,
+              }}
+            >
+              <View className="flex-row items-center justify-between mb-3">
+                <Text className="text-base font-bold text-dategen-dark">
+                  Plan B: Backup Spot
+                </Text>
+                <View
+                  className="rounded-full px-2.5 py-1"
+                  style={{ backgroundColor: "#FCE3EC" }}
+                >
+                  <Text
+                    className="text-xs font-bold"
+                    style={{ color: "#E8739A" }}
+                  >
+                    NEARBY
+                  </Text>
+                </View>
+              </View>
+              <View className="flex-row items-start gap-3 mb-3">
+                <View
+                  className="w-10 h-10 rounded-xl items-center justify-center"
+                  style={{ backgroundColor: "#FCE3EC" }}
+                >
+                  <Ionicons name="map-outline" size={18} color="#E8739A" />
+                </View>
+                <View className="flex-1">
+                  <Text className="text-sm font-bold text-dategen-dark mb-0.5">
+                    {rec.backupSpot.name}
+                  </Text>
+                  <Text className="text-xs text-gray-500 leading-4 mb-1">
+                    {rec.backupSpot.description}
+                  </Text>
+                  <View className="flex-row items-center gap-1">
+                    <Ionicons name="walk-outline" size={12} color="#9CA3AF" />
+                    <Text className="text-xs text-gray-400">
+                      {rec.backupSpot.distance}
+                    </Text>
+                  </View>
+                </View>
+              </View>
+
+              {(rec.backupSpot.address || rec.backupSpot.name) && (
+                <TouchableOpacity
+                  onPress={() => {
+                    const query = rec.backupSpot!.address
+                      ? `${rec.backupSpot!.name}, ${rec.backupSpot!.address}`
+                      : rec.backupSpot!.name;
+                    Linking.openURL(
+                      `https://maps.google.com/?q=${encodeURIComponent(query)}`,
+                    );
+                  }}
+                  activeOpacity={0.8}
+                  className="flex-row items-center justify-center rounded-xl py-2.5 gap-2"
+                  style={{ backgroundColor: "#FCE3EC" }}
+                >
+                  <Ionicons name="navigate-outline" size={15} color="#E8739A" />
+                  <Text
+                    className="text-sm font-bold"
+                    style={{ color: "#C0496A" }}
+                  >
+                    Navigate to Plan B
+                  </Text>
+                </TouchableOpacity>
+              )}
             </View>
-          </View>
+          )}
         </View>
       </ScrollView>
 
-      {/* Navigation Button */}
+      {/* Sticky Get Directions CTA */}
       <View
-        className="absolute bottom-0 left-0 right-0 bg-white border-t border-gray-200 px-4"
-        style={{ paddingBottom: insets.bottom + 16, paddingTop: 16 }}
+        className="absolute bottom-0 left-0 right-0 bg-dategen-bg border-t border-rose-100"
+        style={{
+          paddingBottom: insets.bottom + 12,
+          paddingTop: 12,
+          paddingHorizontal: 20,
+        }}
       >
         <TouchableOpacity
           onPress={handleNavigation}
-          className="bg-blue-600 rounded-lg py-3.5 px-6 flex-row items-center justify-center"
-          activeOpacity={0.8}
+          activeOpacity={0.82}
+          className="rounded-2xl flex-row items-center justify-center"
+          style={{ height: 56, backgroundColor: "#1A1A2E" }}
         >
-          <Ionicons
-            name="navigate"
-            size={20}
-            color="#FFFFFF"
-          />
-          <Text className="text-white text-base font-medium text-center ml-2">
-            Navigate
+          <Ionicons name="navigate" size={18} color="#E8739A" />
+          <Text className="text-base font-bold text-white ml-2">
+            Get Directions
           </Text>
         </TouchableOpacity>
       </View>
-    </View>
+    </SafeAreaView>
   );
 }

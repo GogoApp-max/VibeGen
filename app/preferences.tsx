@@ -1,0 +1,463 @@
+import { MapSection } from "@/components/discover/MapSection";
+import { BUDGETS, Budget } from "@/constants/discover";
+import { generateVibeRecommendations } from "@/services/gemini";
+import { Ionicons } from "@expo/vector-icons";
+import { Image } from "expo-image";
+import { useLocalSearchParams, useRouter } from "expo-router";
+import { useRef, useState } from "react";
+import {
+  ActivityIndicator,
+  Alert,
+  ScrollView,
+  Text,
+  TouchableOpacity,
+  View,
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+
+const POPULAR_SPOTS = [
+  "Shibuya",
+  "Shinjuku",
+  "Paris",
+  "NYC",
+  "London",
+  "Seoul",
+  "Barcelona",
+  "Amsterdam",
+  "Tokyo",
+  "Singapore",
+  "Melbourne",
+  "Berlin",
+  "Rome",
+  "Bali",
+  "Hong Kong",
+  "Bangkok",
+  "Lisbon",
+  "Sydney",
+  "Dubai",
+  "Chicago",
+];
+
+export default function Preferences() {
+  const router = useRouter();
+  const { scenarioId, scenarioLabel } = useLocalSearchParams<{
+    scenarioId: string;
+    scenarioLabel: string;
+  }>();
+
+  const scrollRef = useRef<ScrollView>(null);
+  const [step, setStep] = useState<1 | 2>(1);
+  const [location, setLocation] = useState("");
+  const [selectedBudget, setSelectedBudget] = useState<Budget | null>(null);
+  const [isGenerating, setIsGenerating] = useState(false);
+
+  const handleBack = () => {
+    if (step === 2) {
+      setStep(1);
+      scrollRef.current?.scrollTo({ y: 0, animated: false });
+    } else {
+      router.back();
+    }
+  };
+
+  const handleContinue = () => {
+    if (!location) return;
+    setStep(2);
+    scrollRef.current?.scrollTo({ y: 0, animated: false });
+  };
+
+  const handleGenerate = async () => {
+    if (!selectedBudget || isGenerating) return;
+    setIsGenerating(true);
+    try {
+      const recommendations = await generateVibeRecommendations(
+        [scenarioLabel ?? scenarioId ?? "Date"],
+        [selectedBudget.label],
+        3,
+        location,
+      );
+      router.push({
+        pathname: "/results",
+        params: {
+          recommendations: JSON.stringify(recommendations),
+          location,
+          categories: JSON.stringify([scenarioLabel ?? scenarioId]),
+          styles: JSON.stringify([selectedBudget.label]),
+          filters: JSON.stringify([]),
+        },
+      });
+    } catch {
+      Alert.alert(
+        "Couldn't find spots",
+        "We couldn't find spots right now. Try again in a moment.",
+        [{ text: "OK" }],
+      );
+    } finally {
+      setIsGenerating(false);
+    }
+  };
+
+  return (
+    <SafeAreaView className="flex-1 bg-dategen-bg" edges={["top"]}>
+      {/* Header */}
+      <View className="flex-row items-center px-5 py-3">
+        <TouchableOpacity
+          onPress={handleBack}
+          className="w-9 h-9 rounded-full bg-white items-center justify-center"
+          style={{
+            shadowColor: "#000",
+            shadowOffset: { width: 0, height: 1 },
+            shadowOpacity: 0.06,
+            shadowRadius: 4,
+            elevation: 2,
+          }}
+        >
+          <Ionicons name="chevron-back" size={20} color="#1A1A2E" />
+        </TouchableOpacity>
+
+        <Text className="flex-1 text-center text-base font-bold text-dategen-dark">
+          Date Preferences
+        </Text>
+
+        <View className="w-9" />
+      </View>
+
+      {/* Progress dots */}
+      <View className="flex-row justify-center gap-2 pb-6">
+        <View
+          className="rounded-full"
+          style={{
+            width: step === 1 ? 24 : 8,
+            height: 6,
+            backgroundColor: step === 1 ? "#E8739A" : "#D1D5DB",
+          }}
+        />
+        <View
+          className="rounded-full"
+          style={{
+            width: step === 2 ? 24 : 8,
+            height: 6,
+            backgroundColor: step === 2 ? "#E8739A" : "#D1D5DB",
+          }}
+        />
+      </View>
+
+      {step === 1 ? (
+        <>
+          <ScrollView
+            ref={scrollRef}
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={{ paddingBottom: 120 }}
+          >
+            {/* Step label + heading */}
+            <View className="px-5 mb-6">
+              <Text
+                className="text-xs font-bold tracking-widest uppercase mb-2"
+                style={{ color: "#E8739A" }}
+              >
+                Step 1 of 2
+              </Text>
+              <Text
+                className="font-extrabold text-dategen-dark leading-tight mb-1"
+                style={{ fontSize: 30 }}
+              >
+                Where are you heading?
+              </Text>
+              <Text className="text-sm text-gray-400 font-medium">
+                Search the map or pick a popular spot
+              </Text>
+            </View>
+
+            {/* Popular spot chips */}
+            <View className="px-5 mb-6 flex-row flex-wrap gap-2">
+              {POPULAR_SPOTS.map((spot) => {
+                const isSelected = location === spot;
+                return (
+                  <TouchableOpacity
+                    key={spot}
+                    onPress={() => setLocation(isSelected ? "" : spot)}
+                    activeOpacity={0.75}
+                    className="rounded-full px-4 py-2"
+                    style={{
+                      backgroundColor: isSelected ? "#1A1A2E" : "#FFFFFF",
+                      borderWidth: 1.5,
+                      borderColor: isSelected ? "#1A1A2E" : "#E5E7EB",
+                      shadowColor: "#000",
+                      shadowOffset: { width: 0, height: isSelected ? 3 : 1 },
+                      shadowOpacity: isSelected ? 0.12 : 0.05,
+                      shadowRadius: isSelected ? 8 : 4,
+                      elevation: isSelected ? 4 : 1,
+                    }}
+                  >
+                    <Text
+                      className="text-xs font-semibold"
+                      style={{ color: isSelected ? "#FFFFFF" : "#374151" }}
+                    >
+                      {spot}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+
+            {/* Map */}
+            <View className="mx-5 rounded-2xl overflow-hidden">
+              <MapSection
+                location={location}
+                onLocationChange={(loc) => setLocation(loc)}
+              />
+            </View>
+
+            {location ? (
+              <View className="px-5 mt-4 flex-row items-center gap-2">
+                <Ionicons name="location" size={14} color="#E8739A" />
+                <Text className="text-xs text-gray-400 font-medium">
+                  Date spot area set to{" "}
+                  <Text className="text-dategen-dark font-bold">
+                    {location}
+                  </Text>
+                </Text>
+              </View>
+            ) : (
+              <View className="px-5 mt-4 flex-row items-center gap-2">
+                <Ionicons
+                  name="information-circle-outline"
+                  size={14}
+                  color="#9CA3AF"
+                />
+                <Text className="text-xs text-gray-400 font-medium">
+                  Tap the search bar on the map to pick your spot
+                </Text>
+              </View>
+            )}
+          </ScrollView>
+
+          {/* Step 1 CTA */}
+          <View
+            className="absolute bottom-0 left-0 right-0 bg-dategen-bg"
+            style={{ paddingBottom: 36, paddingTop: 16, paddingHorizontal: 20 }}
+          >
+            <View style={{ position: "relative" }}>
+              <Image
+                source={
+                  location
+                    ? require("../assets/images/excited.png")
+                    : require("../assets/images/waiting.png")
+                }
+                style={{
+                  width: 64,
+                  height: 64,
+                  position: "absolute",
+                  right: 12,
+                  top: -48,
+                  zIndex: 10,
+                }}
+                contentFit="contain"
+              />
+
+              <TouchableOpacity
+                onPress={handleContinue}
+                disabled={!location}
+                activeOpacity={0.82}
+                className="rounded-2xl flex-row items-center justify-center"
+                style={{
+                  height: 56,
+                  backgroundColor: location ? "#1A1A2E" : "#D1D5DB",
+                }}
+              >
+                <Text
+                  className="text-base font-bold"
+                  style={{ color: location ? "#FFFFFF" : "#9CA3AF" }}
+                >
+                  Continue
+                </Text>
+                <Ionicons
+                  name="arrow-forward"
+                  size={16}
+                  color={location ? "#FFFFFF" : "#9CA3AF"}
+                  style={{ marginLeft: 8 }}
+                />
+              </TouchableOpacity>
+            </View>
+          </View>
+        </>
+      ) : (
+        <>
+          <ScrollView
+            ref={scrollRef}
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={{ paddingBottom: 120 }}
+          >
+            {/* Step label + heading */}
+            <View className="px-5 mb-8">
+              <Text
+                className="text-xs font-bold tracking-widest uppercase mb-2"
+                style={{ color: "#E8739A" }}
+              >
+                Step 2 of 2
+              </Text>
+              <Text
+                className="font-extrabold text-dategen-dark leading-tight mb-1"
+                style={{ fontSize: 30 }}
+              >
+                Set your budget
+              </Text>
+              <Text className="text-sm text-gray-400 font-medium">
+                How much are you looking to spend?
+              </Text>
+            </View>
+
+            {/* Context pill */}
+            <View className="px-5 mb-6">
+              <View
+                className="flex-row items-center self-start bg-white rounded-full px-4 py-2 gap-2"
+                style={{
+                  borderWidth: 1,
+                  borderColor: "#F3E8EE",
+                  shadowColor: "#000",
+                  shadowOffset: { width: 0, height: 1 },
+                  shadowOpacity: 0.05,
+                  shadowRadius: 4,
+                  elevation: 1,
+                }}
+              >
+                <Ionicons name="location-outline" size={13} color="#E8739A" />
+                <Text className="text-xs font-semibold text-dategen-dark">
+                  {location}
+                </Text>
+                <View className="w-px h-3 bg-gray-200" />
+                <Ionicons name="sparkles-outline" size={13} color="#E8739A" />
+                <Text className="text-xs font-semibold text-dategen-dark">
+                  {scenarioLabel ?? scenarioId}
+                </Text>
+              </View>
+            </View>
+
+            {/* Budget cards */}
+            <View className="px-5 gap-3">
+              {BUDGETS.map((budget) => {
+                const isSelected = selectedBudget?.id === budget.id;
+                return (
+                  <TouchableOpacity
+                    key={budget.id}
+                    onPress={() =>
+                      setSelectedBudget(isSelected ? null : budget)
+                    }
+                    activeOpacity={0.75}
+                    className="flex-row items-center rounded-2xl p-4"
+                    style={{
+                      backgroundColor: isSelected ? "#FCE3EC" : "#FFFFFF",
+                      borderWidth: 1.5,
+                      borderColor: isSelected ? "#E8739A" : "#F3F4F6",
+                      shadowColor: isSelected ? "#E8739A" : "#000",
+                      shadowOffset: { width: 0, height: isSelected ? 4 : 1 },
+                      shadowOpacity: isSelected ? 0.15 : 0.05,
+                      shadowRadius: isSelected ? 10 : 4,
+                      elevation: isSelected ? 5 : 1,
+                    }}
+                  >
+                    <View
+                      className="w-12 h-12 rounded-2xl items-center justify-center mr-4"
+                      style={{
+                        backgroundColor: isSelected
+                          ? "rgba(255,255,255,0.7)"
+                          : "#F9FAFB",
+                      }}
+                    >
+                      <Ionicons
+                        name={budget.icon as any}
+                        size={22}
+                        color={isSelected ? "#C0496A" : "#6B7280"}
+                      />
+                    </View>
+
+                    <View className="flex-1">
+                      <Text className="text-sm font-bold text-dategen-dark">
+                        {budget.label}
+                      </Text>
+                      <Text
+                        className="text-xs mt-0.5"
+                        style={{ color: isSelected ? "#9B4F6A" : "#9CA3AF" }}
+                      >
+                        {budget.subtitle}
+                      </Text>
+                    </View>
+
+                    <Text
+                      className="text-base font-bold"
+                      style={{ color: isSelected ? "#C0496A" : "#D1D5DB" }}
+                    >
+                      {budget.yen}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+          </ScrollView>
+
+          {/* Step 2 CTA */}
+          <View
+            className="absolute bottom-0 left-0 right-0 bg-dategen-bg"
+            style={{ paddingBottom: 36, paddingTop: 16, paddingHorizontal: 20 }}
+          >
+            {/* Mascot peeking above the button */}
+            <View style={{ position: "relative" }}>
+              <Image
+                source={
+                  selectedBudget
+                    ? require("../assets/images/excited.png")
+                    : require("../assets/images/waiting.png")
+                }
+                style={{
+                  width: 64,
+                  height: 64,
+                  position: "absolute",
+                  right: 12,
+                  top: -48,
+                  zIndex: 10,
+                }}
+                contentFit="contain"
+              />
+
+              <TouchableOpacity
+                onPress={handleGenerate}
+                disabled={!selectedBudget || isGenerating}
+                activeOpacity={0.82}
+                className="rounded-2xl flex-row items-center justify-center"
+                style={{
+                  height: 56,
+                  backgroundColor:
+                    selectedBudget && !isGenerating ? "#1A1A2E" : "#D1D5DB",
+                }}
+              >
+                {isGenerating ? (
+                  <>
+                    <ActivityIndicator size="small" color="#FFFFFF" />
+                    <Text className="text-base font-bold text-white ml-2">
+                      Finding spots...
+                    </Text>
+                  </>
+                ) : (
+                  <>
+                    <Text
+                      className="text-base font-bold"
+                      style={{ color: selectedBudget ? "#FFFFFF" : "#9CA3AF" }}
+                    >
+                      Generate Plan
+                    </Text>
+                    <Ionicons
+                      name="sparkles"
+                      size={16}
+                      color={selectedBudget ? "#FFFFFF" : "#9CA3AF"}
+                      style={{ marginLeft: 8 }}
+                    />
+                  </>
+                )}
+              </TouchableOpacity>
+            </View>
+          </View>
+        </>
+      )}
+    </SafeAreaView>
+  );
+}

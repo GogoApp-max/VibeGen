@@ -11,18 +11,19 @@ import { generateRecommendationId } from "@/utils/recommendationId";
 import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Alert,
-  Dimensions,
-  Modal,
   ScrollView,
   Share,
   Text,
   TouchableOpacity,
   View,
 } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import {
+  SafeAreaView,
+  useSafeAreaInsets,
+} from "react-native-safe-area-context";
 
 interface Recommendation {
   id: string;
@@ -38,7 +39,6 @@ interface Recommendation {
   website?: string;
   openHours?: string;
   phoneNumber?: string;
-  // Vibe-specific fields
   perfectFor?: string[];
   bestTime?: string;
   atmosphere?: string;
@@ -49,6 +49,11 @@ interface Recommendation {
   photoSpots?: string[];
   distanceFromLocation?: string;
   estimatedCost?: string;
+  conversationStarters?: string[];
+  reservationNeeded?: string;
+  dressvibe?: string;
+  signatureItem?: string;
+  backupSpot?: { name: string; description: string; distance: string };
 }
 
 export default function Results() {
@@ -57,70 +62,41 @@ export default function Results() {
   const params = useLocalSearchParams();
   const [savedItems, setSavedItems] = useState<Set<string>>(new Set());
   const [failedImageUrls, setFailedImageUrls] = useState<Set<string>>(
-    new Set()
+    new Set(),
   );
-  const [selectedImage, setSelectedImage] = useState<string | null>(null);
-  const [selectedImageIndex, setSelectedImageIndex] = useState<number>(0);
-  const [selectedImageList, setSelectedImageList] = useState<string[]>([]);
   const [showBackConfirmation, setShowBackConfirmation] = useState(false);
   const [savingItems, setSavingItems] = useState<Set<string>>(new Set());
   const { user } = useAuth();
   const { subscriptionTier } = useRevenueCat();
-  const imageScrollViewRef = useRef<ScrollView>(null);
 
-  const screenWidth = Dimensions.get("window").width;
-  const screenHeight = Dimensions.get("window").height;
-
-  const scrollToImage = (index: number) => {
-    if (imageScrollViewRef.current) {
-      imageScrollViewRef.current.scrollTo({
-        x: index * screenWidth,
-        animated: true,
-      });
-    }
-  };
-
-  // Parse parameters
   const categories = params.categories
     ? JSON.parse(params.categories as string)
     : [];
   const styles = params.styles ? JSON.parse(params.styles as string) : [];
   const location = (params.location as string) || "All over the world";
-  const activeFilters = params.filters
-    ? JSON.parse(params.filters as string)
-    : [];
 
-  // Parse AI-generated recommendations from params
   const parseRecommendations = (): Recommendation[] => {
     if (params.recommendations) {
       try {
         const geminiRecs: GeminiRecommendation[] = JSON.parse(
-          params.recommendations as string
+          params.recommendations as string,
         );
-
-        // Convert Gemini format to app format
-        return geminiRecs.map((rec, index) => {
-          // Filter out blank, invalid, or placeholder URLs
+        return geminiRecs.map((rec) => {
           const validImages =
             rec.images && Array.isArray(rec.images)
               ? rec.images
                   .filter((url) => {
                     if (!url || typeof url !== "string") return false;
-                    const trimmedUrl = url.trim();
-                    // Filter out empty strings, placeholder text, and common invalid patterns
+                    const t = url.trim();
                     return (
-                      trimmedUrl !== "" &&
-                      !trimmedUrl.toLowerCase().includes("placeholder") &&
-                      !trimmedUrl.toLowerCase().includes("blank") &&
-                      !trimmedUrl.toLowerCase().includes("null") &&
-                      !trimmedUrl.toLowerCase().includes("undefined") &&
-                      (trimmedUrl.startsWith("http://") ||
-                        trimmedUrl.startsWith("https://"))
+                      t !== "" &&
+                      !t.toLowerCase().includes("placeholder") &&
+                      !t.toLowerCase().includes("null") &&
+                      (t.startsWith("http://") || t.startsWith("https://"))
                     );
                   })
-                  .slice(0, 10) // Limit to max 10 images, but don't require 3
+                  .slice(0, 10)
               : [];
-
           return {
             id: generateRecommendationId(rec.name, rec.address),
             name: rec.name,
@@ -135,7 +111,6 @@ export default function Results() {
             website: rec.website,
             openHours: rec.openHours,
             phoneNumber: rec.phoneNumber,
-            // Vibe-specific fields
             perfectFor: rec.perfectFor,
             bestTime: rec.bestTime,
             atmosphere: rec.atmosphere,
@@ -146,558 +121,403 @@ export default function Results() {
             photoSpots: rec.photoSpots,
             distanceFromLocation: rec.distanceFromLocation,
             estimatedCost: rec.estimatedCost,
+            conversationStarters: rec.conversationStarters,
+            reservationNeeded: rec.reservationNeeded,
+            dressvibe: rec.dressvibe,
+            signatureItem: rec.signatureItem,
+            backupSpot: rec.backupSpot,
           };
         });
       } catch (error) {
         console.error("Failed to parse recommendations:", error);
       }
     }
-
-    // Fallback to empty array if parsing fails
     return [];
   };
 
-  const allRecommendations = parseRecommendations();
-  const recommendations = allRecommendations;
+  const recommendations = parseRecommendations();
 
-  // Load saved items on mount (only for PRO users)
   useEffect(() => {
-    if (user && subscriptionTier === "PRO" && allRecommendations.length > 0) {
-      // Check which items are saved
+    if (user && subscriptionTier === "PRO" && recommendations.length > 0) {
       const checkSavedItems = async () => {
         const savedIds = new Set<string>();
-        for (const rec of allRecommendations) {
+        for (const rec of recommendations) {
           try {
             const saved = await isItemSaved(user.id, rec.id);
-            if (saved) {
-              savedIds.add(rec.id);
-            }
+            if (saved) savedIds.add(rec.id);
           } catch {
-            // Silently fail - item is not saved
+            /* silently fail */
           }
         }
         setSavedItems(savedIds);
       };
       checkSavedItems();
     }
-  }, [user, subscriptionTier, allRecommendations]);
+  }, [user, subscriptionTier]);
 
   const toggleSave = async (item: Recommendation) => {
     if (!user) {
       Alert.alert("Please sign in to save items");
       return;
     }
-
-    // Block free users from saving items
     if (subscriptionTier === "FREE") {
       Alert.alert(
         "Pro Feature",
-        "Saving items to your collection is available for Pro subscribers only. Upgrade to Pro to save unlimited recommendations!",
+        "Saving items is available for Pro subscribers.",
         [
           { text: "Cancel", style: "cancel" },
           {
             text: "Upgrade to Pro",
             onPress: () => router.push("/subscription"),
           },
-        ]
+        ],
       );
       return;
     }
-
-    // Prevent multiple clicks
-    if (savingItems.has(item.id)) {
-      return;
-    }
-
+    if (savingItems.has(item.id)) return;
     const isCurrentlySaved = savedItems.has(item.id);
-
-    // Optimistic update - update UI immediately
     setSavingItems((prev) => new Set(prev).add(item.id));
     setSavedItems((prev) => {
-      const newSet = new Set(prev);
-      if (isCurrentlySaved) {
-        newSet.delete(item.id);
-      } else {
-        newSet.add(item.id);
-      }
-      return newSet;
+      const s = new Set(prev);
+      isCurrentlySaved ? s.delete(item.id) : s.add(item.id);
+      return s;
     });
-
     try {
-      if (isCurrentlySaved) {
-        await unsaveRecommendation(user.id, item.id);
-      } else {
-        await saveRecommendation(user.id, item, subscriptionTier || "FREE");
-      }
+      isCurrentlySaved
+        ? await unsaveRecommendation(user.id, item.id)
+        : await saveRecommendation(user.id, item, subscriptionTier || "FREE");
     } catch (error: any) {
-      // Revert optimistic update on error
       setSavedItems((prev) => {
-        const newSet = new Set(prev);
-        if (isCurrentlySaved) {
-          newSet.add(item.id);
-        } else {
-          newSet.delete(item.id);
-        }
-        return newSet;
+        const s = new Set(prev);
+        isCurrentlySaved ? s.add(item.id) : s.delete(item.id);
+        return s;
       });
-      const errorMessage = error?.message || "Failed to save item";
-      Alert.alert("Error", errorMessage);
+      Alert.alert("Error", error?.message || "Failed to save item");
     } finally {
       setSavingItems((prev) => {
-        const newSet = new Set(prev);
-        newSet.delete(item.id);
-        return newSet;
+        const s = new Set(prev);
+        s.delete(item.id);
+        return s;
       });
     }
   };
 
-  const getCategoryStyleText = () => {
-    if (categories.length > 0 && styles.length > 0) {
-      return `${categories.join(", ")} & ${styles.join(", ")}`;
-    } else if (categories.length > 0) {
-      return categories.join(", ");
-    } else if (styles.length > 0) {
-      return styles.join(", ");
+  const handleShare = async () => {
+    if (subscriptionTier !== "PRO") {
+      Alert.alert("Pro Feature", "Sharing is available for Pro subscribers.", [
+        { text: "Cancel", style: "cancel" },
+        { text: "Upgrade to Pro", onPress: () => router.push("/subscription") },
+      ]);
+      return;
     }
-    return " All Categories";
+    try {
+      await Share.share({
+        message:
+          `DateGen Curated for ${location}\n\n` +
+          recommendations
+            .map(
+              (r, i) =>
+                `${i + 1}. ${r.name}\n${r.description}${r.address ? `\n📍 ${r.address}` : ""}`,
+            )
+            .join("\n\n") +
+          "\n\nGenerated by DateGen ✨",
+        title: "DateGen Curated",
+      });
+    } catch {
+      Alert.alert("Error", "Failed to share");
+    }
   };
 
-  const renderRecommendationItem = (item: Recommendation, index: number) => {
+  const renderCard = (item: Recommendation, index: number) => {
     const isSaved = savedItems.has(item.id);
-
-    const handleImageError = (imageUrl: string) => {
-      setFailedImageUrls((prev) => new Set(prev).add(imageUrl));
-    };
-
-    const handleImagePress = (imageUrl: string, imageIndex: number) => {
-      const validImages = item.images.filter(
-        (url) => !failedImageUrls.has(url)
-      );
-      setSelectedImageList(validImages);
-      setSelectedImage(imageUrl);
-      setSelectedImageIndex(imageIndex);
-      // Scroll to the selected image after a brief delay to ensure ScrollView is rendered
-      setTimeout(() => {
-        scrollToImage(imageIndex);
-      }, 100);
-    };
-
-    // Filter out failed images
     const validImages = item.images.filter((url) => !failedImageUrls.has(url));
+    const hasImage = validImages.length > 0;
+    const vibeScore = item.vibeMatch ?? 0;
+
+    const whySummary = item.whyThisVibe
+      ? item.whyThisVibe.split(/[.!]/)[0].trim()
+      : item.description;
 
     return (
       <TouchableOpacity
+        key={item.id}
+        activeOpacity={0.88}
         onPress={() =>
           router.push({
             pathname: "/details",
-            params: {
-              recommendation: JSON.stringify(item),
-            },
+            params: { recommendation: JSON.stringify(item) },
           })
         }
-        key={item.id}
-        activeOpacity={0.7}
+        className="mb-5"
+        style={{
+          borderRadius: 20,
+          backgroundColor: "#FFFFFF",
+          shadowColor: "#000",
+          shadowOffset: { width: 0, height: 4 },
+          shadowOpacity: 0.08,
+          shadowRadius: 12,
+          elevation: 4,
+          overflow: "hidden",
+        }}
       >
-        <View className="bg-white mb-3 rounded-lg overflow-hidden" style={{ shadowColor: "#000", shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.05, shadowRadius: 2, elevation: 1 }}>
-          {/* Main Image */}
-          {validImages && validImages.length > 0 && (
-            <View className="relative">
-              <Image
-                source={{ uri: validImages[0] }}
-                style={{
-                  width: "100%",
-                  height: 200,
-                  backgroundColor: "#F5F5F5",
-                }}
-                contentFit="cover"
-                transition={200}
-                onError={() => handleImageError(validImages[0])}
-              />
-              {/* Vibe Match - Above Image */}
-              {item.vibeMatch !== undefined && item.vibeMatch !== null && (
-                <View className="absolute top-3 left-3 bg-white/95 rounded-full px-3 py-1.5 flex-row items-center">
-                  <Ionicons name="star" size={16} color="#1A73E8" />
-                  <Text className="text-sm text-gray-700 ml-1.5 font-medium">
-                    {item.vibeMatch}% match
-                  </Text>
-                </View>
-              )}
+        {/* Hero image */}
+        <View style={{ aspectRatio: 4 / 3, position: "relative" }}>
+          {hasImage ? (
+            <Image
+              source={{ uri: validImages[0] }}
+              style={{ width: "100%", height: "100%" }}
+              contentFit="cover"
+              transition={200}
+              onError={() =>
+                setFailedImageUrls((prev) => new Set(prev).add(validImages[0]))
+              }
+            />
+          ) : (
+            <View className="w-full h-full bg-gray-100 items-center justify-center">
+              <Ionicons name="image-outline" size={40} color="#D1D5DB" />
             </View>
           )}
 
-          <View className="p-4">
-            {/* Header Row */}
-            <View className="flex-row items-start justify-between mb-2">
-              <View className="flex-1 mr-2">
-                <Text className="text-lg font-medium text-gray-900 mb-1" numberOfLines={2}>
-                  {item.name}
-                </Text>
-                {item.category && (
-                  <Text className="text-xs text-gray-500 mb-2">
-                    {item.category}
-                  </Text>
-                )}
-              </View>
-              {subscriptionTier === "PRO" ? (
-                <TouchableOpacity
-                  onPress={(e) => {
-                    e.stopPropagation();
-                    toggleSave(item);
-                  }}
-                  hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-                >
-                  <Ionicons
-                    name={isSaved ? "bookmark" : "bookmark-outline"}
-                    size={22}
-                    color={isSaved ? "#1A73E8" : "#5F6368"}
-                  />
-                </TouchableOpacity>
-              ) : (
-                <TouchableOpacity
-                  onPress={(e) => {
-                    e.stopPropagation();
-                    toggleSave(item);
-                  }}
-                  hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-                >
-                  <Ionicons
-                    name="lock-closed-outline"
-                    size={22}
-                    color="#9AA0A6"
-                  />
-                </TouchableOpacity>
-              )}
+          {/* Star rating top-right */}
+          {vibeScore > 0 && (
+            <View
+              className="absolute top-3 right-3 flex-row items-center gap-1 rounded-full px-3 py-1.5"
+              style={{ backgroundColor: "rgba(0,0,0,0.45)" }}
+            >
+              <Ionicons name="star" size={12} color="#FFB347" />
+              <Text className="text-xs font-bold text-white">
+                {(vibeScore / 20).toFixed(1)}
+              </Text>
             </View>
+          )}
 
-            {/* Description */}
-            <Text className="text-sm text-gray-700 mb-3 leading-5" numberOfLines={2}>
-              {item.description}
-            </Text>
-
-            {/* Quick Info Row */}
-            <View className="flex-row items-center gap-4 mb-3">
-              {item.distanceFromLocation && (
-                <View className="flex-row items-center">
-                  <Ionicons name="location-outline" size={14} color="#5F6368" />
-                  <Text className="text-xs text-gray-600 ml-1">
-                    {item.distanceFromLocation}
-                  </Text>
-                </View>
-              )}
-              {item.estimatedCost && (
-                <View className="flex-row items-center">
-                  <Ionicons name="cash-outline" size={14} color="#5F6368" />
-                  <Text className="text-xs text-gray-600 ml-1">
-                    {item.estimatedCost}
-                  </Text>
-                </View>
-              )}
-            </View>
-
-            {/* Address */}
-            {item.address && (
-              <View className="flex-row items-start mb-2">
-                <Ionicons name="location" size={14} color="#5F6368" style={{ marginTop: 2 }} />
-                <Text className="text-xs text-gray-600 ml-1 flex-1" numberOfLines={1}>
-                  {item.address}
+          {/* Vibe match bar bottom-left */}
+          {vibeScore > 0 && (
+            <View
+              className="absolute bottom-3 left-3 rounded-full overflow-hidden"
+              style={{
+                width: 120,
+                height: 22,
+                backgroundColor: "rgba(0,0,0,0.35)",
+              }}
+            >
+              <View
+                style={{
+                  position: "absolute",
+                  left: 0,
+                  top: 0,
+                  bottom: 0,
+                  width: `${vibeScore}%`,
+                  backgroundColor: "#E8739A",
+                  borderRadius: 99,
+                }}
+              />
+              <View className="absolute inset-0 flex-row items-center px-2.5 gap-1">
+                <Ionicons name="sparkles" size={10} color="#FFFFFF" />
+                <Text className="text-white text-xs font-bold">
+                  {vibeScore}% match
                 </Text>
               </View>
-            )}
+            </View>
+          )}
+        </View>
 
-            {/* Tags - Minimal */}
-            {item.tags && item.tags.length > 0 && (
-              <View className="flex-row flex-wrap gap-1.5 mt-2">
-                {item.tags.slice(0, 3).map((tag, tagIndex) => (
-                  <View
-                    key={tagIndex}
-                    className="bg-gray-100 px-2 py-1 rounded"
-                  >
-                    <Text className="text-xs text-gray-600">
-                      {tag}
-                    </Text>
-                  </View>
-                ))}
-                {item.tags.length > 3 && (
-                  <View className="bg-gray-100 px-2 py-1 rounded">
-                    <Text className="text-xs text-gray-600">
-                      +{item.tags.length - 3}
-                    </Text>
-                  </View>
-                )}
-              </View>
-            )}
+        {/* Card body */}
+        <View className="p-4">
+          {/* Name row */}
+          <View className="flex-row items-start justify-between mb-1">
+            <View className="flex-1 mr-3">
+              <Text
+                className="text-lg font-bold text-dategen-dark"
+                numberOfLines={1}
+              >
+                {item.name}
+              </Text>
+              <Text className="text-xs text-gray-400 mt-0.5">
+                {[item.category, item.distanceFromLocation]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </Text>
+            </View>
+            <TouchableOpacity
+              onPress={(e) => {
+                e.stopPropagation();
+                toggleSave(item);
+              }}
+              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+            >
+              <Ionicons
+                name={isSaved ? "bookmark" : "bookmark-outline"}
+                size={22}
+                color={isSaved ? "#E8739A" : "#D1D5DB"}
+              />
+            </TouchableOpacity>
           </View>
+
+          {/* Why recommended */}
+          <View className="flex-row items-start gap-1.5 mb-3 mt-1">
+            <View className="mt-0.5">
+              <Ionicons name="checkmark-circle" size={14} color="#E8739A" />
+            </View>
+            <View className="flex-1">
+              <Text
+                className="text-xs font-bold tracking-widest uppercase mb-0.5"
+                style={{ color: "#E8739A" }}
+              >
+                Why it's recommended
+              </Text>
+              <Text
+                className="text-sm text-gray-600 leading-5"
+                numberOfLines={2}
+              >
+                {whySummary}
+              </Text>
+            </View>
+          </View>
+
+          {/* Plan this Date CTA */}
+          <TouchableOpacity
+            onPress={() =>
+              router.push({
+                pathname: "/details",
+                params: { recommendation: JSON.stringify(item) },
+              })
+            }
+            activeOpacity={0.8}
+            className="rounded-full flex-row items-center justify-center"
+            style={{ height: 44, backgroundColor: "#FCE3EC" }}
+          >
+            <Text className="text-sm font-bold text-dategen-dark mr-1">
+              Plan this Date
+            </Text>
+            <Ionicons name="arrow-forward" size={14} color="#1A1A2E" />
+          </TouchableOpacity>
         </View>
       </TouchableOpacity>
     );
   };
 
-  const handleBack = () => {
-    // Check if all recommendations are saved
-    const allSaved = recommendations.every((rec) => savedItems.has(rec.id));
-
-    if (allSaved) {
-      router.back();
-    } else {
-      setShowBackConfirmation(true);
-    }
-  };
-
-  const handleConfirmBack = () => {
-    setShowBackConfirmation(false);
-    router.back();
-  };
-
-  const handleShare = async () => {
-    // Check if user has Pro subscription
-    if (subscriptionTier !== "PRO") {
-      Alert.alert(
-        "Pro Feature",
-        "Sharing recommendations is available for Pro subscribers only. Upgrade to Pro to share your favorite recommendations with friends!",
-        [
-          { text: "Cancel", style: "cancel" },
-          {
-            text: "Upgrade to Pro",
-            onPress: () => router.push("/subscription"),
-          },
-        ]
-      );
-      return;
-    }
-
-    try {
-      const shareText =
-        `🌟 Vibe Recommendations for ${location}\n\n` +
-        `Categories: ${getCategoryStyleText()}\n\n` +
-        recommendations
-          .map((item, index) => {
-            let itemText = `${index + 1}. ${item.name}\n`;
-
-            itemText += `   ${item.description}\n`;
-
-            if (item.address) {
-              itemText += `   📍 ${item.address}\n`;
-            }
-
-            if (item.openHours) {
-              itemText += `   ⏰ ${item.openHours}\n`;
-            }
-
-            if (item.phoneNumber) {
-              itemText += `   📞 ${item.phoneNumber}\n`;
-            }
-
-            if (item.website) {
-              itemText += `   🌐 ${item.website}\n`;
-            }
-
-            return itemText.trim();
-          })
-          .join("\n\n") +
-        `\n\nGenerated by VibeGen ✨`;
-
-      await Share.share({
-        message: shareText,
-        title: "Vibe Recommendations",
-      });
-    } catch {
-      Alert.alert("Error", "Failed to share recommendations");
-    }
-  };
-
   return (
-    <View className="flex-1 bg-white">
+    <SafeAreaView className="flex-1 bg-dategen-bg" edges={["top"]}>
       {/* Header */}
-      <View
-        className="bg-white border-b border-gray-200 px-4"
-        style={{ paddingTop: Math.max(insets.top, 8) }}
-      >
-        <View className="flex-row items-center justify-between py-3">
-          <TouchableOpacity
-            onPress={handleBack}
-            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-          >
-            <Ionicons name="arrow-back" size={24} color="#202124" />
-          </TouchableOpacity>
-          <Text className="text-base font-medium text-gray-900">
-            Recommendations
+      <View className="flex-row items-center px-5 py-3">
+        <TouchableOpacity
+          onPress={() => setShowBackConfirmation(true)}
+          className="w-9 h-9 rounded-full bg-white items-center justify-center"
+          style={{
+            shadowColor: "#000",
+            shadowOffset: { width: 0, height: 1 },
+            shadowOpacity: 0.06,
+            shadowRadius: 4,
+            elevation: 2,
+          }}
+        >
+          <Ionicons name="chevron-back" size={20} color="#1A1A2E" />
+        </TouchableOpacity>
+
+        <View className="flex-1 items-center">
+          <Text className="text-base font-bold text-dategen-dark">
+            DateGen Curated
           </Text>
-          {subscriptionTier === "PRO" ? (
-            <TouchableOpacity
-              onPress={handleShare}
-              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-            >
-              <Ionicons name="share-outline" size={24} color="#202124" />
-            </TouchableOpacity>
-          ) : (
-            <View className="w-6" />
+          <Text className="text-xs text-gray-400 font-medium">
+            Handpicked for you
+          </Text>
+        </View>
+
+        <TouchableOpacity
+          onPress={handleShare}
+          className="w-9 h-9 rounded-full bg-white items-center justify-center"
+          style={{
+            shadowColor: "#000",
+            shadowOffset: { width: 0, height: 1 },
+            shadowOpacity: 0.06,
+            shadowRadius: 4,
+            elevation: 2,
+          }}
+        >
+          <Ionicons name="share-outline" size={20} color="#1A1A2E" />
+        </TouchableOpacity>
+      </View>
+
+      {/* Location + scenario pill */}
+      <View className="px-5 pb-4">
+        <View
+          className="flex-row items-center self-start bg-white rounded-full px-4 py-2 gap-2"
+          style={{ borderWidth: 1, borderColor: "#F3E8EE" }}
+        >
+          <Ionicons name="location-outline" size={13} color="#E8739A" />
+          <Text className="text-xs font-semibold text-dategen-dark">
+            {location}
+          </Text>
+          {(categories.length > 0 || styles.length > 0) && (
+            <>
+              <View className="w-px h-3 bg-gray-200" />
+              <Ionicons name="sparkles-outline" size={13} color="#E8739A" />
+              <Text className="text-xs font-semibold text-dategen-dark">
+                {[...categories, ...styles].join(" · ")}
+              </Text>
+            </>
           )}
         </View>
       </View>
 
       <ScrollView
-        className="flex-1"
-        contentContainerStyle={{ paddingBottom: 24 }}
         showsVerticalScrollIndicator={false}
+        contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 32 }}
       >
-        <View className="px-4 pt-4">
-          {/* Location and Category Info */}
-          <View className="mb-4 pb-3 border-b border-gray-200">
-            <View className="flex-row items-center mb-2">
-              <Ionicons name="location-outline" size={18} color="#5F6368" />
-              <Text className="text-base font-medium text-gray-900 ml-2">
-                {location}
-              </Text>
-            </View>
-            <Text className="text-sm text-gray-600 ml-7">
-              {getCategoryStyleText()}
-            </Text>
-            {/* Active Filters */}
-            {activeFilters.length > 0 && (
-              <View className="flex-row flex-wrap gap-1.5 mt-2 ml-7">
-                {activeFilters.map((filter: any, idx: number) => (
-                  <View
-                    key={idx}
-                    className="bg-gray-100 px-2 py-1 rounded"
-                  >
-                    <Text className="text-xs text-gray-600">
-                      {filter.value}
-                    </Text>
-                  </View>
-                ))}
-              </View>
-            )}
-          </View>
+        {recommendations.length > 0 ? (
+          <>
+            {recommendations.map((item, index) => renderCard(item, index))}
 
-          {/* Recommendations List */}
-          {recommendations.length > 0 ? (
-            recommendations.map((item, index) =>
-              renderRecommendationItem(item, index)
-            )
-          ) : (
-            <View className="items-center justify-center py-16">
-              <Ionicons name="search-outline" size={48} color="#9AA0A6" />
-              <Text className="text-base font-medium text-gray-900 mt-4 mb-1">
-                No recommendations found
-              </Text>
-              <Text className="text-sm text-gray-500 text-center">
-                Try adjusting your preferences and search again
+            {/* Mascot footer */}
+            <View className="items-center py-6 gap-3">
+              <Image
+                source={require("../assets/images/decoration-ribbon.png")}
+                style={{ width: 100, height: 70 }}
+                contentFit="contain"
+              />
+              <Text className="text-sm text-gray-400 font-medium text-center">
+                That's your lineup — go make memories.
               </Text>
             </View>
-          )}
-        </View>
+          </>
+        ) : (
+          <View className="items-center justify-center py-16 gap-4">
+            <Image
+              source={require("../assets/images/decoration-empty.png")}
+              style={{ width: 96, height: 96 }}
+              contentFit="contain"
+            />
+            <Text className="text-base font-bold text-dategen-dark">
+              No spots found
+            </Text>
+            <Text className="text-sm text-gray-400 text-center">
+              We couldn't find spots right now.{"\n"}Try again in a moment.
+            </Text>
+            <TouchableOpacity
+              onPress={() => router.back()}
+              className="rounded-2xl px-6 py-3"
+              style={{ backgroundColor: "#1A1A2E" }}
+            >
+              <Text className="text-white font-bold">Go back</Text>
+            </TouchableOpacity>
+          </View>
+        )}
       </ScrollView>
 
-      {/* Full Screen Image Modal */}
-      <Modal
-        visible={selectedImage !== null}
-        transparent={true}
-        animationType="fade"
-        onRequestClose={() => setSelectedImage(null)}
-      >
-        <View className="flex-1 bg-black/95 items-center justify-center">
-          {/* Close Button */}
-          <TouchableOpacity
-            onPress={() => setSelectedImage(null)}
-            className="absolute top-12 right-4 z-10 bg-black/50 rounded-full p-2"
-            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-          >
-            <Ionicons name="close" size={24} color="#FFFFFF" />
-          </TouchableOpacity>
-
-          {/* Image Counter */}
-          {selectedImageList.length > 1 && (
-            <View className="absolute top-12 left-4 z-10 bg-black/50 rounded px-3 py-1.5">
-              <Text className="text-white text-sm font-medium">
-                {selectedImageIndex + 1} / {selectedImageList.length}
-              </Text>
-            </View>
-          )}
-
-          {/* Image ScrollView for swiping */}
-          {selectedImage && (
-            <ScrollView
-              ref={imageScrollViewRef}
-              horizontal
-              pagingEnabled
-              showsHorizontalScrollIndicator={false}
-              onMomentumScrollEnd={(event) => {
-                const index = Math.round(
-                  event.nativeEvent.contentOffset.x / screenWidth
-                );
-                if (index >= 0 && index < selectedImageList.length) {
-                  setSelectedImage(selectedImageList[index]);
-                  setSelectedImageIndex(index);
-                }
-              }}
-            >
-              {selectedImageList.map((imageUrl, index) => (
-                <View
-                  key={index}
-                  style={{ width: screenWidth, height: screenHeight }}
-                  className="items-center justify-center"
-                >
-                  <Image
-                    source={{ uri: imageUrl }}
-                    style={{
-                      width: screenWidth,
-                      height: screenHeight,
-                    }}
-                    contentFit="contain"
-                    transition={200}
-                  />
-                </View>
-              ))}
-            </ScrollView>
-          )}
-
-          {/* Navigation Arrows */}
-          {selectedImageList.length > 1 && (
-            <>
-              {selectedImageIndex > 0 && (
-                <TouchableOpacity
-                  onPress={() => {
-                    const newIndex = selectedImageIndex - 1;
-                    setSelectedImage(selectedImageList[newIndex]);
-                    setSelectedImageIndex(newIndex);
-                    scrollToImage(newIndex);
-                  }}
-                  className="absolute left-4 bg-black/50 rounded-full p-2"
-                  hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-                >
-                  <Ionicons name="chevron-back" size={24} color="#FFFFFF" />
-                </TouchableOpacity>
-              )}
-              {selectedImageIndex < selectedImageList.length - 1 && (
-                <TouchableOpacity
-                  onPress={() => {
-                    const newIndex = selectedImageIndex + 1;
-                    setSelectedImage(selectedImageList[newIndex]);
-                    setSelectedImageIndex(newIndex);
-                    scrollToImage(newIndex);
-                  }}
-                  className="absolute right-4 bg-black/50 rounded-full p-2"
-                  hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-                >
-                  <Ionicons name="chevron-forward" size={24} color="#FFFFFF" />
-                </TouchableOpacity>
-              )}
-            </>
-          )}
-        </View>
-      </Modal>
-
-      {/* Back Confirmation Dialog */}
       <ConfirmationDialog
         visible={showBackConfirmation}
-        title="Are you sure you want to go back?"
-        message="You will lose your current recommendations"
+        title="Leave these results?"
+        message="You will lose your current recommendations."
         confirmText="Yes, go back"
-        cancelText="Cancel"
-        onConfirm={handleConfirmBack}
+        cancelText="Stay"
+        onConfirm={() => {
+          setShowBackConfirmation(false);
+          router.back();
+        }}
         onCancel={() => setShowBackConfirmation(false)}
         confirmButtonStyle="danger"
       />
-    </View>
+    </SafeAreaView>
   );
 }
