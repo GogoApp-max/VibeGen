@@ -11,7 +11,7 @@ export default {
     ios: {
       supportsTablet: true,
       bundleIdentifier: "com.gogoapps.vibegen",
-      buildNumber: "12",
+      buildNumber: "13",
       config: {
         googleMapsApiKey: process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY || "",
       },
@@ -95,9 +95,10 @@ export default {
       geminiApiKey: process.env.EXPO_PUBLIC_GEMINI_API_KEY || "",
       googleMapsApiKey: process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY || "",
       // Legal document URLs for App Store Connect
-      privacyPolicyUrl: "https://gogoapp-max.github.io/VibeGen-terms/privacy-policy.html",
-      termsOfServiceUrl: "https://gogoapp-max.github.io/VibeGen-terms/terms-of-service.html",
+      privacyPolicyUrl:
+        "https://gogoapp-max.github.io/VibeGen-terms/privacy-policy.html",
+      termsOfServiceUrl:
+        "https://gogoapp-max.github.io/VibeGen-terms/terms-of-service.html",
     },
   },
 };
-
