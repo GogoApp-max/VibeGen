@@ -101,7 +101,7 @@ export default function SignIn() {
 
         {/* Header */}
         <View className="items-center mb-16">
-          <Text className="text-4xl font-bold text-gray-900 mb-3">VibeGen</Text>
+          <Text className="text-4xl font-bold text-gray-900 mb-3">DateGen</Text>
           <Text className="text-lg text-gray-600 text-center">
             Sign in to continue
           </Text>

@@ -143,8 +143,7 @@ export default function Details() {
         <Text className="text-gray-500 mt-4 mb-4">No spot data found</Text>
         <TouchableOpacity
           onPress={() => router.back()}
-          className="rounded-2xl px-6 py-3"
-          style={{ backgroundColor: "#1A1A2E" }}
+          className="rounded-2xl px-6 py-3 bg-dategen-dark"
         >
           <Text className="text-white font-bold">Go Back</Text>
         </TouchableOpacity>
@@ -290,10 +289,7 @@ export default function Details() {
                 <Text className="text-white text-xs font-extrabold leading-none">
                   {vibeScore}
                 </Text>
-                <Text
-                  className="text-white"
-                  style={{ fontSize: 8, opacity: 0.8 }}
-                >
+                <Text className="text-white text-[8px] opacity-80">
                   MATCH
                 </Text>
               </View>
@@ -333,8 +329,8 @@ export default function Details() {
           {/* Name + rating */}
           <View className="flex-row items-start justify-between mb-1">
             <Text
-              className="font-extrabold text-dategen-dark flex-1 mr-3"
-              style={{ fontSize: 24, lineHeight: 30 }}
+              className="text-2xl font-extrabold text-dategen-dark flex-1 mr-3"
+              style={{ lineHeight: 30 }}
               numberOfLines={2}
             >
               {rec.name}
@@ -427,8 +423,7 @@ export default function Details() {
           {/* Conversation Starters — dark card */}
           {rec.conversationStarters && rec.conversationStarters.length > 0 && (
             <View
-              className="rounded-2xl p-4 mb-4"
-              style={{ backgroundColor: "#1A1A2E" }}
+              className="rounded-2xl p-4 mb-4 bg-dategen-dark"
             >
               <View className="flex-row items-center justify-between mb-3">
                 <Text className="text-base font-bold text-white">
@@ -516,10 +511,7 @@ export default function Details() {
                     <Text className="text-xs text-gray-400 uppercase tracking-wide mb-0.5">
                       Phone
                     </Text>
-                    <Text
-                      className="text-sm font-semibold"
-                      style={{ color: "#E8739A" }}
-                    >
+                    <Text className="text-sm font-semibold text-dategen-accent">
                       {rec.phoneNumber}
                     </Text>
                   </View>
@@ -541,10 +533,7 @@ export default function Details() {
                     <Text className="text-xs text-gray-400 uppercase tracking-wide mb-0.5">
                       Website
                     </Text>
-                    <Text
-                      className="text-sm font-semibold"
-                      style={{ color: "#E8739A" }}
-                    >
+                    <Text className="text-sm font-semibold text-dategen-accent">
                       Visit Website
                     </Text>
                   </View>
@@ -572,23 +561,14 @@ export default function Details() {
                 <Text className="text-base font-bold text-dategen-dark">
                   Plan B: Backup Spot
                 </Text>
-                <View
-                  className="rounded-full px-2.5 py-1"
-                  style={{ backgroundColor: "#FCE3EC" }}
-                >
-                  <Text
-                    className="text-xs font-bold"
-                    style={{ color: "#E8739A" }}
-                  >
+                <View className="rounded-full px-2.5 py-1 bg-dategen-pink">
+                  <Text className="text-xs font-bold text-dategen-accent">
                     NEARBY
                   </Text>
                 </View>
               </View>
               <View className="flex-row items-start gap-3 mb-3">
-                <View
-                  className="w-10 h-10 rounded-xl items-center justify-center"
-                  style={{ backgroundColor: "#FCE3EC" }}
-                >
+                <View className="w-10 h-10 rounded-xl items-center justify-center bg-dategen-pink">
                   <Ionicons name="map-outline" size={18} color="#E8739A" />
                 </View>
                 <View className="flex-1">
@@ -618,14 +598,10 @@ export default function Details() {
                     );
                   }}
                   activeOpacity={0.8}
-                  className="flex-row items-center justify-center rounded-xl py-2.5 gap-2"
-                  style={{ backgroundColor: "#FCE3EC" }}
+                  className="flex-row items-center justify-center rounded-xl py-2.5 gap-2 bg-dategen-pink"
                 >
                   <Ionicons name="navigate-outline" size={15} color="#E8739A" />
-                  <Text
-                    className="text-sm font-bold"
-                    style={{ color: "#C0496A" }}
-                  >
+                  <Text className="text-sm font-bold text-dategen-accentDark">
                     Navigate to Plan B
                   </Text>
                 </TouchableOpacity>
@@ -647,8 +623,8 @@ export default function Details() {
         <TouchableOpacity
           onPress={handleNavigation}
           activeOpacity={0.82}
-          className="rounded-2xl flex-row items-center justify-center"
-          style={{ height: 56, backgroundColor: "#1A1A2E" }}
+          className="rounded-2xl flex-row items-center justify-center bg-dategen-dark"
+          style={{ height: 56 }}
         >
           <Ionicons name="navigate" size={18} color="#E8739A" />
           <Text className="text-base font-bold text-white ml-2">

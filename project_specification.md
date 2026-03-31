@@ -119,7 +119,7 @@ If return rate < 15% → scenario too weak
 
 11️⃣ Roadmap
 Phase 1
-3 scenarios, 1 city (start with Tokyo)
+6 scenarios, 1 city (Tokyo)
 Phase 2
 Expand to 3 cities
 Phase 3

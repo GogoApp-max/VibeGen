@@ -1,9 +1,15 @@
+import { NotificationsModal } from "@/components/common/NotificationsModal";
 import { ScenarioCard } from "@/components/discover/ScenarioCard";
 import { SCENARIOS } from "@/constants/discover";
+import {
+  NOTIFICATIONS,
+  NOTIFICATIONS_STORAGE_KEY,
+} from "@/constants/notifications";
 import { Ionicons } from "@expo/vector-icons";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Image } from "expo-image";
 import { useRouter } from "expo-router";
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   Dimensions,
   ScrollView,
@@ -63,6 +69,27 @@ export default function Home() {
   const router = useRouter();
   const [showAllScenarios, setShowAllScenarios] = useState(false);
   const [activeTrendingIndex, setActiveTrendingIndex] = useState(0);
+  const [showNotifications, setShowNotifications] = useState(false);
+  const [readIds, setReadIds] = useState<Set<string>>(new Set());
+
+  useEffect(() => {
+    AsyncStorage.getItem(NOTIFICATIONS_STORAGE_KEY).then((raw) => {
+      if (raw) setReadIds(new Set(JSON.parse(raw) as string[]));
+    });
+  }, []);
+
+  const unreadCount = NOTIFICATIONS.filter((n) => !readIds.has(n.id)).length;
+
+  const handleOpenNotifications = useCallback(async () => {
+    const allIds = NOTIFICATIONS.map((n) => n.id);
+    const newSet = new Set(allIds);
+    setReadIds(newSet);
+    await AsyncStorage.setItem(
+      NOTIFICATIONS_STORAGE_KEY,
+      JSON.stringify(allIds),
+    );
+    setShowNotifications(true);
+  }, []);
 
   const visibleScenarios = showAllScenarios ? SCENARIOS : SCENARIOS.slice(0, 6);
 
@@ -102,8 +129,20 @@ export default function Home() {
             DateGen
           </Text>
         </View>
-        <TouchableOpacity className="w-9 h-9 items-center justify-center">
-          <Ionicons name="notifications-outline" size={22} color="#1A1A2E" />
+        <TouchableOpacity
+          className="w-9 h-9 items-center justify-center"
+          onPress={handleOpenNotifications}
+        >
+          <View className="relative">
+            <Ionicons name="notifications-outline" size={22} color="#1A1A2E" />
+            {unreadCount > 0 && (
+              <View className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-rose-500 items-center justify-center">
+                <Text className="text-white font-bold text-[9px]">
+                  {unreadCount}
+                </Text>
+              </View>
+            )}
+          </View>
         </TouchableOpacity>
       </View>
 
@@ -114,10 +153,7 @@ export default function Home() {
         {/* Hero headline */}
         <View className="px-5 pt-2 pb-6 flex-row items-flex-start">
           <View className="flex-1 pr-2">
-            <Text
-              className="font-extrabold text-dategen-dark leading-tight"
-              style={{ fontSize: 20 }}
-            >
+            <Text className="text-xl font-extrabold text-dategen-dark leading-tight">
               Stop overthinking your date.
             </Text>
             <Text className="text-sm text-gray-400 mt-2 font-medium">
@@ -200,10 +236,7 @@ export default function Home() {
               What's the vibe?
             </Text>
             <TouchableOpacity onPress={() => setShowAllScenarios((v) => !v)}>
-              <Text
-                className="text-sm font-semibold"
-                style={{ color: "#E8739A" }}
-              >
+              <Text className="text-sm font-semibold text-dategen-accent">
                 {showAllScenarios ? "Show less" : "See all"}
               </Text>
             </TouchableOpacity>
@@ -232,6 +265,12 @@ export default function Home() {
           </View>
         </View>
       </ScrollView>
+
+      <NotificationsModal
+        visible={showNotifications}
+        readIds={readIds}
+        onClose={() => setShowNotifications(false)}
+      />
     </SafeAreaView>
   );
 }

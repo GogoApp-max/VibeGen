@@ -40,7 +40,7 @@ export const SCENARIOS: Scenario[] = [
     label: "Casual Date",
     subtitle: "Easy & effortless",
     icon: "cafe-outline",
-    image: require("@/assets/images/calsual-date.png"),
+    image: require("@/assets/images/casual-date.png"),
   },
   {
     id: "anniversary",

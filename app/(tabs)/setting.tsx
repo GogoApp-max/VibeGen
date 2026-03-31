@@ -173,8 +173,7 @@ export default function Setting() {
             >
               {/* Avatar */}
               <View
-                className="w-16 h-16 rounded-2xl items-center justify-center mr-4"
-                style={{ backgroundColor: "#E8739A" }}
+              className="w-16 h-16 rounded-2xl items-center justify-center mr-4 bg-dategen-accent"
               >
                 <Text className="text-2xl font-extrabold text-white">
                   {userName.charAt(0).toUpperCase()}
@@ -248,8 +247,8 @@ export default function Setting() {
                 router.push("/signin");
               }}
               activeOpacity={0.82}
-              className="rounded-2xl flex-row items-center justify-center w-full"
-              style={{ height: 48, backgroundColor: "#1A1A2E" }}
+              className="rounded-2xl flex-row items-center justify-center w-full bg-dategen-dark"
+              style={{ height: 48 }}
             >
               <Ionicons name="log-in-outline" size={18} color="#FFFFFF" />
               <Text className="text-white font-bold text-sm ml-2">Sign In</Text>
@@ -260,10 +259,7 @@ export default function Setting() {
         {/* Subscription card */}
         <SettingsSection>
           <View className="p-4">
-            <Text
-              className="text-xs font-bold uppercase tracking-widest mb-3"
-              style={{ color: "#E8739A" }}
-            >
+            <Text className="text-xs font-bold uppercase tracking-widest mb-3 text-dategen-accent">
               Subscription
             </Text>
 
@@ -286,10 +282,7 @@ export default function Setting() {
                   className="rounded-full px-3 py-1.5"
                   style={{ backgroundColor: "#FFB34720" }}
                 >
-                  <Text
-                    className="text-xs font-bold"
-                    style={{ color: "#FFB347" }}
-                  >
+                  <Text className="text-xs font-bold text-primary-orange">
                     ACTIVE
                   </Text>
                 </View>
@@ -301,10 +294,7 @@ export default function Setting() {
                   <Text className="text-sm font-bold text-dategen-dark">
                     Free Plan
                   </Text>
-                  <Text
-                    className="text-xs font-semibold"
-                    style={{ color: "#E8739A" }}
-                  >
+                  <Text className="text-xs font-semibold text-dategen-accent">
                     {remaining} / {limit} left
                   </Text>
                 </View>
@@ -333,8 +323,8 @@ export default function Setting() {
               <TouchableOpacity
                 onPress={handleSubscriptionPress}
                 activeOpacity={0.82}
-                className="rounded-2xl flex-row items-center justify-center mb-2"
-                style={{ height: 48, backgroundColor: "#1A1A2E" }}
+              className="rounded-2xl flex-row items-center justify-center mb-2 bg-dategen-dark"
+              style={{ height: 48 }}
               >
                 <Ionicons name="sparkles" size={16} color="#E8739A" />
                 <Text className="text-white font-bold text-sm ml-2">
@@ -364,7 +354,7 @@ export default function Setting() {
                 className="flex-row items-center justify-center py-2"
               >
                 {isRestoring ? (
-                  <ActivityIndicator size="small" color="#9CA3AF" />
+                  <ActivityIndicator size="small" color="#E8739A" />
                 ) : (
                   <>
                     <Ionicons

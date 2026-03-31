@@ -52,9 +52,9 @@ const TabLayout = () => {
       <Tabs.Screen
         name="template"
         options={{
-          title: "Template",
+          title: "Plan",
           tabBarIcon: ({ color, size }) => (
-            <Ionicons name="document-outline" size={size} color={color} />
+            <Ionicons name="trail-sign-outline" size={size} color={color} />
           ),
         }}
       />

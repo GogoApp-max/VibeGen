@@ -26,7 +26,7 @@ const SCENARIO_ACCENTS: Record<string, AccentStyle> = {
   "make-together": { iconColor: "#2AA87E", iconBg: "#E8F7F2" },
 };
 
-const DEFAULT_ACCENT: AccentStyle = { iconColor: "#9B4F6A", iconBg: "#FCEEF4" };
+const DEFAULT_ACCENT: AccentStyle = { iconColor: "#C0496A", iconBg: "#FCEEF4" };
 
 export function ScenarioCard({
   scenario,

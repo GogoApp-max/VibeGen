@@ -82,8 +82,8 @@ export default function SubscriptionYearly() {
   // Show loading state while checking auth
   if (authLoading) {
     return (
-      <View className="flex-1 items-center justify-center bg-gray-50">
-        <ActivityIndicator size="large" color="#4A90E2" />
+      <View className="flex-1 items-center justify-center bg-dategen-bg">
+        <ActivityIndicator size="large" color="#E8739A" />
       </View>
     );
   }
@@ -224,100 +224,107 @@ export default function SubscriptionYearly() {
 
 
   return (
-    <View className="flex-1 bg-gray-50">
+    <View className="flex-1 bg-dategen-bg">
       {/* Header */}
-      <View
-        className="bg-white border-b border-gray-100 px-4"
-        style={{ paddingTop: Math.max(insets.top, 8) }}
-      >
-        <View className="flex-row items-center justify-center py-4">
+      <View className="bg-dategen-bg" style={{ paddingTop: insets.top }}>
+        <View className="flex-row items-center px-5 py-3">
           <TouchableOpacity
             onPress={handleBack}
-            className="absolute left-0 p-2 -ml-2"
+            className="w-9 h-9 rounded-full bg-white items-center justify-center"
+            style={{
+              shadowColor: "#000",
+              shadowOffset: { width: 0, height: 1 },
+              shadowOpacity: 0.06,
+              shadowRadius: 4,
+              elevation: 2,
+            }}
             hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
           >
-            <Ionicons name="chevron-back" size={24} color="#000000" />
+            <Ionicons name="chevron-back" size={20} color="#1A1A2E" />
           </TouchableOpacity>
-          <Text className="text-lg font-bold text-black">
-            Yearly Subscription Plans
-          </Text>
+          <View className="flex-1 items-center">
+            <Text className="text-base font-bold text-dategen-dark">
+              DateGen Pro
+            </Text>
+            <Text className="text-xs text-gray-400 font-medium">
+              Unlock everything
+            </Text>
+          </View>
+          <View className="w-9" />
         </View>
       </View>
+
       <ScrollView
         className="flex-1"
         contentContainerStyle={{
-          padding: 16,
-          paddingBottom: insets.bottom + 16,
+          paddingHorizontal: 20,
+          paddingBottom: insets.bottom + 24,
         }}
         showsVerticalScrollIndicator={false}
       >
         {/* Billing Period Toggle */}
-        <View className="bg-white rounded-2xl shadow-sm border border-gray-100 p-4 mb-4">
-          <Text className="text-sm text-gray-500 mb-3 text-center">
-            Billing Period
-          </Text>
-          <View className="flex-row bg-gray-100 rounded-xl p-1">
-            <TouchableOpacity
-              onPress={() => {
-                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                handleViewMonthly();
-              }}
-              className="flex-1 py-2 rounded-lg bg-transparent"
-            >
-              <Text className="text-center font-semibold text-gray-600">
-                Monthly
+        <View
+          className="rounded-2xl bg-white mb-4 p-1 flex-row"
+          style={{
+            shadowColor: "#000",
+            shadowOffset: { width: 0, height: 2 },
+            shadowOpacity: 0.05,
+            shadowRadius: 8,
+            elevation: 2,
+          }}
+        >
+          <TouchableOpacity
+            onPress={() => {
+              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+              handleViewMonthly();
+            }}
+            className="flex-1 py-2.5 rounded-xl items-center justify-center"
+          >
+            <Text className="text-sm font-semibold text-gray-400">Monthly</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            onPress={() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)}
+            className="flex-1 py-2.5 rounded-xl items-center justify-center flex-row gap-1.5 bg-dategen-dark"
+          >
+            <Text className="text-sm font-bold text-white">Yearly</Text>
+            <View className="bg-dategen-pink px-1.5 py-0.5 rounded-full">
+              <Text className="text-[10px] font-bold text-dategen-accentDark">
+                Save 16%
               </Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              onPress={() => {
-                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                // Already on yearly screen, no navigation needed
-              }}
-              className="flex-1 py-2 rounded-lg bg-white shadow-sm"
-            >
-              <View className="flex-row items-center justify-center">
-                <Text className="text-center font-semibold text-tab-active">
-                  Yearly
-                </Text>
-                <View className="ml-1 bg-primary-orange px-1.5 py-0.5 rounded">
-                  <Text className="text-xs text-white font-semibold">
-                    Save 16%
-                  </Text>
-                </View>
-              </View>
-            </TouchableOpacity>
-          </View>
+            </View>
+          </TouchableOpacity>
         </View>
 
         {/* Free Tier Info */}
         {subscriptionTier === "FREE" && (
-          <View className="bg-white rounded-2xl shadow-sm border border-gray-100 p-4 mb-4">
+          <View
+            className="bg-white rounded-2xl p-4 mb-4"
+            style={{
+              shadowColor: "#000",
+              shadowOffset: { width: 0, height: 2 },
+              shadowOpacity: 0.05,
+              shadowRadius: 8,
+              elevation: 2,
+            }}
+          >
             <View className="flex-row items-center mb-2">
-              <View className="w-10 h-10 rounded-full items-center justify-center mr-3 bg-gray-100">
-                <Ionicons name="gift-outline" size={20} color="#666666" />
+              <View className="w-10 h-10 rounded-full items-center justify-center mr-3 bg-dategen-pink">
+                <Ionicons name="gift-outline" size={20} color="#E8739A" />
               </View>
-              <Text className="text-lg font-semibold text-gray-900">
-                Free Tier
+              <Text className="text-base font-bold text-dategen-dark">
+                You're on Free
               </Text>
             </View>
-            <Text className="text-sm text-gray-600 mb-3">
-              Start with our free tier and upgrade anytime:
-            </Text>
-            <View className="flex-row items-start mb-2">
-              <Ionicons
-                name="checkmark-circle"
-                size={18}
-                color="#666666"
-                style={{ marginRight: 8 }}
-              />
-              <Text className="text-sm text-gray-600 flex-1">
+            <View className="flex-row items-center gap-2">
+              <Ionicons name="checkmark-circle" size={16} color="#E8739A" />
+              <Text className="text-sm text-gray-500 flex-1">
                 3 AI recommendations per month
               </Text>
             </View>
           </View>
         )}
 
-        {/* Plans */}
+        {/* Plan Card */}
         {plans.map((plan) => {
           const monthlyEquivalent = plan.yearlyPrice / 12;
           const savings = Math.round(
@@ -330,134 +337,106 @@ export default function SubscriptionYearly() {
           return (
             <View
               key={plan.id}
-              className="bg-white rounded-2xl shadow-sm border-2 mb-4 overflow-hidden"
+              className="bg-white rounded-2xl mb-4 overflow-hidden"
               style={{
-                borderColor: "#E5E7EB",
+                shadowColor: "#E8739A",
+                shadowOffset: { width: 0, height: 4 },
+                shadowOpacity: 0.12,
+                shadowRadius: 16,
+                elevation: 5,
               }}
             >
-              <View className="p-6">
-                <View className="flex-row items-center mb-4">
-                  <View
-                    className="w-12 h-12 rounded-full items-center justify-center mr-3"
-                    style={{ backgroundColor: `${plan.iconColor}20` }}
-                  >
-                    <Ionicons
-                      name={plan.icon}
-                      size={24}
-                      color={plan.iconColor}
-                    />
+              {/* Card header strip */}
+              <View className="bg-dategen-dark px-5 pt-5 pb-4">
+                <View className="flex-row items-center">
+                  <View className="w-11 h-11 rounded-2xl items-center justify-center mr-3 bg-dategen-pink">
+                    <Ionicons name={plan.icon} size={22} color="#E8739A" />
                   </View>
                   <View className="flex-1">
-                    <View className="flex-row items-center">
-                      <Text className="text-xl font-bold text-gray-900">
-                        {plan.name}
+                    <Text className="text-lg font-extrabold text-white">
+                      DateGen Pro
+                    </Text>
+                    <View className="flex-row items-baseline gap-1">
+                      <Text className="text-2xl font-extrabold text-white">
+                        {getPackagePrice(plan)}
                       </Text>
+                      <Text className="text-sm text-white/50">/year</Text>
                     </View>
-                    <View className="mt-1">
-                      <View className="flex-row items-baseline flex-wrap">
-                        <Text className="text-2xl font-bold text-gray-900">
-                          {getPackagePrice(plan)}
-                        </Text>
-                        <Text className="text-sm text-gray-500 ml-1">
-                          /year
-                        </Text>
-                        {savings > 0 && (
-                          <View className="ml-2 bg-green-100 px-2 py-0.5 rounded">
-                            <Text className="text-xs text-green-700 font-semibold">
-                              Save {savings}%
-                            </Text>
-                          </View>
-                        )}
-                      </View>
-                      <View className="mt-1">
-                        <Text className="text-xs text-gray-500">
-                          ${monthlyEquivalent.toFixed(2)}/month billed annually
-                        </Text>
-                        {totalSavings > 0 && (
-                          <Text className="text-xs text-green-600 font-semibold mt-0.5">
-                            Save ${totalSavings.toFixed(2)} per year
-                          </Text>
-                        )}
-                      </View>
-                    </View>
+                    <Text className="text-xs text-white/50 mt-0.5">
+                      ${monthlyEquivalent.toFixed(2)}/mo · billed annually
+                    </Text>
                   </View>
-                </View>
-
-                <View className="mb-6">
-                  {plan.features.map((feature, featureIndex) => (
-                    <View
-                      key={featureIndex}
-                      className="flex-row items-start mb-3"
-                    >
-                      <Ionicons
-                        name="checkmark-circle"
-                        size={20}
-                        color={plan.iconColor}
-                        style={{ marginRight: 8 }}
-                      />
-                      <Text className="text-sm text-gray-700 flex-1">
-                        {feature}
+                  {savings > 0 && (
+                    <View className="bg-primary-orange rounded-full px-2.5 py-1">
+                      <Text className="text-xs font-bold text-white">
+                        -{savings}%
                       </Text>
                     </View>
-                  ))}
+                  )}
                 </View>
+                {totalSavings > 0 && (
+                  <View className="mt-3 bg-dategen-pink rounded-xl px-3 py-2">
+                    <Text className="text-xs font-bold text-dategen-accentDark text-center">
+                      You save ${totalSavings.toFixed(2)} per year vs monthly
+                    </Text>
+                  </View>
+                )}
+              </View>
 
+              {/* Features */}
+              <View className="px-5 pt-4 pb-2">
+                {plan.features.map((feature, i) => (
+                  <View key={i} className="flex-row items-center gap-2.5 mb-3">
+                    <Ionicons name="checkmark-circle" size={18} color="#E8739A" />
+                    <Text className="text-sm text-dategen-dark flex-1">
+                      {feature}
+                    </Text>
+                  </View>
+                ))}
+              </View>
+
+              {/* CTA */}
+              <View className="px-5 pb-5">
                 <TouchableOpacity
                   onPress={() => handleSubscribe(plan)}
-                  className={`py-4 rounded-xl flex-row items-center justify-center ${
-                    plan.popular
-                      ? "bg-primary-orange"
-                      : "bg-tab-active"
-                  }`}
-                  activeOpacity={0.8}
-                  disabled={
-                    purchasingPackageId !== null ||
-                    revenueCatLoading
-                  }
+                  activeOpacity={0.82}
+                  disabled={purchasingPackageId !== null || revenueCatLoading}
+                  className="rounded-2xl flex-row items-center justify-center bg-dategen-dark"
+                  style={{ height: 56 }}
                 >
                   {purchasingPackageId !== null ? (
                     <>
                       <ActivityIndicator size="small" color="#FFFFFF" />
-                      <Text className="text-center text-white font-semibold text-base ml-2">
+                      <Text className="text-white font-bold text-base ml-2">
                         Processing...
                       </Text>
                     </>
                   ) : (
-                    <Text className="text-center text-white font-semibold text-base">
-                      Subscribe to {plan.name}
-                    </Text>
+                    <>
+                      <Ionicons name="sparkles" size={18} color="#E8739A" />
+                      <Text className="text-white font-bold text-base ml-2">
+                        Subscribe — Yearly
+                      </Text>
+                    </>
                   )}
                 </TouchableOpacity>
-
-                <Text className="text-xs text-gray-500 text-center mt-2">
-                  Unlimited AI recommendations
+                <Text className="text-xs text-gray-400 text-center mt-2">
+                  Cancel anytime in App Store settings
                 </Text>
               </View>
             </View>
           );
         })}
 
-        {/* Terms of Use and Privacy Policy - Apple Requirement */}
-        <View className="mt-4 mb-2">
-          <View className="flex-row items-center justify-center flex-wrap">
-            <TouchableOpacity
-              onPress={handleTermsOfService}
-              activeOpacity={0.7}
-            >
-              <Text className="text-xs text-gray-500 underline">
-                Terms of Use
-              </Text>
-            </TouchableOpacity>
-            <Text className="text-xs text-gray-500 mx-2">•</Text>
-            <TouchableOpacity
-              onPress={handlePrivacyPolicy}
-              activeOpacity={0.7}
-            >
-              <Text className="text-xs text-gray-500 underline">
-                Privacy Policy
-              </Text>
-            </TouchableOpacity>
-          </View>
+        {/* Legal */}
+        <View className="flex-row items-center justify-center gap-3 mt-2 mb-1">
+          <TouchableOpacity onPress={handleTermsOfService} activeOpacity={0.7}>
+            <Text className="text-xs text-gray-400 underline">Terms of Use</Text>
+          </TouchableOpacity>
+          <Text className="text-xs text-gray-300">•</Text>
+          <TouchableOpacity onPress={handlePrivacyPolicy} activeOpacity={0.7}>
+            <Text className="text-xs text-gray-400 underline">Privacy Policy</Text>
+          </TouchableOpacity>
         </View>
       </ScrollView>
     </View>

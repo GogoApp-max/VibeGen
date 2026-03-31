@@ -14,19 +14,19 @@ const faqSections: { title: string; items: FAQItem[] }[] = [
     title: "Getting Started",
     items: [
       {
-        question: "How does VibeGen work?",
+        question: "How does DateGen work?",
         answer:
-          "VibeGen matches places to your mood in seconds. Simply select a vibe that matches how you're feeling (like 'Chill & Cozy' or 'Lively'), choose a category, pick your location, and let AI generate personalized recommendations. No decision fatigue—just fast, mood-matched results.",
+          "DateGen matches places to your date scenario in seconds. Simply select a scenario, choose a location and budget, and let AI generate 3 curated spot recommendations. No decision fatigue—just fast, scenario-matched results.",
       },
       {
-        question: "What makes VibeGen different?",
+        question: "What makes DateGen different?",
         answer:
-          "VibeGen is emotion-based and built for speed. Instead of overwhelming you with options, we match places to your current mood and deliver instant recommendations. This removes decision fatigue by understanding how you feel and finding places that fit that vibe perfectly.",
+          "DateGen is scenario-based and built for speed. Instead of overwhelming you with options, we match places to your date scenario and deliver instant curated recommendations. This removes decision anxiety by picking the right spots for the right moment.",
       },
       {
         question: "Do I need an account?",
         answer:
-          "You can use VibeGen without an account, but creating one lets you save favorites and manage your subscription. Free users get 3 AI recommendations per month.",
+          "You can use DateGen without an account, but creating one lets you save favorites and manage your subscription. Free users get 3 AI recommendations per month.",
       },
     ],
   },
@@ -41,7 +41,7 @@ const faqSections: { title: string; items: FAQItem[] }[] = [
       {
         question: "How do I cancel?",
         answer:
-          "Cancel anytime through App Store settings. Go to Settings → [Your Name] → Subscriptions → VibeGen → Cancel. Your subscription remains active until the end of the billing period.",
+          "Cancel anytime through App Store settings. Go to Settings → [Your Name] → Subscriptions → DateGen → Cancel. Your subscription remains active until the end of the billing period.",
       },
     ],
   },
@@ -49,29 +49,34 @@ const faqSections: { title: string; items: FAQItem[] }[] = [
     title: "Features",
     items: [
       {
-        question: "How do I select my vibe?",
+        question: "What date scenarios are available?",
         answer:
-          "Choose one vibe that matches your current mood from options like 'Chill & Cozy', 'Lively', 'Romantic', 'Classy', 'Hidden Gem', 'Dreamy', and more. Your vibe selection helps AI understand what atmosphere you're looking for and matches places accordingly.",
+          "DateGen offers 6 scenarios: First Date, Late Night, Rainy Date, Casual, Anniversary, and Activity Date. Each scenario generates spot recommendations specifically matched to that vibe and occasion.",
+      },
+      {
+        question: "How do I set my preferences?",
+        answer:
+          "After choosing a scenario, you'll pick a neighborhood (e.g. Shibuya, Shinjuku, Ginza) and a budget tier — Budget, Mid-Range, or Treat Night. DateGen uses these 3 inputs to generate 3 curated spots instantly.",
+      },
+      {
+        question: "What information do I get about each spot?",
+        answer:
+          "Every spot includes 6 sections: About (a 2-sentence intro), Why It's Recommended (scenario-specific reasoning), Quick Info (noise level, reservation, dress vibe, signature item), Contact & Hours, a Backup Spot Nearby in case it's full, and Conversation Starters tailored to your scenario.",
       },
       {
         question: "How do I save recommendations?",
         answer:
-          "Saving recommendations is a Pro feature. Tap the save icon on any recommendation to add it to your Collection. Pro subscribers get unlimited saves. Free users can use the app but cannot save items.",
+          "Saving is a Pro feature. Tap the save icon on any spot or plan to add it to your Collection tab. Pro subscribers get unlimited saves. Free users can generate recommendations but cannot save them.",
       },
       {
-        question: "What filters are available?",
+        question: "What is the date plan (template) feature?",
         answer:
-          "You can filter by: Who (Solo, Date, Friends), Budget (Budget, Mid, Treat Night), and Distance (Walking Distance, Short Drive, Anywhere). These filters help refine your mood-matched recommendations even further.",
+          "The Template tab lets you build a full multi-stop date plan — for example, dinner → drinks → dessert. Each stop is matched to your scenario and budget, and the full plan can be saved to your Collection.",
       },
       {
-        question: "How does the search history exclusion work?",
+        question: "How does search history exclusion work?",
         answer:
-          "If enabled, VibeGen automatically excludes places shown in your recent searches (last 7 days) to provide fresh recommendations. You can toggle this feature in the Discover screen. Your search history is automatically cleared every 3 months.",
-      },
-      {
-        question: "What information do I get about each recommendation?",
-        answer:
-          "Each recommendation includes a vibe match score, atmosphere description, why it matches your vibe, perfect-for tags, best time to visit, crowd level, mood boosters, photo-worthy spots, and contact information. This helps you quickly understand if a place fits your mood.",
+          "When enabled, DateGen skips spots you've already seen in recent searches (last 7 days) so every generation feels fresh. Toggle this in the Discover screen. History clears automatically every 3 months.",
       },
     ],
   },
@@ -106,31 +111,45 @@ function FAQSection({ title, items }: { title: string; items: FAQItem[] }) {
   };
 
   return (
-    <View className="mb-6">
-      <Text className="text-xl font-bold text-gray-900 mb-4">{title}</Text>
+    <View className="mb-5">
+      <Text className="text-xs font-bold tracking-widest uppercase text-dategen-accent mb-3">
+        {title}
+      </Text>
       {items.map((item, index) => {
         const isExpanded = expandedItems.has(index);
         return (
-          <View key={index} className="mb-3">
+          <View
+            key={index}
+            className="mb-2 rounded-2xl overflow-hidden bg-white"
+            style={{
+              shadowColor: "#000",
+              shadowOffset: { width: 0, height: 1 },
+              shadowOpacity: 0.04,
+              shadowRadius: 6,
+              elevation: 1,
+            }}
+          >
             <TouchableOpacity
               onPress={() => toggleItem(index)}
               activeOpacity={0.7}
-              className="bg-white rounded-xl p-4 border border-gray-200"
+              className="px-4 py-4"
             >
-              <View className="flex-row items-center justify-between">
-                <Text className="text-base font-semibold text-gray-900 flex-1 mr-3">
+              <View className="flex-row items-center justify-between gap-3">
+                <Text className="text-sm font-semibold text-dategen-dark flex-1">
                   {item.question}
                 </Text>
-                <Ionicons
-                  name={isExpanded ? "chevron-up" : "chevron-down"}
-                  size={20}
-                  color="#6B7280"
-                />
+                <View className="w-6 h-6 rounded-full bg-dategen-bg items-center justify-center">
+                  <Ionicons
+                    name={isExpanded ? "chevron-up" : "chevron-down"}
+                    size={14}
+                    color="#E8739A"
+                  />
+                </View>
               </View>
             </TouchableOpacity>
             {isExpanded && (
-              <View className="bg-gray-50 rounded-b-xl px-4 py-3 border-l border-r border-b border-gray-200">
-                <Text className="text-base text-gray-700 leading-6">
+              <View className="px-4 pb-4 border-t border-dategen-border">
+                <Text className="text-sm text-gray-500 leading-6 mt-3">
                   {item.answer}
                 </Text>
               </View>
@@ -146,19 +165,23 @@ export default function HelpCenter() {
   const insets = useSafeAreaInsets();
 
   return (
-    <View className="flex-1 bg-gray-50">
+    <View className="flex-1 bg-dategen-bg">
       <SettingsHeader title="Help Center" showBackButton={true} />
       <ScrollView
         className="flex-1"
         contentContainerStyle={{
-          padding: 20,
-          paddingBottom: insets.bottom + 20,
+          paddingHorizontal: 20,
+          paddingTop: 8,
+          paddingBottom: insets.bottom + 24,
         }}
         showsVerticalScrollIndicator={false}
       >
         <View className="mb-6">
-          <Text className="text-2xl font-bold text-gray-900 mb-2">
+          <Text className="text-2xl font-extrabold text-dategen-dark">
             Help Center
+          </Text>
+          <Text className="text-sm text-gray-400 mt-1">
+            Answers to common questions
           </Text>
         </View>
 
@@ -166,16 +189,27 @@ export default function HelpCenter() {
           <FAQSection key={index} title={section.title} items={section.items} />
         ))}
 
-        <View className="mt-4 mb-6 bg-white rounded-xl p-4 border border-gray-200">
-          <View className="flex-row items-start">
-            <Ionicons name="mail-outline" size={24} color="#4A90E2" />
-            <View className="ml-3 flex-1">
-              <Text className="text-lg font-semibold text-gray-900 mb-2">
-                Need more help?
+        <View
+          className="mt-2 mb-4 bg-white rounded-2xl p-4"
+          style={{
+            shadowColor: "#E8739A",
+            shadowOffset: { width: 0, height: 2 },
+            shadowOpacity: 0.08,
+            shadowRadius: 10,
+            elevation: 2,
+          }}
+        >
+          <View className="flex-row items-center gap-3">
+            <View className="w-10 h-10 rounded-2xl bg-dategen-pink items-center justify-center">
+              <Ionicons name="mail-outline" size={20} color="#E8739A" />
+            </View>
+            <View className="flex-1">
+              <Text className="text-sm font-bold text-dategen-dark mb-0.5">
+                Still need help?
               </Text>
-              <Text className="text-base text-gray-900">
-                Email:{" "}
-                <Text className="font-semibold text-primary-blue">
+              <Text className="text-sm text-gray-500">
+                Email us at{" "}
+                <Text className="font-semibold text-dategen-accent">
                   gogoapps29@gmail.com
                 </Text>
               </Text>

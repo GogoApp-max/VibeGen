@@ -151,16 +151,10 @@ export default function Preferences() {
           >
             {/* Step label + heading */}
             <View className="px-5 mb-6">
-              <Text
-                className="text-xs font-bold tracking-widest uppercase mb-2"
-                style={{ color: "#E8739A" }}
-              >
+              <Text className="text-xs font-bold tracking-widest uppercase mb-2 text-dategen-accent">
                 Step 1 of 2
               </Text>
-              <Text
-                className="font-extrabold text-dategen-dark leading-tight mb-1"
-                style={{ fontSize: 30 }}
-              >
+              <Text className="text-3xl font-extrabold text-dategen-dark leading-tight mb-1">
                 Where are you heading?
               </Text>
               <Text className="text-sm text-gray-400 font-medium">
@@ -290,16 +284,10 @@ export default function Preferences() {
           >
             {/* Step label + heading */}
             <View className="px-5 mb-8">
-              <Text
-                className="text-xs font-bold tracking-widest uppercase mb-2"
-                style={{ color: "#E8739A" }}
-              >
+              <Text className="text-xs font-bold tracking-widest uppercase mb-2 text-dategen-accent">
                 Step 2 of 2
               </Text>
-              <Text
-                className="font-extrabold text-dategen-dark leading-tight mb-1"
-                style={{ fontSize: 30 }}
-              >
+              <Text className="text-3xl font-extrabold text-dategen-dark leading-tight mb-1">
                 Set your budget
               </Text>
               <Text className="text-sm text-gray-400 font-medium">
@@ -377,7 +365,7 @@ export default function Preferences() {
                       </Text>
                       <Text
                         className="text-xs mt-0.5"
-                        style={{ color: isSelected ? "#9B4F6A" : "#9CA3AF" }}
+                        style={{ color: isSelected ? "#C0496A" : "#9CA3AF" }}
                       >
                         {budget.subtitle}
                       </Text>

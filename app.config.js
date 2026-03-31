@@ -1,8 +1,8 @@
 export default {
   expo: {
-    name: "VibeGen",
+    name: "DateGen",
     slug: "vibegen",
-    version: "1.0.0",
+    version: "1.1.0",
     orientation: "portrait",
     icon: "./assets/images/icon.png",
     scheme: "vibegen",
@@ -43,11 +43,11 @@ export default {
         ITSAppUsesNonExemptEncryption: false,
         // Location permissions (REQUIRED for release builds)
         NSLocationWhenInUseUsageDescription:
-          "VibeGen needs your location to show nearby recommendations and help you discover places.",
+          "DateGen needs your location to show nearby recommendations and help you discover places.",
         NSLocationAlwaysAndWhenInUseUsageDescription:
-          "VibeGen needs your location to show nearby recommendations and help you discover places.",
+          "DateGen needs your location to show nearby recommendations and help you discover places.",
         NSLocationAlwaysUsageDescription:
-          "VibeGen needs your location to show nearby recommendations and help you discover places.",
+          "DateGen needs your location to show nearby recommendations and help you discover places.",
       },
     },
     android: {

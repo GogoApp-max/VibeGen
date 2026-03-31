@@ -12,7 +12,7 @@ export function SettingsHeader({ title, showBackButton = true }: SettingsHeaderP
   const router = useRouter();
 
   return (
-    <SafeAreaView edges={["top"]} style={{ backgroundColor: "#F8F6F7" }}>
+    <SafeAreaView edges={["top"]} className="bg-dategen-bg">
       <View className="flex-row items-center px-5 py-3">
         {showBackButton ? (
           <TouchableOpacity

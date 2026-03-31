@@ -1,0 +1,721 @@
+import { MapSection } from "@/components/discover/MapSection";
+import { BUDGETS, Budget } from "@/constants/discover";
+import {
+  STOP_CATEGORIES,
+  STOP_TYPES,
+  StopType,
+  getStopType,
+} from "@/constants/stopTypes";
+import { generateItinerary } from "@/services/itinerary";
+import { Ionicons } from "@expo/vector-icons";
+import { Image } from "expo-image";
+import { useLocalSearchParams, useRouter } from "expo-router";
+import { useRef, useState } from "react";
+import {
+  ActivityIndicator,
+  Alert,
+  Modal,
+  ScrollView,
+  Text,
+  TouchableOpacity,
+  View,
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+
+const POPULAR_SPOTS = [
+  "Shibuya",
+  "Shinjuku",
+  "Paris",
+  "NYC",
+  "London",
+  "Seoul",
+  "Barcelona",
+  "Amsterdam",
+  "Tokyo",
+  "Singapore",
+  "Melbourne",
+  "Berlin",
+  "Rome",
+  "Bali",
+  "Hong Kong",
+  "Bangkok",
+  "Lisbon",
+  "Sydney",
+  "Dubai",
+  "Chicago",
+];
+
+const MAX_STOPS = 5;
+const MIN_STOPS = 2;
+
+export default function TemplatePreferences() {
+  const router = useRouter();
+  const { templateId, templateTitle, templateStops } = useLocalSearchParams<{
+    templateId: string;
+    templateTitle: string;
+    templateStops: string;
+  }>();
+
+  const initialStops: string[] = templateStops ? JSON.parse(templateStops) : [];
+
+  const scrollRef = useRef<ScrollView>(null);
+  const [step, setStep] = useState<1 | 2 | 3>(1);
+  const [stops, setStops] = useState<string[]>(initialStops);
+  const [swapTarget, setSwapTarget] = useState<number | null>(null);
+  const [isAddingStop, setIsAddingStop] = useState(false);
+  const [location, setLocation] = useState("");
+  const [selectedBudget, setSelectedBudget] = useState<Budget | null>(null);
+  const [isGenerating, setIsGenerating] = useState(false);
+
+  const handleBack = () => {
+    if (step === 3) {
+      setStep(2);
+      scrollRef.current?.scrollTo({ y: 0, animated: false });
+    } else if (step === 2) {
+      setStep(1);
+      scrollRef.current?.scrollTo({ y: 0, animated: false });
+    } else {
+      router.back();
+    }
+  };
+
+  const handleRemoveStop = (index: number) => {
+    if (stops.length <= MIN_STOPS) return;
+    setStops((prev) => prev.filter((_, i) => i !== index));
+  };
+
+  const handleSwapStop = (index: number) => {
+    setSwapTarget(index);
+    setIsAddingStop(false);
+  };
+
+  const handleAddStop = () => {
+    if (stops.length >= MAX_STOPS) return;
+    setIsAddingStop(true);
+    setSwapTarget(null);
+  };
+
+  const handleSelectStopType = (stopTypeId: string) => {
+    if (isAddingStop) {
+      setStops((prev) => [...prev, stopTypeId]);
+      setIsAddingStop(false);
+    } else if (swapTarget !== null) {
+      setStops((prev) =>
+        prev.map((s, i) => (i === swapTarget ? stopTypeId : s))
+      );
+      setSwapTarget(null);
+    }
+  };
+
+  const handleGenerate = async () => {
+    if (!selectedBudget || isGenerating) return;
+    setIsGenerating(true);
+    try {
+      const itineraryStops = await generateItinerary(
+        stops,
+        selectedBudget.label,
+        location,
+        templateTitle ?? "Date Night"
+      );
+      router.push({
+        pathname: "/itinerary-results",
+        params: {
+          itinerary: JSON.stringify(itineraryStops),
+          templateId: templateId ?? "",
+          templateTitle: templateTitle ?? "Date Night",
+          location,
+          budget: selectedBudget.label,
+        },
+      });
+    } catch {
+      Alert.alert(
+        "Couldn't build your plan",
+        "We couldn't find spots right now. Try again in a moment.",
+        [{ text: "OK" }]
+      );
+    } finally {
+      setIsGenerating(false);
+    }
+  };
+
+  const swapModalVisible = swapTarget !== null || isAddingStop;
+  const currentSwapStopId =
+    swapTarget !== null ? stops[swapTarget] : undefined;
+
+  return (
+    <SafeAreaView className="flex-1 bg-dategen-bg" edges={["top"]}>
+      {/* Header */}
+      <View className="flex-row items-center px-5 py-3">
+        <TouchableOpacity
+          onPress={handleBack}
+          className="w-9 h-9 rounded-full bg-white items-center justify-center"
+          style={{
+            shadowColor: "#000",
+            shadowOffset: { width: 0, height: 1 },
+            shadowOpacity: 0.06,
+            shadowRadius: 4,
+            elevation: 2,
+          }}
+        >
+          <Ionicons name="chevron-back" size={20} color="#1A1A2E" />
+        </TouchableOpacity>
+
+        <Text className="flex-1 text-center text-base font-bold text-dategen-dark">
+          {templateTitle ?? "Date Planner"}
+        </Text>
+
+        <View className="w-9" />
+      </View>
+
+      {/* Progress dots */}
+      <View className="flex-row justify-center gap-2 pb-6">
+        {([1, 2, 3] as const).map((s) => (
+          <View
+            key={s}
+            className="rounded-full"
+            style={{
+              width: step === s ? 24 : 8,
+              height: 6,
+              backgroundColor: step === s ? "#E8739A" : "#D1D5DB",
+            }}
+          />
+        ))}
+      </View>
+
+      {/* ── Step 1: Customise stops ── */}
+      {step === 1 && (
+        <>
+          <ScrollView
+            ref={scrollRef}
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={{ paddingBottom: 120 }}
+          >
+            <View className="px-5 mb-6">
+              <Text className="text-xs font-bold tracking-widest uppercase mb-2 text-dategen-accent">
+                Step 1 of 3
+              </Text>
+              <Text className="text-3xl font-extrabold text-dategen-dark leading-tight mb-1">
+                Customise your plan
+              </Text>
+              <Text className="text-sm text-gray-400 font-medium">
+                Swap or remove stops to match your mood
+              </Text>
+            </View>
+
+            {/* Stop list */}
+            <View className="px-5 gap-3">
+              {stops.map((stopId, idx) => {
+                const stop = getStopType(stopId);
+                if (!stop) return null;
+                return (
+                  <View
+                    key={`${stopId}-${idx}`}
+                    className="flex-row items-center rounded-2xl p-4 bg-white"
+                    style={{
+                      shadowColor: "#000",
+                      shadowOffset: { width: 0, height: 1 },
+                      shadowOpacity: 0.05,
+                      shadowRadius: 4,
+                      elevation: 1,
+                    }}
+                  >
+                    {/* Step number */}
+                    <View className="w-8 h-8 rounded-full items-center justify-center mr-3 bg-dategen-pink">
+                      <Text className="text-xs font-bold text-dategen-accent">
+                        {idx + 1}
+                      </Text>
+                    </View>
+
+                    {/* Icon + label */}
+                    <Ionicons
+                      name={stop.icon as any}
+                      size={18}
+                      color="#1A1A2E"
+                      style={{ marginRight: 8 }}
+                    />
+                    <Text className="text-sm font-bold text-dategen-dark flex-1">
+                      {stop.label}
+                    </Text>
+
+                    {/* Swap */}
+                    <TouchableOpacity
+                      onPress={() => handleSwapStop(idx)}
+                      className="rounded-full px-3 py-1.5 mr-2"
+                      style={{ backgroundColor: "#F3F4F6" }}
+                    >
+                      <Text className="text-xs font-semibold text-gray-500">
+                        Swap
+                      </Text>
+                    </TouchableOpacity>
+
+                    {/* Remove */}
+                    <TouchableOpacity
+                      onPress={() => handleRemoveStop(idx)}
+                      disabled={stops.length <= MIN_STOPS}
+                      hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                    >
+                      <Ionicons
+                        name="close-circle"
+                        size={20}
+                        color={stops.length <= MIN_STOPS ? "#E5E7EB" : "#D1D5DB"}
+                      />
+                    </TouchableOpacity>
+                  </View>
+                );
+              })}
+
+              {/* Add stop */}
+              {stops.length < MAX_STOPS && (
+                <TouchableOpacity
+                  onPress={handleAddStop}
+                  className="flex-row items-center justify-center rounded-2xl py-3"
+                  style={{
+                    borderWidth: 1.5,
+                    borderColor: "#E8739A",
+                    borderStyle: "dashed",
+                  }}
+                  activeOpacity={0.7}
+                >
+                  <Ionicons
+                    name="add-circle-outline"
+                    size={18}
+                    color="#E8739A"
+                    style={{ marginRight: 6 }}
+                  />
+                  <Text className="text-sm font-bold text-dategen-accent">
+                    Add a stop
+                  </Text>
+                </TouchableOpacity>
+              )}
+            </View>
+          </ScrollView>
+
+          {/* Step 1 CTA */}
+          <View
+            className="absolute bottom-0 left-0 right-0 bg-dategen-bg"
+            style={{ paddingBottom: 36, paddingTop: 16, paddingHorizontal: 20 }}
+          >
+            <TouchableOpacity
+              onPress={() => {
+                setStep(2);
+                scrollRef.current?.scrollTo({ y: 0, animated: false });
+              }}
+              activeOpacity={0.82}
+              className="rounded-2xl flex-row items-center justify-center bg-dategen-dark"
+              style={{ height: 56 }}
+            >
+              <Text className="text-base font-bold text-white">Continue</Text>
+              <Ionicons
+                name="arrow-forward"
+                size={16}
+                color="#FFFFFF"
+                style={{ marginLeft: 8 }}
+              />
+            </TouchableOpacity>
+          </View>
+        </>
+      )}
+
+      {/* ── Step 2: Location ── */}
+      {step === 2 && (
+        <>
+          <ScrollView
+            ref={scrollRef}
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={{ paddingBottom: 120 }}
+          >
+            <View className="px-5 mb-6">
+              <Text className="text-xs font-bold tracking-widest uppercase mb-2 text-dategen-accent">
+                Step 2 of 3
+              </Text>
+              <Text className="text-3xl font-extrabold text-dategen-dark leading-tight mb-1">
+                Where are you heading?
+              </Text>
+              <Text className="text-sm text-gray-400 font-medium">
+                Search the map or pick a popular spot
+              </Text>
+            </View>
+
+            {/* Popular spot chips */}
+            <View className="px-5 mb-6 flex-row flex-wrap gap-2">
+              {POPULAR_SPOTS.map((spot) => {
+                const isSelected = location === spot;
+                return (
+                  <TouchableOpacity
+                    key={spot}
+                    onPress={() => setLocation(isSelected ? "" : spot)}
+                    activeOpacity={0.75}
+                    className="rounded-full px-4 py-2"
+                    style={{
+                      backgroundColor: isSelected ? "#1A1A2E" : "#FFFFFF",
+                      borderWidth: 1.5,
+                      borderColor: isSelected ? "#1A1A2E" : "#E5E7EB",
+                      shadowColor: "#000",
+                      shadowOffset: { width: 0, height: isSelected ? 3 : 1 },
+                      shadowOpacity: isSelected ? 0.12 : 0.05,
+                      shadowRadius: isSelected ? 8 : 4,
+                      elevation: isSelected ? 4 : 1,
+                    }}
+                  >
+                    <Text
+                      className="text-xs font-semibold"
+                      style={{ color: isSelected ? "#FFFFFF" : "#374151" }}
+                    >
+                      {spot}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+
+            {/* Map */}
+            <View className="mx-5 rounded-2xl overflow-hidden">
+              <MapSection
+                location={location}
+                onLocationChange={(loc) => setLocation(loc)}
+              />
+            </View>
+
+            {location ? (
+              <View className="px-5 mt-4 flex-row items-center gap-2">
+                <Ionicons name="location" size={14} color="#E8739A" />
+                <Text className="text-xs text-gray-400 font-medium">
+                  Area set to{" "}
+                  <Text className="text-dategen-dark font-bold">{location}</Text>
+                </Text>
+              </View>
+            ) : (
+              <View className="px-5 mt-4 flex-row items-center gap-2">
+                <Ionicons
+                  name="information-circle-outline"
+                  size={14}
+                  color="#9CA3AF"
+                />
+                <Text className="text-xs text-gray-400 font-medium">
+                  Tap the search bar on the map to pick your spot
+                </Text>
+              </View>
+            )}
+          </ScrollView>
+
+          {/* Step 2 CTA */}
+          <View
+            className="absolute bottom-0 left-0 right-0 bg-dategen-bg"
+            style={{ paddingBottom: 36, paddingTop: 16, paddingHorizontal: 20 }}
+          >
+            <View style={{ position: "relative" }}>
+              <Image
+                source={
+                  location
+                    ? require("../assets/images/excited.png")
+                    : require("../assets/images/waiting.png")
+                }
+                style={{
+                  width: 64,
+                  height: 64,
+                  position: "absolute",
+                  right: 12,
+                  top: -48,
+                  zIndex: 10,
+                }}
+                contentFit="contain"
+              />
+              <TouchableOpacity
+                onPress={() => {
+                  if (!location) return;
+                  setStep(3);
+                  scrollRef.current?.scrollTo({ y: 0, animated: false });
+                }}
+                disabled={!location}
+                activeOpacity={0.82}
+                className="rounded-2xl flex-row items-center justify-center"
+                style={{
+                  height: 56,
+                  backgroundColor: location ? "#1A1A2E" : "#D1D5DB",
+                }}
+              >
+                <Text
+                  className="text-base font-bold"
+                  style={{ color: location ? "#FFFFFF" : "#9CA3AF" }}
+                >
+                  Continue
+                </Text>
+                <Ionicons
+                  name="arrow-forward"
+                  size={16}
+                  color={location ? "#FFFFFF" : "#9CA3AF"}
+                  style={{ marginLeft: 8 }}
+                />
+              </TouchableOpacity>
+            </View>
+          </View>
+        </>
+      )}
+
+      {/* ── Step 3: Budget ── */}
+      {step === 3 && (
+        <>
+          <ScrollView
+            ref={scrollRef}
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={{ paddingBottom: 120 }}
+          >
+            <View className="px-5 mb-8">
+              <Text className="text-xs font-bold tracking-widest uppercase mb-2 text-dategen-accent">
+                Step 3 of 3
+              </Text>
+              <Text className="text-3xl font-extrabold text-dategen-dark leading-tight mb-1">
+                Set your budget
+              </Text>
+              <Text className="text-sm text-gray-400 font-medium">
+                Applies across all stops in your plan
+              </Text>
+            </View>
+
+            {/* Context pill */}
+            <View className="px-5 mb-6">
+              <View
+                className="flex-row items-center self-start bg-white rounded-full px-4 py-2 gap-2"
+                style={{
+                  borderWidth: 1,
+                  borderColor: "#F3E8EE",
+                  shadowColor: "#000",
+                  shadowOffset: { width: 0, height: 1 },
+                  shadowOpacity: 0.05,
+                  shadowRadius: 4,
+                  elevation: 1,
+                }}
+              >
+                <Ionicons name="location-outline" size={13} color="#E8739A" />
+                <Text className="text-xs font-semibold text-dategen-dark">
+                  {location}
+                </Text>
+                <View className="w-px h-3 bg-gray-200" />
+                <Ionicons name="trail-sign-outline" size={13} color="#E8739A" />
+                <Text className="text-xs font-semibold text-dategen-dark">
+                  {stops.length} stops
+                </Text>
+              </View>
+            </View>
+
+            {/* Budget cards */}
+            <View className="px-5 gap-3">
+              {BUDGETS.map((budget) => {
+                const isSelected = selectedBudget?.id === budget.id;
+                return (
+                  <TouchableOpacity
+                    key={budget.id}
+                    onPress={() =>
+                      setSelectedBudget(isSelected ? null : budget)
+                    }
+                    activeOpacity={0.75}
+                    className="flex-row items-center rounded-2xl p-4"
+                    style={{
+                      backgroundColor: isSelected ? "#FCE3EC" : "#FFFFFF",
+                      borderWidth: 1.5,
+                      borderColor: isSelected ? "#E8739A" : "#F3F4F6",
+                      shadowColor: isSelected ? "#E8739A" : "#000",
+                      shadowOffset: { width: 0, height: isSelected ? 4 : 1 },
+                      shadowOpacity: isSelected ? 0.15 : 0.05,
+                      shadowRadius: isSelected ? 10 : 4,
+                      elevation: isSelected ? 5 : 1,
+                    }}
+                  >
+                    <View
+                      className="w-12 h-12 rounded-2xl items-center justify-center mr-4"
+                      style={{
+                        backgroundColor: isSelected
+                          ? "rgba(255,255,255,0.7)"
+                          : "#F9FAFB",
+                      }}
+                    >
+                      <Ionicons
+                        name={budget.icon as any}
+                        size={22}
+                        color={isSelected ? "#C0496A" : "#6B7280"}
+                      />
+                    </View>
+                    <View className="flex-1">
+                      <Text className="text-sm font-bold text-dategen-dark">
+                        {budget.label}
+                      </Text>
+                      <Text
+                        className="text-xs mt-0.5"
+                        style={{ color: isSelected ? "#C0496A" : "#9CA3AF" }}
+                      >
+                        {budget.subtitle}
+                      </Text>
+                    </View>
+                    <Text
+                      className="text-base font-bold"
+                      style={{ color: isSelected ? "#C0496A" : "#D1D5DB" }}
+                    >
+                      {budget.yen}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+          </ScrollView>
+
+          {/* Step 3 CTA */}
+          <View
+            className="absolute bottom-0 left-0 right-0 bg-dategen-bg"
+            style={{ paddingBottom: 36, paddingTop: 16, paddingHorizontal: 20 }}
+          >
+            <View style={{ position: "relative" }}>
+              <Image
+                source={
+                  selectedBudget
+                    ? require("../assets/images/excited.png")
+                    : require("../assets/images/waiting.png")
+                }
+                style={{
+                  width: 64,
+                  height: 64,
+                  position: "absolute",
+                  right: 12,
+                  top: -48,
+                  zIndex: 10,
+                }}
+                contentFit="contain"
+              />
+              <TouchableOpacity
+                onPress={handleGenerate}
+                disabled={!selectedBudget || isGenerating}
+                activeOpacity={0.82}
+                className="rounded-2xl flex-row items-center justify-center"
+                style={{
+                  height: 56,
+                  backgroundColor:
+                    selectedBudget && !isGenerating ? "#1A1A2E" : "#D1D5DB",
+                }}
+              >
+                {isGenerating ? (
+                  <>
+                    <ActivityIndicator size="small" color="#FFFFFF" />
+                    <Text className="text-base font-bold text-white ml-2">
+                      Building your plan...
+                    </Text>
+                  </>
+                ) : (
+                  <>
+                    <Text
+                      className="text-base font-bold"
+                      style={{ color: selectedBudget ? "#FFFFFF" : "#9CA3AF" }}
+                    >
+                      Generate Itinerary
+                    </Text>
+                    <Ionicons
+                      name="sparkles"
+                      size={16}
+                      color={selectedBudget ? "#FFFFFF" : "#9CA3AF"}
+                      style={{ marginLeft: 8 }}
+                    />
+                  </>
+                )}
+              </TouchableOpacity>
+            </View>
+          </View>
+        </>
+      )}
+
+      {/* ── Swap / Add stop modal ── */}
+      <Modal
+        visible={swapModalVisible}
+        transparent
+        animationType="slide"
+        onRequestClose={() => {
+          setSwapTarget(null);
+          setIsAddingStop(false);
+        }}
+      >
+        <TouchableOpacity
+          activeOpacity={1}
+          onPress={() => {
+            setSwapTarget(null);
+            setIsAddingStop(false);
+          }}
+          className="flex-1"
+          style={{ backgroundColor: "rgba(0,0,0,0.4)" }}
+        >
+          <TouchableOpacity
+            activeOpacity={1}
+            onPress={() => {}}
+            className="absolute bottom-0 left-0 right-0 rounded-t-3xl bg-white"
+            style={{ paddingBottom: 40 }}
+          >
+            {/* Handle */}
+            <View className="items-center pt-3 pb-4">
+              <View className="w-10 h-1 rounded-full bg-gray-200" />
+            </View>
+
+            <Text className="text-base font-bold text-dategen-dark px-5 mb-4">
+              {isAddingStop
+                ? "Add a stop"
+                : `Swap "${getStopType(currentSwapStopId ?? "")?.label ?? ""}" with...`}
+            </Text>
+
+            <ScrollView
+              showsVerticalScrollIndicator={false}
+              style={{ maxHeight: 380 }}
+              contentContainerStyle={{ paddingBottom: 8 }}
+            >
+              {STOP_CATEGORIES.map((cat) => {
+                const typesInCat = STOP_TYPES.filter(
+                  (s) => s.category === cat.id
+                );
+                return (
+                  <View key={cat.id} className="px-5 mb-4">
+                    <Text className="text-xs font-bold tracking-widest uppercase text-gray-400 mb-2">
+                      {cat.label}
+                    </Text>
+                    <View className="flex-row flex-wrap gap-2">
+                      {typesInCat.map((stopType) => {
+                        const isCurrentStop =
+                          swapTarget !== null &&
+                          stops[swapTarget] === stopType.id;
+                        return (
+                          <TouchableOpacity
+                            key={stopType.id}
+                            onPress={() => handleSelectStopType(stopType.id)}
+                            disabled={isCurrentStop}
+                            activeOpacity={0.75}
+                            className="flex-row items-center gap-1.5 rounded-full px-3 py-2"
+                            style={{
+                              backgroundColor: isCurrentStop
+                                ? "#F3F4F6"
+                                : "#FCE3EC",
+                              borderWidth: 1,
+                              borderColor: isCurrentStop
+                                ? "#E5E7EB"
+                                : "#F2C4CE",
+                            }}
+                          >
+                            <Ionicons
+                              name={stopType.icon as any}
+                              size={13}
+                              color={isCurrentStop ? "#9CA3AF" : "#C0496A"}
+                            />
+                            <Text
+                              className="text-xs font-semibold"
+                              style={{
+                                color: isCurrentStop ? "#9CA3AF" : "#C0496A",
+                              }}
+                            >
+                              {stopType.label}
+                            </Text>
+                          </TouchableOpacity>
+                        );
+                      })}
+                    </View>
+                  </View>
+                );
+              })}
+            </ScrollView>
+          </TouchableOpacity>
+        </TouchableOpacity>
+      </Modal>
+    </SafeAreaView>
+  );
+}

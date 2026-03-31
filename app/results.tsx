@@ -360,10 +360,7 @@ export default function Results() {
               <Ionicons name="checkmark-circle" size={14} color="#E8739A" />
             </View>
             <View className="flex-1">
-              <Text
-                className="text-xs font-bold tracking-widest uppercase mb-0.5"
-                style={{ color: "#E8739A" }}
-              >
+              <Text className="text-xs font-bold tracking-widest uppercase mb-0.5 text-dategen-accent">
                 Why it's recommended
               </Text>
               <Text
@@ -384,8 +381,8 @@ export default function Results() {
               })
             }
             activeOpacity={0.8}
-            className="rounded-full flex-row items-center justify-center"
-            style={{ height: 44, backgroundColor: "#FCE3EC" }}
+            className="rounded-full flex-row items-center justify-center bg-dategen-pink"
+            style={{ height: 44 }}
           >
             <Text className="text-sm font-bold text-dategen-dark mr-1">
               Plan this Date
@@ -496,8 +493,7 @@ export default function Results() {
             </Text>
             <TouchableOpacity
               onPress={() => router.back()}
-              className="rounded-2xl px-6 py-3"
-              style={{ backgroundColor: "#1A1A2E" }}
+              className="rounded-2xl px-6 py-3 bg-dategen-dark"
             >
               <Text className="text-white font-bold">Go back</Text>
             </TouchableOpacity>

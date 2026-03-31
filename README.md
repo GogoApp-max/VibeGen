@@ -1,21 +1,22 @@
-# VibeGen - AI-Powered Destination Recommendations
+# DateGen — AI-Powered Date Spot Selector
 
-A React Native mobile app built with Expo that uses AI to generate personalized destination recommendations based on your preferences.
+A React Native mobile app built with Expo that eliminates decision anxiety when choosing a date spot. Pick a date scenario, a neighborhood, and a budget — get 3 curated, scenario-matched recommendations instantly.
 
 ## Features
 
-- 🗺️ **Interactive Map Selection**: Tap on the map to select your location
-- 🎯 **Category Selection**: Choose from various place categories
-- 🎨 **Style/Vibe Selection**: Select the atmosphere you're looking for
-- 🤖 **AI-Powered Recommendations**: Get personalized recommendations using Gemini API
-- 💾 **Save & Share**: Bookmark favorites and share recommendations
+- 🎯 **6 Date Scenarios**: First Date, Late Night, Rainy Date, Casual, Anniversary, Activity Date
+- 🤖 **AI-Powered Curation**: Gemini AI generates scenario-specific spot recommendations
+- 🗂️ **Complete Spot Profiles**: Every recommendation includes About, Why It's Recommended, Quick Info, Contact & Hours, a Backup Spot, and Conversation Starters
+- 🗓️ **Date Night Planner**: Multi-stop itinerary builder for a full evening
+- 💾 **Save Spots & Plans**: Bookmark individual spots or full date plans (Pro)
+- 🔐 **Google Auth**: Sign in with Google via Supabase
 
 ## Setup
 
 ### Prerequisites
 
 - Node.js (v18 or higher)
-- Expo CLI
+- Expo CLI (`npm install -g expo-cli`)
 - iOS Simulator / Android Emulator or physical device
 
 ### Installation
@@ -35,9 +36,7 @@ EXPO_PUBLIC_GEMINI_API_KEY=your_gemini_api_key_here
 EXPO_PUBLIC_GOOGLE_MAPS_API_KEY=your_google_maps_api_key_here
 EXPO_PUBLIC_SUPABASE_URL=your_supabase_project_url
 EXPO_PUBLIC_SUPABASE_ANON_KEY=your_supabase_anon_key
-
-# Backend URL for receipt verification (IAP)
-EXPO_PUBLIC_BACKEND_URL=http://localhost:3000
+EXPO_PUBLIC_REVENUECAT_API_KEY=your_revenuecat_api_key
 ```
 
 ### Getting API Keys
@@ -46,122 +45,39 @@ EXPO_PUBLIC_BACKEND_URL=http://localhost:3000
 
 1. Go to [Google AI Studio](https://makersuite.google.com/app/apikey)
 2. Create a new API key
-3. Add it to your `.env` file as `EXPO_PUBLIC_GEMINI_API_KEY`
+3. Add it to `.env` as `EXPO_PUBLIC_GEMINI_API_KEY`
 
 #### Google Maps API Key
 
-**Step-by-Step Guide:**
+1. Go to [Google Cloud Console](https://console.cloud.google.com/) and create a project
+2. Enable these APIs: Maps SDK for iOS, Maps SDK for Android, Geocoding API, Places API
+3. Create an API key under APIs & Services → Credentials
+4. Restrict the key to your bundle ID: `com.gogoapps.vibegen`
+5. Add to `.env` as `EXPO_PUBLIC_GOOGLE_MAPS_API_KEY`
 
-1. **Create a Google Cloud Account**
-
-   - Go to [Google Cloud Console](https://console.cloud.google.com/)
-   - Sign in with your Google account (or create one if needed)
-
-2. **Create a New Project**
-
-   - Click on the project dropdown at the top
-   - Click "New Project"
-   - Enter a project name (e.g., "VibeGen Maps")
-   - Click "Create"
-   - Wait for the project to be created and select it
-
-3. **Enable Required APIs**
-
-   - In the left sidebar, go to "APIs & Services" > "Library"
-   - Search for and enable these APIs:
-     - **Maps SDK for Android** (for Android app)
-     - **Maps SDK for iOS** (for iOS app)
-     - **Geocoding API** (for converting addresses to coordinates and vice versa)
-     - **Places API** (REQUIRED for location search/autocomplete - this is what you're missing!)
-     - **Places API (New)** (if available, also enable this)
-   - Click "Enable" for each API
-
-4. **Create an API Key**
-
-   - Go to "APIs & Services" > "Credentials"
-   - Click "Create Credentials" > "API Key"
-   - Copy the API key that appears (you'll see a warning - we'll secure it next)
-
-5. **Secure Your API Key (Recommended)**
-
-   - Click "Restrict Key" on the API key you just created
-   - Under "Application restrictions":
-     - For Android: Select "Android apps" and add your package name: `com.wanxiaohan.vibegen`
-     - For iOS: Select "iOS apps" and add your bundle ID: `com.wanxiaohan.vibegen`
-   - Under "API restrictions":
-     - Select "Restrict key"
-     - Choose only the APIs you enabled:
-       - Maps SDK for Android
-       - Maps SDK for iOS
-       - Geocoding API
-       - Places API
-       - Places API (New) (if enabled)
-   - Click "Save"
-
-6. **Set Up Billing (Required)**
-
-   - Google Maps APIs require a billing account (but they have a free tier)
-   - Go to "Billing" in the left sidebar
-   - Link a billing account (credit card required)
-   - **Free Tier**: Google provides $200/month free credit, which covers:
-     - 28,000 map loads per month
-     - 40,000 geocoding requests per month
-     - This is usually enough for development and small apps
-
-7. **Add API Key to Your Project**
-
-   - Create a `.env` file in your project root (if it doesn't exist)
-   - Add your API key:
-     ```env
-     EXPO_PUBLIC_GOOGLE_MAPS_API_KEY=your_api_key_here
-     ```
-   - **Important**: Never commit your `.env` file to git! Make sure `.env` is in your `.gitignore`
-
-8. **For Production Builds**
-   - For Android: The API key will be automatically used from your `.env` file
-   - For iOS: You may also need to add it to `app.json` under `ios.config.googleMapsApiKey` (optional, as Expo handles it automatically)
+**Note:** Google provides $200/month free credit, which covers typical development usage.
 
 **Troubleshooting:**
-
-- If maps don't load: Check that all required APIs are enabled
-- If you see "REQUEST_DENIED" error: Make sure **Places API** is enabled in Google Cloud Console
-- If location search shows no results: Verify Places API is enabled and billing is set up
-- If geocoding doesn't work: Verify Geocoding API is enabled and billing is set up
-- If you see "API key not valid": Check that the key is correctly copied to `.env`
-- Restart your Expo dev server after adding the API key: `npm start`
+- Maps not loading → check all required APIs are enabled
+- `REQUEST_DENIED` error → make sure Places API is enabled and billing is set up
+- Restart Expo dev server after adding the key: `npm start`
 
 #### Supabase Setup
 
 1. Go to [Supabase](https://supabase.com/) and create a new project
-2. Navigate to Project Settings > API
-3. Copy your Project URL and add it to `.env` as `EXPO_PUBLIC_SUPABASE_URL`
-4. Copy your `anon` public key and add it to `.env` as `EXPO_PUBLIC_SUPABASE_ANON_KEY`
-5. Enable Email authentication in Authentication > Providers > Email
+2. Navigate to Project Settings → API
+3. Copy your Project URL → `EXPO_PUBLIC_SUPABASE_URL`
+4. Copy your `anon` public key → `EXPO_PUBLIC_SUPABASE_ANON_KEY`
+5. Enable Google OAuth in Authentication → Providers → Google
+6. Add `vibegen://` as a redirect URL in Authentication → URL Configuration
 
-#### In-App Purchase Setup (For Subscriptions)
+#### RevenueCat Setup (Subscriptions)
 
-See [IAP_IMPLEMENTATION_GUIDE.md](./IAP_IMPLEMENTATION_GUIDE.md) for detailed step-by-step instructions.
-
-**Quick Setup:**
-
-1. **iOS**: Set up products in [App Store Connect](https://appstoreconnect.apple.com)
-
-   - Go to your app → Features → In-App Purchases
-   - Create Auto-Renewable Subscriptions for each plan
-   - Copy Product IDs (e.g., `com.wanxiaohan.vibegen.basic.monthly`)
-
-2. **Android**: Set up products in [Google Play Console](https://play.google.com/console)
-
-   - Go to your app → Monetize → Subscriptions
-   - Create subscription products
-   - Use same Product IDs as iOS (or different, your choice)
-
-3. **Backend**: Set up receipt verification server (see `backend-example/` folder)
-   - Verify iOS receipts with Apple
-   - Verify Android purchases with Google Play
-   - Update subscription status in your database
-
-**Important**: Product IDs in `services/iap.ts` must match your App Store Connect and Google Play Console products.
+1. Create an account at [RevenueCat](https://www.revenuecat.com/)
+2. Create a new project and link your iOS app (bundle ID: `com.gogoapps.vibegen`)
+3. Set up your products in App Store Connect first (auto-renewable subscriptions)
+4. Add the products to RevenueCat and configure entitlements
+5. Copy your public SDK key → `EXPO_PUBLIC_REVENUECAT_API_KEY`
 
 ### Running the App
 
@@ -176,49 +92,94 @@ npm run ios
 npm run android
 ```
 
+### Building for Production (EAS)
+
+```bash
+# Install EAS CLI
+npm install -g eas-cli
+
+# Log in
+eas login
+
+# Build for iOS (production)
+eas build --platform ios --profile production
+
+# Submit to App Store
+eas submit --platform ios --latest
+```
+
 ## Project Structure
 
 ```
-├── app/                    # Expo Router pages
-│   ├── (tabs)/            # Tab navigation screens
-│   │   ├── index.tsx      # Discover/Home screen
-│   │   └── collection.tsx # Saved items
-│   └── results.tsx        # Results modal
-├── components/            # Reusable components
-│   └── discover/         # Discovery screen components
-├── services/             # API services
-│   └── gemini.ts         # Gemini API integration
-├── utils/                # Utility functions
-│   ├── geocoding.ts      # Geocoding utilities
-│   └── arrayUtils.ts     # Array helpers
-└── constants/            # App constants
-    └── discover.ts      # Discovery constants
+app/
+  (tabs)/
+    index.tsx          # Home — scenario grid + Generate button
+    collection.tsx     # Saved spots and date plans
+    template.tsx       # Date night planner (multi-stop itinerary)
+    setting.tsx        # Profile, subscription, settings
+  index.tsx            # Splash / auth redirect
+  signin.tsx           # Google OAuth screen
+  preferences.tsx      # Step 1+2 inputs (neighborhood, budget)
+  template-preferences.tsx  # Itinerary planner inputs
+  results.tsx          # AI-generated spot recommendations
+  itinerary-results.tsx     # Generated multi-stop itinerary
+  details.tsx          # Single spot detail view
+  subscription.tsx     # Monthly subscription paywall
+  subscription-yearly.tsx   # Yearly subscription paywall
+  help-center.tsx      # FAQ
+  send-feedback.tsx    # Feedback form
+  help-center.tsx      # In-app FAQ
+
+components/
+  discover/
+    ScenarioCard.tsx   # Individual scenario card (2x2 grid)
+    GenerateButton.tsx # Bottom CTA row
+    FullScreenMap.tsx  # Location picker modal
+  settings/            # Settings rows, header
+  common/              # Shared components (ConfirmationDialog, NotificationsModal)
+
+services/
+  gemini.ts            # Gemini API prompt + response handling
+  savedItems.ts        # Supabase CRUD for saved spots
+  savedItineraries.ts  # Supabase CRUD for saved plans
+  revenuecat.ts        # RevenueCat subscription helpers
+  itinerary.ts         # Itinerary generation logic
+
+utils/
+  rateLimiter.ts
+  monthlyRequestTracker.ts
+  geocoding.ts
+
+constants/             # Static data (scenarios, templates, stop types)
+lib/
+  supabase.ts          # Supabase client singleton
 ```
 
 ## How It Works
 
-1. **User Input**: Select categories, styles, number of spots, and location
-2. **AI Processing**: The app sends parameters to Gemini API with:
-   - System instructions defining AI role
-   - User query with preferences
-   - JSON schema for structured output
-   - Google Search grounding for real-time information
-3. **Results Display**: AI-generated recommendations are displayed with:
-   - Place name and description
-   - Address and tags
-   - Category information
-   - Save and dismiss options
+1. **User selects a scenario** (e.g. First Date, Anniversary) from the home grid
+2. **Preferences screen**: choose neighborhood + budget tier (Budget / Mid-Range / Treat Night)
+3. **Gemini API** is called with the scenario + location context
+4. **Results screen** shows 3 curated spots, each with a badge (Magic Match / Top Choice / Dreamy Find)
+5. **Detail screen** shows the full 6-section profile for each spot
+6. **Save** spots or full plans to the Collection tab (Pro feature)
 
 ## Technologies
 
-- **React Native** - Mobile framework
-- **Expo** - Development platform
-- **Expo Router** - File-based routing
-- **NativeWind** - Tailwind CSS for React Native
-- **TypeScript** - Type safety
-- **Gemini API** - AI recommendations
-- **React Native Maps** - Map functionality
-- **Supabase** - Authentication and backend services
+- **React Native 0.81** + **Expo SDK 54**
+- **Expo Router 6** — file-based routing
+- **NativeWind 4** + **Tailwind CSS 3** — utility-first styling
+- **TypeScript 5.9**
+- **Supabase** — Google OAuth + Postgres database
+- **Google Gemini API** — AI recommendation generation
+- **RevenueCat** — subscription and paywall management
+- **React Native Maps** — location display
+
+## Subscription Plans
+
+- **Free**: 3 AI recommendations per month
+- **Pro Monthly**: $2.99/month — unlimited recommendations, saves, and location searches
+- **Pro Yearly**: $29.99/year — same as monthly, save 16%
 
 ## License
 

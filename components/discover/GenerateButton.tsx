@@ -45,15 +45,15 @@ export function GenerateButton({
         >
           {isGenerating ? (
             <>
-              <ActivityIndicator size="small" color="#9B4F6A" />
-              <Text className="text-sm font-bold ml-2" style={{ color: "#9B4F6A" }}>
+              <ActivityIndicator size="small" color="#E8739A" />
+              <Text className="text-sm font-bold ml-2 text-dategen-accentDark">
                 Finding spots...
               </Text>
             </>
           ) : (
             <>
-              <Ionicons name="sparkles" size={18} color="#9B4F6A" />
-              <Text className="text-base font-bold ml-2" style={{ color: "#1A1A2E" }}>
+              <Ionicons name="sparkles" size={18} color="#C0496A" />
+              <Text className="text-base font-bold ml-2 text-dategen-dark">
                 Generate Magic
               </Text>
             </>
@@ -76,7 +76,7 @@ export function GenerateButton({
           }}
         >
           <Ionicons name="heart" size={16} color="#E8739A" />
-          <Text className="text-xs font-bold ml-1.5" style={{ color: "#1A1A2E" }}>
+          <Text className="text-xs font-bold ml-1.5 text-dategen-dark">
             {locationLabel}
           </Text>
         </TouchableOpacity>

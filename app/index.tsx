@@ -8,7 +8,7 @@ export default function Index() {
   if (isLoading) {
     return (
       <View className="flex-1 items-center justify-center bg-gray-50">
-        <ActivityIndicator size="large" color="bg-primary-blue" />
+        <ActivityIndicator size="large" color="#E8739A" />
       </View>
     );
   }

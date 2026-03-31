@@ -41,9 +41,9 @@ export default function SendFeedback() {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
 
     try {
-      const subject = encodeURIComponent("VibeGen App Feedback");
+      const subject = encodeURIComponent("DateGen App Feedback");
       const body = encodeURIComponent(
-        `Hello VibeGen Team,\n\n${feedback}\n\n---\nApp Version: ${appVersion}\nDevice: ${deviceInfo}\nUser: ${
+        `Hello DateGen Team,\n\n${feedback}\n\n---\nApp Version: ${appVersion}\nDevice: ${deviceInfo}\nUser: ${
           user?.email || "Not signed in"
         }\n`
       );
@@ -73,7 +73,7 @@ export default function SendFeedback() {
   };
 
   return (
-    <View className="flex-1 bg-gray-50">
+    <View className="flex-1 bg-dategen-bg">
       <SettingsHeader title="Send Feedback" showBackButton={true} />
       <KeyboardAvoidingView
         className="flex-1"
@@ -83,60 +83,65 @@ export default function SendFeedback() {
         <ScrollView
           className="flex-1"
           contentContainerStyle={{
-            padding: 20,
-            paddingBottom: insets.bottom + 20,
+            paddingHorizontal: 20,
+            paddingTop: 8,
+            paddingBottom: insets.bottom + 24,
           }}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
         >
           <View className="mb-6">
-            <Text className="text-2xl font-bold text-gray-900 mb-2">
+            <Text className="text-2xl font-extrabold text-dategen-dark">
               We&apos;d love to hear from you!
             </Text>
-            <Text className="text-base text-gray-600">
-              Your feedback helps us improve VibeGen. Share your thoughts,
-              suggestions, or report any issues you&apos;ve encountered.
+            <Text className="text-sm text-gray-400 mt-1">
+              Share thoughts, suggestions, or report an issue.
             </Text>
           </View>
 
-          <View className="mb-6">
-            <Text className="text-base font-semibold text-gray-900 mb-2">
+          <View className="mb-4">
+            <Text className="text-xs font-bold tracking-widest uppercase text-dategen-accent mb-2">
               Your Feedback
             </Text>
             <TextInput
-              className="bg-white rounded-xl p-4 border border-gray-200 text-base text-gray-900 min-h-[200px]"
+              className="bg-white rounded-2xl p-4 text-sm text-dategen-dark min-h-[180px]"
               style={{
                 textAlignVertical: "top",
+                borderWidth: 1,
+                borderColor: "#F3E8EE",
                 fontFamily: Platform.select({
                   ios: "System",
                   android: "Roboto",
                 }),
               }}
               placeholder="Tell us what you think..."
-              placeholderTextColor="#9CA3AF"
+              placeholderTextColor="#D1B8C0"
               multiline
               numberOfLines={8}
               value={feedback}
               onChangeText={setFeedback}
               editable={!isSubmitting}
             />
-            <Text className="text-sm text-gray-500 mt-2">
+            <Text className="text-xs text-gray-400 mt-1.5 text-right">
               {feedback.length} characters
             </Text>
           </View>
 
-          <View className="mb-6 bg-blue-50 rounded-xl p-4 border border-blue-200">
-            <View className="flex-row items-start">
-              <Ionicons name="information-circle" size={20} color="#3B82F6" />
-              <View className="ml-3 flex-1">
-                <Text className="text-sm font-semibold text-blue-900 mb-1">
+          <View
+            className="mb-6 bg-dategen-pink rounded-2xl p-4"
+          >
+            <View className="flex-row items-start gap-3">
+              <View className="w-8 h-8 rounded-xl bg-white items-center justify-center">
+                <Ionicons name="information-circle" size={18} color="#E8739A" />
+              </View>
+              <View className="flex-1">
+                <Text className="text-sm font-bold text-dategen-accentDark mb-1">
                   What happens next?
                 </Text>
-                <Text className="text-sm text-blue-800 leading-5">
-                  Tapping &quot;Send Feedback&quot; will open your email app
-                  with a pre-filled message. You can review and edit it before
-                  sending. Your app version and device information will be
-                  included to help us better assist you.
+                <Text className="text-sm text-dategen-accentDark/70 leading-5">
+                  Tapping &quot;Send Feedback&quot; opens your email app with a
+                  pre-filled message. Your app version and device info will be
+                  included automatically.
                 </Text>
               </View>
             </View>
@@ -145,38 +150,50 @@ export default function SendFeedback() {
           <TouchableOpacity
             onPress={handleSendFeedback}
             disabled={isSubmitting || !feedback.trim()}
-            activeOpacity={0.7}
-            className={`rounded-xl py-4 px-6 flex-row items-center justify-center ${
-              isSubmitting || !feedback.trim() ? "bg-gray-300" : "bg-tab-active"
+            activeOpacity={0.82}
+            className={`rounded-2xl flex-row items-center justify-center ${
+              isSubmitting || !feedback.trim() ? "bg-gray-200" : "bg-dategen-dark"
             }`}
+            style={{ height: 56 }}
           >
             {isSubmitting ? (
               <>
-                <Ionicons name="hourglass-outline" size={20} color="#FFFFFF" />
-                <Text className="text-white font-semibold text-base ml-2">
+                <Ionicons name="hourglass-outline" size={20} color={isSubmitting || !feedback.trim() ? "#9CA3AF" : "#FFFFFF"} />
+                <Text className={`font-bold text-base ml-2 ${isSubmitting || !feedback.trim() ? "text-gray-400" : "text-white"}`}>
                   Opening Email...
                 </Text>
               </>
             ) : (
               <>
-                <Ionicons name="mail-outline" size={20} color="#FFFFFF" />
-                <Text className="text-white font-semibold text-base ml-2">
+                <Ionicons name="mail-outline" size={20} color={!feedback.trim() ? "#9CA3AF" : "#E8739A"} />
+                <Text className={`font-bold text-base ml-2 ${!feedback.trim() ? "text-gray-400" : "text-white"}`}>
                   Send Feedback
                 </Text>
               </>
             )}
           </TouchableOpacity>
 
-          <View className="mt-6 bg-white rounded-xl p-4 border border-gray-200">
-            <View className="flex-row items-start">
-              <Ionicons name="mail" size={20} color="#6B7280" />
-              <View className="ml-3 flex-1">
-                <Text className="text-sm font-semibold text-gray-900 mb-1">
+          <View
+            className="mt-5 bg-white rounded-2xl p-4"
+            style={{
+              shadowColor: "#000",
+              shadowOffset: { width: 0, height: 1 },
+              shadowOpacity: 0.04,
+              shadowRadius: 6,
+              elevation: 1,
+            }}
+          >
+            <View className="flex-row items-center gap-3">
+              <View className="w-9 h-9 rounded-xl bg-dategen-pink items-center justify-center">
+                <Ionicons name="mail" size={18} color="#E8739A" />
+              </View>
+              <View className="flex-1">
+                <Text className="text-sm font-bold text-dategen-dark mb-0.5">
                   Prefer to email directly?
                 </Text>
-                <Text className="text-sm text-gray-600">
-                  You can also send us an email directly at{" "}
-                  <Text className="font-semibold text-primary-blue">
+                <Text className="text-sm text-gray-400">
+                  Reach us at{" "}
+                  <Text className="font-semibold text-dategen-accent">
                     gogoapps29@gmail.com
                   </Text>
                 </Text>
