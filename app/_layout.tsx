@@ -12,8 +12,8 @@ function RootLayoutNav() {
 
   if (isLoading) {
     return (
-      <View className="flex-1 items-center justify-center bg-gray-50">
-        <ActivityIndicator size="large" color="#4A90E2" />
+      <View className="flex-1 items-center justify-center bg-dategen-bg">
+        <ActivityIndicator size="large" color="#E8739A" />
       </View>
     );
   }

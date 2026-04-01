@@ -29,13 +29,6 @@ export const SCENARIOS: Scenario[] = [
     image: require("@/assets/images/rainy-date.png"),
   },
   {
-    id: "special-day",
-    label: "Special Day",
-    subtitle: "Impressive & memorable",
-    icon: "gift-outline",
-    image: require("@/assets/images/special-day.png"),
-  },
-  {
     id: "casual",
     label: "Casual Date",
     subtitle: "Easy & effortless",

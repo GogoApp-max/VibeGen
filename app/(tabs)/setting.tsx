@@ -1,7 +1,6 @@
 import { SettingsHeader } from "@/components/settings/SettingsHeader";
 import { SettingsItem } from "@/components/settings/SettingsItem";
 import { SettingsSection } from "@/components/settings/SettingsSection";
-import { RevenueCatPaywall } from "@/components/subscription/RevenueCatPaywall";
 import { useAuth } from "@/contexts/AuthContext";
 import { useRevenueCat } from "@/contexts/RevenueCatContext";
 import { getMonthlyRequestStatus } from "@/utils/monthlyRequestTracker";
@@ -39,7 +38,6 @@ export default function Setting() {
     isLoading: revenueCatLoading,
     restoreUserPurchases,
   } = useRevenueCat();
-  const [showPaywall, setShowPaywall] = useState(false);
   const [monthlyRequestStatus, setMonthlyRequestStatus] = useState<{
     remaining: number;
     limit: number;
@@ -88,9 +86,7 @@ export default function Setting() {
     try {
       setIsRestoring(true);
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-      const previousTier = subscriptionTier;
       await restoreUserPurchases();
-      await new Promise((resolve) => setTimeout(resolve, 300));
       if (subscriptionTier === "PRO") {
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
         Alert.alert(
@@ -172,9 +168,7 @@ export default function Setting() {
               style={{ overflow: "hidden" }}
             >
               {/* Avatar */}
-              <View
-              className="w-16 h-16 rounded-2xl items-center justify-center mr-4 bg-dategen-accent"
-              >
+              <View className="w-16 h-16 rounded-2xl items-center justify-center mr-4 bg-dategen-accent">
                 <Text className="text-2xl font-extrabold text-white">
                   {userName.charAt(0).toUpperCase()}
                 </Text>
@@ -232,7 +226,12 @@ export default function Setting() {
           >
             <Image
               source={require("../../assets/images/mascot-neutral.png")}
-              style={{ width: 72, height: 72, marginBottom: 12 }}
+              style={{
+                width: 72,
+                height: 72,
+                marginBottom: 12,
+                borderRadius: 20,
+              }}
               contentFit="contain"
             />
             <Text className="text-base font-bold text-dategen-dark mb-1">
@@ -323,8 +322,8 @@ export default function Setting() {
               <TouchableOpacity
                 onPress={handleSubscriptionPress}
                 activeOpacity={0.82}
-              className="rounded-2xl flex-row items-center justify-center mb-2 bg-dategen-dark"
-              style={{ height: 48 }}
+                className="rounded-2xl flex-row items-center justify-center mb-2 bg-dategen-dark"
+                style={{ height: 48 }}
               >
                 <Ionicons name="sparkles" size={16} color="#E8739A" />
                 <Text className="text-white font-bold text-sm ml-2">
@@ -487,11 +486,6 @@ export default function Setting() {
         </View>
       </ScrollView>
 
-      <RevenueCatPaywall
-        visible={showPaywall}
-        onClose={() => setShowPaywall(false)}
-        onPurchaseComplete={() => {}}
-      />
     </View>
   );
 }

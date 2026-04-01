@@ -28,6 +28,12 @@ export interface ItineraryVenue {
   conversationStarters?: string[];
 }
 
+export interface TransitToNext {
+  mode: "walk" | "taxi" | "subway" | "bus" | "tram" | "other";
+  duration: string;
+  description?: string;
+}
+
 export interface ItineraryStop {
   stopType: string;
   primary: ItineraryVenue;
@@ -36,6 +42,7 @@ export interface ItineraryStop {
     description: string;
     address: string;
   };
+  transitToNext?: TransitToNext;
 }
 
 interface ItineraryResponse {
@@ -43,6 +50,7 @@ interface ItineraryResponse {
     stopType: string;
     primary: ItineraryVenue;
     backup: { name: string; description: string; address: string };
+    transitToNext?: TransitToNext;
   }>;
 }
 
@@ -55,7 +63,8 @@ You are an expert date itinerary planner. Rules:
 5. The stops follow logical time-of-day progression (e.g. cafe before dinner, bar after dinner).
 6. Each stop must have a backup venue (different name, same neighborhood, same category) as a fallback.
 7. Leave website/phone empty if not found. DO NOT invent data.
-8. Return ONLY raw JSON — no markdown, no code blocks:
+8. For transitToNext: choose mode realistically — "walk" if ≤15 min on foot, otherwise "subway", "bus", "taxi", or "tram". Set transitToNext to null for the last stop.
+9. Return ONLY raw JSON — no markdown, no code blocks:
 {
   "stops": [
     {
@@ -83,6 +92,11 @@ You are an expert date itinerary planner. Rules:
         "name": "Backup venue name",
         "description": "One sentence about the backup",
         "address": "Full address of the backup"
+      },
+      "transitToNext": {
+        "mode": "walk",
+        "duration": "8 min walk",
+        "description": "Head east along Omotesando-dori"
       }
     }
   ]
@@ -104,6 +118,7 @@ function buildItineraryQuery(
     `The sequence of stops is: ${stopLabels}. ` +
     `All venues must be close to each other (same neighborhood or within 15 minutes). ` +
     `Return exactly ${stopTypeIds.length} stops in the JSON, one per stop type listed. ` +
+    `Include realistic transit directions between consecutive stops (mode, duration, brief direction hint). ` +
     `Only include currently open venues rated 3.8 or higher. Return raw JSON only.`
   );
 }

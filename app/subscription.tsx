@@ -64,6 +64,7 @@ export default function Subscription() {
   const {
     packages,
     refreshCustomerInfo,
+    refreshOfferings,
     subscriptionTier,
     isLoading: revenueCatLoading,
     handlePurchase,
@@ -78,6 +79,13 @@ export default function Subscription() {
       router.replace("/signin");
     }
   }, [user, authLoading, router]);
+
+  // Re-fetch offerings on mount if packages didn't load at startup
+  useEffect(() => {
+    if (!revenueCatLoading && packages.length === 0) {
+      refreshOfferings();
+    }
+  }, [revenueCatLoading]);
 
   // Show loading state while checking auth
   if (authLoading) {
@@ -124,26 +132,37 @@ export default function Subscription() {
       return;
     }
 
-    // Find monthly PRO package
+    // Find monthly PRO package — try exact ID first
     let matchingPackage = findPackageByIdentifier(packages, PACKAGE_IDS.PRO_MONTHLY);
 
-    // Fallback: find any PRO monthly package
+    // Fallback 1: any package with "monthly" or "month" in the identifier
     if (!matchingPackage) {
       matchingPackage = packages.find((pkg) => {
-        const identifier = pkg.identifier.toLowerCase();
-        return (
-          identifier.includes("pro") &&
-          (identifier.includes("monthly") || identifier.includes("month"))
-        );
+        const id = pkg.identifier.toLowerCase();
+        return id.includes("monthly") || id.includes("month") || id === "$rc_monthly";
       });
     }
 
+    // Fallback 2: use RevenueCat's standard monthly package from the offering
     if (!matchingPackage) {
+      matchingPackage = packages.find(
+        (pkg) => pkg.packageType === "MONTHLY" || (pkg as any).packageType === "monthly",
+      );
+    }
+
+    // Fallback 3: first available package (last resort)
+    if (!matchingPackage && packages.length > 0) {
+      matchingPackage = packages[0];
+    }
+
+    if (!matchingPackage) {
+      // Attempt one more offerings refresh before giving up
+      await refreshOfferings();
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
       Alert.alert(
         "Package Not Available",
-        "The subscription package is not available. Please try again later.",
-        [{ text: "OK" }]
+        "Could not load subscription packages. Please check your connection and try again.",
+        [{ text: "OK" }],
       );
       return;
     }

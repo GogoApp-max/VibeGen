@@ -17,13 +17,13 @@ interface AccentStyle {
 }
 
 const SCENARIO_ACCENTS: Record<string, AccentStyle> = {
-  "first-date": { iconColor: "#E8739A", iconBg: "#FCEEF4" },
-  "late-night": { iconColor: "#7B68EE", iconBg: "#EEEEFF" },
-  "rainy-date": { iconColor: "#4A90E2", iconBg: "#EBF4FC" },
-  "special-day": { iconColor: "#F4A636", iconBg: "#FEF6EA" },
-  casual: { iconColor: "#4CAF82", iconBg: "#EBF7F2" },
-  anniversary: { iconColor: "#E05C7B", iconBg: "#FCEEF4" },
-  "make-together": { iconColor: "#2AA87E", iconBg: "#E8F7F2" },
+  "first-date": { iconColor: "#E8739A", iconBg: "#FFE4EE" }, // pink
+  "late-night": { iconColor: "#7B68EE", iconBg: "#E8E4FF" }, // violet
+  "rainy-date": { iconColor: "#3A9BE8", iconBg: "#DCF0FF" }, // sky blue
+  "special-day": { iconColor: "#F4A636", iconBg: "#FFF0D4" }, // amber
+  casual: { iconColor: "#3DB87A", iconBg: "#D4F7E6" }, // green
+  anniversary: { iconColor: "#E05C3A", iconBg: "#FFE4DC" }, // red-orange
+  "make-together": { iconColor: "#C07BD0", iconBg: "#F5E4FF" }, // lavender
 };
 
 const DEFAULT_ACCENT: AccentStyle = { iconColor: "#C0496A", iconBg: "#FCEEF4" };
@@ -55,7 +55,7 @@ export function ScenarioCard({
         }}
       >
         {/* Ribbon — top-right corner, rotated 45°, bleeds outside card */}
-        <Image
+        {/* <Image
           source={RIBBON}
           style={{
             width: 44,
@@ -67,7 +67,7 @@ export function ScenarioCard({
             zIndex: 10,
           }}
           contentFit="contain"
-        />
+        /> */}
 
         {scenario.image ? (
           <View

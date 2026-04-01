@@ -24,6 +24,7 @@ interface RevenueCatContextType {
   currentOffering: PurchasesOffering | null;
   customerInfo: CustomerInfo | null;
   refreshCustomerInfo: () => Promise<void>;
+  refreshOfferings: () => Promise<void>;
   handlePurchase: (packageToBuy: PurchasesPackage) => Promise<void>;
   restoreUserPurchases: () => Promise<void>;
 }
@@ -223,6 +224,7 @@ export function RevenueCatProvider({
         currentOffering,
         customerInfo,
         refreshCustomerInfo,
+        refreshOfferings: loadOfferings,
         handlePurchase,
         restoreUserPurchases,
       }}

@@ -64,6 +64,7 @@ export default function SubscriptionYearly() {
   const {
     packages,
     refreshCustomerInfo,
+    refreshOfferings,
     subscriptionTier,
     isLoading: revenueCatLoading,
     handlePurchase,
@@ -78,6 +79,13 @@ export default function SubscriptionYearly() {
       router.replace("/signin");
     }
   }, [user, authLoading, router]);
+
+  // Re-fetch offerings on mount if packages didn't load at startup
+  useEffect(() => {
+    if (!revenueCatLoading && packages.length === 0) {
+      refreshOfferings();
+    }
+  }, [revenueCatLoading]);
 
   // Show loading state while checking auth
   if (authLoading) {
@@ -124,26 +132,37 @@ export default function SubscriptionYearly() {
       return;
     }
 
-    // Find yearly PRO package
+    // Find yearly PRO package — try exact ID first
     let matchingPackage = findPackageByIdentifier(packages, PACKAGE_IDS.PRO_YEARLY);
 
-    // Fallback: find any PRO yearly package
+    // Fallback 1: any package with "yearly", "year", or "annual" in the identifier
     if (!matchingPackage) {
       matchingPackage = packages.find((pkg) => {
-        const identifier = pkg.identifier.toLowerCase();
+        const id = pkg.identifier.toLowerCase();
         return (
-          identifier.includes("pro") &&
-          (identifier.includes("yearly") || identifier.includes("year") || identifier.includes("annual"))
+          id.includes("yearly") ||
+          id.includes("annual") ||
+          id.includes("year") ||
+          id === "$rc_annual"
         );
       });
     }
 
+    // Fallback 2: use RevenueCat's standard annual package type
     if (!matchingPackage) {
+      matchingPackage = packages.find(
+        (pkg) => pkg.packageType === "ANNUAL" || (pkg as any).packageType === "annual",
+      );
+    }
+
+    if (!matchingPackage) {
+      // Attempt one more offerings refresh before giving up
+      await refreshOfferings();
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
       Alert.alert(
         "Package Not Available",
-        "The subscription package is not available. Please try again later.",
-        [{ text: "OK" }]
+        "Could not load subscription packages. Please check your connection and try again.",
+        [{ text: "OK" }],
       );
       return;
     }

@@ -5,10 +5,13 @@ import {
   NOTIFICATIONS,
   NOTIFICATIONS_STORAGE_KEY,
 } from "@/constants/notifications";
+import { useAuth } from "@/contexts/AuthContext";
+import { useRevenueCat } from "@/contexts/RevenueCatContext";
+import { getMonthlyRequestStatus } from "@/utils/monthlyRequestTracker";
 import { Ionicons } from "@expo/vector-icons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Image } from "expo-image";
-import { useRouter } from "expo-router";
+import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import {
   Dimensions,
@@ -67,16 +70,33 @@ const TRENDING_CARDS: TrendingCard[] = [
 
 export default function Home() {
   const router = useRouter();
+  const { user } = useAuth();
+  const { subscriptionTier, isPro, isLoading: revenueCatLoading } = useRevenueCat();
   const [showAllScenarios, setShowAllScenarios] = useState(false);
   const [activeTrendingIndex, setActiveTrendingIndex] = useState(0);
   const [showNotifications, setShowNotifications] = useState(false);
   const [readIds, setReadIds] = useState<Set<string>>(new Set());
+  const [usageStatus, setUsageStatus] = useState<{
+    used: number;
+    remaining: number;
+    limit: number;
+  } | null>(null);
 
   useEffect(() => {
     AsyncStorage.getItem(NOTIFICATIONS_STORAGE_KEY).then((raw) => {
       if (raw) setReadIds(new Set(JSON.parse(raw) as string[]));
     });
   }, []);
+
+  useFocusEffect(
+    useCallback(() => {
+      if (!revenueCatLoading && !isPro) {
+        getMonthlyRequestStatus(user?.id || null, subscriptionTier || "FREE").then(
+          setUsageStatus,
+        );
+      }
+    }, [revenueCatLoading, isPro, user?.id, subscriptionTier]),
+  );
 
   const unreadCount = NOTIFICATIONS.filter((n) => !readIds.has(n.id)).length;
 
@@ -159,6 +179,52 @@ export default function Home() {
             <Text className="text-sm text-gray-400 mt-2 font-medium">
               Get 3 safe & impressive spots instantly.
             </Text>
+            {!isPro && usageStatus && usageStatus.used > 0 && (
+              <TouchableOpacity
+                onPress={() => router.push("/subscription")}
+                activeOpacity={0.75}
+                className="flex-row items-center gap-1.5 self-start mt-3"
+              >
+                <View
+                  className="flex-row items-center gap-1.5 rounded-full px-3 py-1.5"
+                  style={{
+                    backgroundColor:
+                      usageStatus.remaining === 0
+                        ? "#FEE2E2"
+                        : usageStatus.remaining === 1
+                          ? "#FEF3C7"
+                          : "#F3F4F6",
+                  }}
+                >
+                  <Ionicons
+                    name="flash"
+                    size={11}
+                    color={
+                      usageStatus.remaining === 0
+                        ? "#DC2626"
+                        : usageStatus.remaining === 1
+                          ? "#D97706"
+                          : "#9CA3AF"
+                    }
+                  />
+                  <Text
+                    className="text-xs font-semibold"
+                    style={{
+                      color:
+                        usageStatus.remaining === 0
+                          ? "#DC2626"
+                          : usageStatus.remaining === 1
+                            ? "#D97706"
+                            : "#6B7280",
+                    }}
+                  >
+                    {usageStatus.remaining === 0
+                      ? "No free plans left this month · Go Pro →"
+                      : `${usageStatus.used} of ${usageStatus.limit} free plans used · Go Pro →`}
+                  </Text>
+                </View>
+              </TouchableOpacity>
+            )}
           </View>
         </View>
         {/* Trending cards */}
@@ -235,11 +301,11 @@ export default function Home() {
             <Text className="text-lg font-bold text-dategen-dark">
               What's the vibe?
             </Text>
-            <TouchableOpacity onPress={() => setShowAllScenarios((v) => !v)}>
+            {/* <TouchableOpacity onPress={() => setShowAllScenarios((v) => !v)}>
               <Text className="text-sm font-semibold text-dategen-accent">
                 {showAllScenarios ? "Show less" : "See all"}
               </Text>
-            </TouchableOpacity>
+            </TouchableOpacity> */}
           </View>
 
           <View className="gap-3">

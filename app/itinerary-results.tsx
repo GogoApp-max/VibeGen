@@ -1,19 +1,37 @@
-import { useAuth } from "@/contexts/AuthContext";
 import { getStopType } from "@/constants/stopTypes";
-import { ItineraryStop } from "@/services/itinerary";
+import { useAuth } from "@/contexts/AuthContext";
+import { ItineraryStop, TransitToNext } from "@/services/itinerary";
 import { deleteItinerary, saveItinerary } from "@/services/savedItineraries";
 import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import {
   Alert,
+  Linking,
   ScrollView,
   Text,
   TouchableOpacity,
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+
+function transitIcon(mode: TransitToNext["mode"]): string {
+  switch (mode) {
+    case "walk":
+      return "walk-outline";
+    case "taxi":
+      return "car-outline";
+    case "subway":
+      return "subway-outline";
+    case "bus":
+      return "bus-outline";
+    case "tram":
+      return "train-outline";
+    default:
+      return "navigate-outline";
+  }
+}
 
 export default function ItineraryResults() {
   const router = useRouter();
@@ -35,12 +53,14 @@ export default function ItineraryResults() {
   const location = params.location ?? "";
   const budget = params.budget ?? "";
 
-  const [expandedBackups, setExpandedBackups] = useState<Set<number>>(new Set());
+  const [expandedBackups, setExpandedBackups] = useState<Set<number>>(
+    new Set(),
+  );
   const [failedImages, setFailedImages] = useState<Set<string>>(new Set());
   const [isSaving, setIsSaving] = useState(false);
   // currentSavedId tracks the Supabase row ID — non-null means the plan is saved
   const [currentSavedId, setCurrentSavedId] = useState<string | null>(
-    params.savedItineraryId ?? null
+    params.savedItineraryId ?? null,
   );
 
   const isSaved = currentSavedId !== null;
@@ -73,11 +93,14 @@ export default function ItineraryResults() {
                 await deleteItinerary(currentSavedId);
                 setCurrentSavedId(null);
               } catch (error: any) {
-                Alert.alert("Error", error?.message || "Failed to remove plan.");
+                Alert.alert(
+                  "Error",
+                  error?.message || "Failed to remove plan.",
+                );
               }
             },
           },
-        ]
+        ],
       );
       return;
     }
@@ -93,7 +116,10 @@ export default function ItineraryResults() {
         stops,
       });
       setCurrentSavedId(newId);
-      Alert.alert("Saved!", "Your date plan has been saved to your collection.");
+      Alert.alert(
+        "Saved!",
+        "Your date plan has been saved to your collection.",
+      );
     } catch (error: any) {
       Alert.alert("Error", error?.message || "Failed to save plan.");
     } finally {
@@ -140,6 +166,17 @@ export default function ItineraryResults() {
         }),
       },
     });
+  };
+
+  const handleOpenInMaps = () => {
+    if (stops.length === 0) return;
+    const addresses = stops.map((s) => encodeURIComponent(s.primary.address));
+    const origin = addresses[0];
+    const destination = addresses[addresses.length - 1];
+    const waypoints = addresses.slice(1, -1).join("|");
+    let url = `https://www.google.com/maps/dir/?api=1&origin=${origin}&destination=${destination}`;
+    if (waypoints) url += `&waypoints=${waypoints}`;
+    Linking.openURL(url);
   };
 
   return (
@@ -215,233 +252,279 @@ export default function ItineraryResults() {
         {stops.length > 0 ? (
           <>
             {stops.map((stop, idx) => {
-              const stopType = getStopType(stop.stopType) ??
-                getStopType(
-                  stop.stopType.toLowerCase().replace(/\s+/g, "-")
-                );
+              const stopType =
+                getStopType(stop.stopType) ??
+                getStopType(stop.stopType.toLowerCase().replace(/\s+/g, "-"));
               const venue = stop.primary;
               const validImages = (venue.images ?? []).filter(
-                (url) => !failedImages.has(url)
+                (url) => !failedImages.has(url),
               );
               const hasImage = validImages.length > 0;
               const isLast = idx === stops.length - 1;
               const backupExpanded = expandedBackups.has(idx);
+              const transit = stop.transitToNext;
 
               return (
-                <View key={idx} className="flex-row">
-                  {/* Timeline spine */}
-                  <View className="items-center mr-4" style={{ width: 36 }}>
-                    {/* Step circle */}
-                    <View
-                      className="w-9 h-9 rounded-full items-center justify-center bg-dategen-pink"
-                      style={{ zIndex: 1 }}
-                    >
-                      {stopType ? (
-                        <Ionicons
-                          name={stopType.icon as any}
-                          size={16}
-                          color="#E8739A"
-                        />
-                      ) : (
-                        <Text className="text-sm font-bold text-dategen-accent">
-                          {idx + 1}
-                        </Text>
-                      )}
-                    </View>
-
-                    {/* Connector line */}
-                    {!isLast && (
+                <Fragment key={idx}>
+                  {/* ── Stop card row ── */}
+                  <View className="flex-row">
+                    {/* Timeline spine */}
+                    <View className="items-center mr-4" style={{ width: 36 }}>
+                      {/* Step circle */}
                       <View
-                        style={{
-                          width: 2,
-                          flex: 1,
-                          marginTop: 4,
-                          marginBottom: -4,
-                          backgroundColor: "#F2C4CE",
-                        }}
-                      />
-                    )}
-                  </View>
-
-                  {/* Card */}
-                  <View
-                    className="flex-1 mb-5"
-                    style={{
-                      borderRadius: 20,
-                      backgroundColor: "#FFFFFF",
-                      shadowColor: "#000",
-                      shadowOffset: { width: 0, height: 4 },
-                      shadowOpacity: 0.08,
-                      shadowRadius: 12,
-                      elevation: 4,
-                      overflow: "hidden",
-                    }}
-                  >
-                    {/* Stop type label */}
-                    <View
-                      className="flex-row items-center px-4 pt-3 pb-1 gap-1.5"
-                    >
-                      <Text className="text-xs font-bold tracking-widest uppercase text-dategen-accent">
-                        {stopType?.label ?? stop.stopType}
-                      </Text>
-                      <Text
-                        className="text-xs font-bold tracking-widest uppercase text-gray-300"
+                        className="w-9 h-9 rounded-full items-center justify-center bg-dategen-pink"
+                        style={{ zIndex: 1 }}
                       >
-                        · Stop {idx + 1}
-                      </Text>
-                    </View>
-
-                    {/* Hero image */}
-                    <View style={{ aspectRatio: 16 / 9, position: "relative" }}>
-                      {hasImage ? (
-                        <Image
-                          source={{ uri: validImages[0] }}
-                          style={{ width: "100%", height: "100%" }}
-                          contentFit="cover"
-                          transition={200}
-                          onError={() =>
-                            setFailedImages((prev) =>
-                              new Set(prev).add(validImages[0])
-                            )
-                          }
-                        />
-                      ) : (
-                        <View className="w-full h-full bg-gray-100 items-center justify-center">
+                        {stopType ? (
                           <Ionicons
-                            name="image-outline"
-                            size={36}
-                            color="#D1D5DB"
+                            name={stopType.icon as any}
+                            size={16}
+                            color="#E8739A"
                           />
-                        </View>
-                      )}
-
-                      {/* Vibe match badge */}
-                      {(venue.vibeMatch ?? 0) > 0 && (
-                        <View
-                          className="absolute top-3 right-3 flex-row items-center gap-1 rounded-full px-3 py-1.5"
-                          style={{ backgroundColor: "rgba(0,0,0,0.45)" }}
-                        >
-                          <Ionicons name="star" size={12} color="#FFB347" />
-                          <Text className="text-xs font-bold text-white">
-                            {((venue.vibeMatch ?? 0) / 20).toFixed(1)}
+                        ) : (
+                          <Text className="text-sm font-bold text-dategen-accent">
+                            {idx + 1}
                           </Text>
-                        </View>
+                        )}
+                      </View>
+
+                      {/* Connector line — fills full card row height */}
+                      {!isLast && (
+                        <View
+                          style={{
+                            width: 2,
+                            flex: 1,
+                            marginTop: 4,
+                            backgroundColor: "#F2C4CE",
+                          }}
+                        />
                       )}
                     </View>
 
-                    {/* Card body */}
-                    <View className="p-4">
-                      {/* Name + meta */}
-                      <Text
-                        className="text-base font-bold text-dategen-dark mb-0.5"
-                        numberOfLines={1}
-                      >
-                        {venue.name}
-                      </Text>
-                      <Text className="text-xs text-gray-400 mb-3">
-                        {[
-                          venue.estimatedCost,
-                          venue.crowdLevel,
-                          venue.distanceFromLocation,
-                        ]
-                          .filter(Boolean)
-                          .join(" · ")}
-                      </Text>
+                    {/* Card */}
+                    <View
+                      className="flex-1 mb-2"
+                      style={{
+                        borderRadius: 20,
+                        backgroundColor: "#FFFFFF",
+                        shadowColor: "#000",
+                        shadowOffset: { width: 0, height: 4 },
+                        shadowOpacity: 0.08,
+                        shadowRadius: 12,
+                        elevation: 4,
+                        overflow: "hidden",
+                      }}
+                    >
+                      {/* Stop type label */}
+                      <View className="flex-row items-center px-4 pt-3 pb-1 gap-1.5">
+                        <Text className="text-xs font-bold tracking-widest uppercase text-dategen-accent">
+                          {stopType?.label ?? stop.stopType}
+                        </Text>
+                        <Text className="text-xs font-bold tracking-widest uppercase text-gray-300">
+                          · Stop {idx + 1}
+                        </Text>
+                      </View>
 
-                      {/* Why recommended */}
-                      {venue.whyThisVibe ? (
-                        <View className="flex-row items-start gap-1.5 mb-3">
-                          <View className="mt-0.5">
+                      {/* Hero image */}
+                      <View
+                        style={{ aspectRatio: 16 / 9, position: "relative" }}
+                      >
+                        {hasImage ? (
+                          <Image
+                            source={{ uri: validImages[0] }}
+                            style={{ width: "100%", height: "100%" }}
+                            contentFit="cover"
+                            transition={200}
+                            onError={() =>
+                              setFailedImages((prev) =>
+                                new Set(prev).add(validImages[0]),
+                              )
+                            }
+                          />
+                        ) : (
+                          <View className="w-full h-full bg-gray-100 items-center justify-center">
                             <Ionicons
-                              name="checkmark-circle"
-                              size={14}
-                              color="#E8739A"
+                              name="image-outline"
+                              size={36}
+                              color="#D1D5DB"
                             />
                           </View>
-                          <Text
-                            className="text-sm text-gray-600 leading-5 flex-1"
-                            numberOfLines={2}
-                          >
-                            {venue.whyThisVibe.split(/[.!]/)[0].trim()}
-                          </Text>
-                        </View>
-                      ) : null}
+                        )}
 
-                      {/* Backup toggle */}
-                      {stop.backup?.name && (
-                        <TouchableOpacity
-                          onPress={() => toggleBackup(idx)}
-                          className="flex-row items-center gap-1.5 mb-3 py-2 px-3 rounded-xl"
-                          style={{ backgroundColor: "#F9FAFB" }}
-                          activeOpacity={0.7}
+                        {/* Vibe match badge */}
+                        {(venue.vibeMatch ?? 0) > 0 && (
+                          <View
+                            className="absolute top-3 right-3 flex-row items-center gap-1 rounded-full px-3 py-1.5"
+                            style={{ backgroundColor: "rgba(0,0,0,0.45)" }}
+                          >
+                            <Ionicons name="star" size={12} color="#FFB347" />
+                            <Text className="text-xs font-bold text-white">
+                              {((venue.vibeMatch ?? 0) / 20).toFixed(1)}
+                            </Text>
+                          </View>
+                        )}
+                      </View>
+
+                      {/* Card body */}
+                      <View className="p-4">
+                        {/* Name + meta */}
+                        <Text
+                          className="text-base font-bold text-dategen-dark mb-0.5"
+                          numberOfLines={1}
                         >
-                          <Ionicons
-                            name="shield-checkmark-outline"
-                            size={14}
-                            color="#9CA3AF"
-                          />
-                          <Text className="text-xs text-gray-500 flex-1 font-medium">
-                            Backup: {stop.backup.name}
+                          {venue.name}
+                        </Text>
+                        <Text className="text-xs text-gray-400 mb-3">
+                          {[
+                            venue.estimatedCost,
+                            venue.crowdLevel,
+                            venue.distanceFromLocation,
+                          ]
+                            .filter(Boolean)
+                            .join(" · ")}
+                        </Text>
+
+                        {/* Why recommended */}
+                        {venue.whyThisVibe ? (
+                          <View className="flex-row items-start gap-1.5 mb-3">
+                            <View className="mt-0.5">
+                              <Ionicons
+                                name="checkmark-circle"
+                                size={14}
+                                color="#E8739A"
+                              />
+                            </View>
+                            <Text
+                              className="text-sm text-gray-600 leading-5 flex-1"
+                              numberOfLines={2}
+                            >
+                              {venue.whyThisVibe.split(/[.!]/)[0].trim()}
+                            </Text>
+                          </View>
+                        ) : null}
+
+                        {/* Backup toggle */}
+                        {stop.backup?.name && (
+                          <TouchableOpacity
+                            onPress={() => toggleBackup(idx)}
+                            className="flex-row items-center gap-1.5 mb-3 py-2 px-3 rounded-xl"
+                            style={{ backgroundColor: "#F9FAFB" }}
+                            activeOpacity={0.7}
+                          >
+                            <Ionicons
+                              name="shield-checkmark-outline"
+                              size={14}
+                              color="#9CA3AF"
+                            />
+                            <Text className="text-xs text-gray-500 flex-1 font-medium">
+                              Backup: {stop.backup.name}
+                            </Text>
+                            <Ionicons
+                              name={
+                                backupExpanded ? "chevron-up" : "chevron-down"
+                              }
+                              size={14}
+                              color="#9CA3AF"
+                            />
+                          </TouchableOpacity>
+                        )}
+
+                        {/* Backup expanded */}
+                        {backupExpanded && stop.backup && (
+                          <View
+                            className="rounded-xl p-3 mb-3"
+                            style={{ backgroundColor: "#F3F4F6" }}
+                          >
+                            <Text className="text-xs font-bold text-dategen-dark mb-1">
+                              {stop.backup.name}
+                            </Text>
+                            <Text className="text-xs text-gray-500 leading-4 mb-1">
+                              {stop.backup.description}
+                            </Text>
+                            {stop.backup.address ? (
+                              <View className="flex-row items-center gap-1">
+                                <Ionicons
+                                  name="location-outline"
+                                  size={11}
+                                  color="#9CA3AF"
+                                />
+                                <Text
+                                  className="text-xs text-gray-400"
+                                  numberOfLines={1}
+                                >
+                                  {stop.backup.address}
+                                </Text>
+                              </View>
+                            ) : null}
+                          </View>
+                        )}
+
+                        {/* View Details CTA */}
+                        <TouchableOpacity
+                          onPress={() => handleViewDetails(stop)}
+                          activeOpacity={0.8}
+                          className="rounded-full flex-row items-center justify-center bg-dategen-pink"
+                          style={{ height: 44 }}
+                        >
+                          <Text className="text-sm font-bold text-dategen-dark mr-1">
+                            View Details
                           </Text>
                           <Ionicons
-                            name={
-                              backupExpanded ? "chevron-up" : "chevron-down"
-                            }
+                            name="arrow-forward"
                             size={14}
-                            color="#9CA3AF"
+                            color="#1A1A2E"
                           />
                         </TouchableOpacity>
-                      )}
-
-                      {/* Backup expanded */}
-                      {backupExpanded && stop.backup && (
-                        <View
-                          className="rounded-xl p-3 mb-3"
-                          style={{ backgroundColor: "#F3F4F6" }}
-                        >
-                          <Text className="text-xs font-bold text-dategen-dark mb-1">
-                            {stop.backup.name}
-                          </Text>
-                          <Text className="text-xs text-gray-500 leading-4 mb-1">
-                            {stop.backup.description}
-                          </Text>
-                          {stop.backup.address ? (
-                            <View className="flex-row items-center gap-1">
-                              <Ionicons
-                                name="location-outline"
-                                size={11}
-                                color="#9CA3AF"
-                              />
-                              <Text
-                                className="text-xs text-gray-400"
-                                numberOfLines={1}
-                              >
-                                {stop.backup.address}
-                              </Text>
-                            </View>
-                          ) : null}
-                        </View>
-                      )}
-
-                      {/* View Details CTA */}
-                      <TouchableOpacity
-                        onPress={() => handleViewDetails(stop)}
-                        activeOpacity={0.8}
-                        className="rounded-full flex-row items-center justify-center bg-dategen-pink"
-                        style={{ height: 44 }}
-                      >
-                        <Text className="text-sm font-bold text-dategen-dark mr-1">
-                          View Details
-                        </Text>
-                        <Ionicons
-                          name="arrow-forward"
-                          size={14}
-                          color="#1A1A2E"
-                        />
-                      </TouchableOpacity>
+                      </View>
                     </View>
                   </View>
-                </View>
+
+                  {/* ── Transit row (between stops) ── */}
+                  {!isLast && (
+                    <View className="flex-row mb-2" style={{ minHeight: 40 }}>
+                      {/* Continuing connector line */}
+                      <View className="items-center mr-4" style={{ width: 36 }}>
+                        <View
+                          style={{
+                            width: 2,
+                            flex: 1,
+                            backgroundColor: "#F2C4CE",
+                          }}
+                        />
+                      </View>
+
+                      {/* Transit block */}
+                      <View className="flex-1 justify-center">
+                        {transit ? (
+                          <View
+                            className="self-start px-3 py-2 rounded-2xl"
+                            style={{
+                              backgroundColor: "#FDF4F7",
+                              borderWidth: 1,
+                              borderColor: "#F2C4CE",
+                            }}
+                          >
+                            <View className="flex-row items-center gap-1.5 mb-0.5">
+                              <Ionicons
+                                name={transitIcon(transit.mode) as any}
+                                size={13}
+                                color="#E8739A"
+                              />
+                              <Text className="text-xs font-bold text-dategen-accent">
+                                {transit.duration}
+                              </Text>
+                            </View>
+                            {transit.description ? (
+                              <Text className="text-xs text-gray-400 leading-4">
+                                {transit.description}
+                              </Text>
+                            ) : null}
+                          </View>
+                        ) : null}
+                      </View>
+                    </View>
+                  )}
+                </Fragment>
               );
             })}
 
@@ -455,20 +538,19 @@ export default function ItineraryResults() {
               <Text className="text-sm text-gray-400 font-medium text-center">
                 Your plan is ready — go make it happen.
               </Text>
-              {!isSaved && (
-                <TouchableOpacity
-                  onPress={handleBookmarkPress}
-                  disabled={isSaving}
-                  className="rounded-full px-8 flex-row items-center gap-2 bg-dategen-dark"
-                  style={{ height: 44 }}
-                  activeOpacity={0.85}
-                >
-                  <Ionicons name="bookmark-outline" size={16} color="#FFFFFF" />
-                  <Text className="text-sm font-bold text-white">
-                    {isSaving ? "Saving..." : "Save this Plan"}
-                  </Text>
-                </TouchableOpacity>
-              )}
+
+              {/* Get Directions — all stops */}
+              <TouchableOpacity
+                onPress={handleOpenInMaps}
+                activeOpacity={0.82}
+                className="rounded-2xl flex-row items-center justify-center bg-dategen-dark self-stretch"
+                style={{ height: 56 }}
+              >
+                <Ionicons name="navigate" size={18} color="#E8739A" />
+                <Text className="text-base font-bold text-white ml-2">
+                  Get Directions
+                </Text>
+              </TouchableOpacity>
             </View>
           </>
         ) : (

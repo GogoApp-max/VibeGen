@@ -6,11 +6,19 @@ import {
   StopType,
   getStopType,
 } from "@/constants/stopTypes";
+import { useAuth } from "@/contexts/AuthContext";
+import { useRevenueCat } from "@/contexts/RevenueCatContext";
 import { generateItinerary } from "@/services/itinerary";
+import { reverseGeocode } from "@/utils/geocoding";
+import {
+  checkMonthlyRequestLimit,
+  incrementMonthlyRequestCount,
+} from "@/utils/monthlyRequestTracker";
 import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
+import * as Location from "expo-location";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -22,27 +30,9 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-const POPULAR_SPOTS = [
-  "Shibuya",
-  "Shinjuku",
-  "Paris",
-  "NYC",
-  "London",
-  "Seoul",
-  "Barcelona",
-  "Amsterdam",
-  "Tokyo",
-  "Singapore",
-  "Melbourne",
-  "Berlin",
-  "Rome",
-  "Bali",
-  "Hong Kong",
-  "Bangkok",
-  "Lisbon",
-  "Sydney",
-  "Dubai",
-  "Chicago",
+const CURATED_SPOTS = [
+  "Tokyo", "Paris", "NYC", "Seoul", "London", "Bali",
+  "Barcelona", "Singapore", "Amsterdam", "Sydney",
 ];
 
 const MAX_STOPS = 5;
@@ -55,6 +45,8 @@ export default function TemplatePreferences() {
     templateTitle: string;
     templateStops: string;
   }>();
+  const { user } = useAuth();
+  const { subscriptionTier, isPro } = useRevenueCat();
 
   const initialStops: string[] = templateStops ? JSON.parse(templateStops) : [];
 
@@ -66,6 +58,38 @@ export default function TemplatePreferences() {
   const [location, setLocation] = useState("");
   const [selectedBudget, setSelectedBudget] = useState<Budget | null>(null);
   const [isGenerating, setIsGenerating] = useState(false);
+  const [detectedCity, setDetectedCity] = useState<string | null>(null);
+  const [loadingCity, setLoadingCity] = useState(true);
+  const [limitRemaining, setLimitRemaining] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (isPro) return;
+    checkMonthlyRequestLimit(user?.id || null, subscriptionTier || "FREE").then(
+      (status) => setLimitRemaining(status.remaining),
+    );
+  }, [user?.id, subscriptionTier, isPro]);
+
+  useEffect(() => {
+    (async () => {
+      try {
+        const { status } = await Location.requestForegroundPermissionsAsync();
+        if (status !== "granted") return;
+        const pos = await Location.getCurrentPositionAsync({
+          accuracy: Location.Accuracy.Balanced,
+        });
+        const result = await reverseGeocode(
+          pos.coords.latitude,
+          pos.coords.longitude,
+        );
+        const city = result.address.split(",")[0].trim();
+        setDetectedCity(city);
+      } catch {
+        // silent — fall back to curated list only
+      } finally {
+        setLoadingCity(false);
+      }
+    })();
+  }, []);
 
   const handleBack = () => {
     if (step === 3) {
@@ -82,6 +106,15 @@ export default function TemplatePreferences() {
   const handleRemoveStop = (index: number) => {
     if (stops.length <= MIN_STOPS) return;
     setStops((prev) => prev.filter((_, i) => i !== index));
+  };
+
+  const handleMoveStop = (index: number, direction: "up" | "down") => {
+    setStops((prev) => {
+      const next = [...prev];
+      const target = direction === "up" ? index - 1 : index + 1;
+      [next[index], next[target]] = [next[target], next[index]];
+      return next;
+    });
   };
 
   const handleSwapStop = (index: number) => {
@@ -109,14 +142,41 @@ export default function TemplatePreferences() {
 
   const handleGenerate = async () => {
     if (!selectedBudget || isGenerating) return;
+
+    if (!isPro) {
+      const limitCheck = await checkMonthlyRequestLimit(
+        user?.id || null,
+        subscriptionTier || "FREE",
+      );
+      if (!limitCheck.allowed) {
+        Alert.alert(
+          "Monthly limit reached",
+          "You've used your 3 free plans this month. Upgrade to Pro for unlimited plans.",
+          [
+            { text: "Not now", style: "cancel" },
+            { text: "Go Pro", onPress: () => router.push("/subscription") },
+          ],
+        );
+        return;
+      }
+      setLimitRemaining(limitCheck.remaining);
+    }
+
     setIsGenerating(true);
     try {
       const itineraryStops = await generateItinerary(
         stops,
         selectedBudget.label,
         location,
-        templateTitle ?? "Date Night"
+        templateTitle ?? "Date Night",
       );
+
+      if (!isPro) {
+        await incrementMonthlyRequestCount(user?.id || null, subscriptionTier);
+      }
+
+      const wasLastFreePlan = !isPro && limitRemaining === 1;
+
       router.push({
         pathname: "/itinerary-results",
         params: {
@@ -127,11 +187,24 @@ export default function TemplatePreferences() {
           budget: selectedBudget.label,
         },
       });
+
+      if (wasLastFreePlan) {
+        setTimeout(() => {
+          Alert.alert(
+            "That was your last free plan",
+            "Upgrade to Pro for unlimited date plans every month.",
+            [
+              { text: "Maybe later", style: "cancel" },
+              { text: "Go Pro", onPress: () => router.push("/subscription") },
+            ],
+          );
+        }, 1200);
+      }
     } catch {
       Alert.alert(
         "Couldn't build your plan",
         "We couldn't find spots right now. Try again in a moment.",
-        [{ text: "OK" }]
+        [{ text: "OK" }],
       );
     } finally {
       setIsGenerating(false);
@@ -203,63 +276,85 @@ export default function TemplatePreferences() {
             </View>
 
             {/* Stop list */}
-            <View className="px-5 gap-3">
+            <View className="px-5">
               {stops.map((stopId, idx) => {
                 const stop = getStopType(stopId);
                 if (!stop) return null;
                 return (
-                  <View
-                    key={`${stopId}-${idx}`}
-                    className="flex-row items-center rounded-2xl p-4 bg-white"
-                    style={{
-                      shadowColor: "#000",
-                      shadowOffset: { width: 0, height: 1 },
-                      shadowOpacity: 0.05,
-                      shadowRadius: 4,
-                      elevation: 1,
-                    }}
-                  >
-                    {/* Step number */}
-                    <View className="w-8 h-8 rounded-full items-center justify-center mr-3 bg-dategen-pink">
-                      <Text className="text-xs font-bold text-dategen-accent">
-                        {idx + 1}
+                  <View key={`${stopId}-${idx}`}>
+                    <View
+                      className="flex-row items-center rounded-2xl p-4 bg-white"
+                      style={{
+                        shadowColor: "#000",
+                        shadowOffset: { width: 0, height: 1 },
+                        shadowOpacity: 0.05,
+                        shadowRadius: 4,
+                        elevation: 1,
+                      }}
+                    >
+                      {/* Step number */}
+                      <View className="w-8 h-8 rounded-full items-center justify-center mr-3 bg-dategen-pink">
+                        <Text className="text-xs font-bold text-dategen-accent">
+                          {idx + 1}
+                        </Text>
+                      </View>
+
+                      {/* Icon + label */}
+                      <Ionicons
+                        name={stop.icon as any}
+                        size={18}
+                        color="#1A1A2E"
+                        style={{ marginRight: 8 }}
+                      />
+                      <Text className="text-sm font-bold text-dategen-dark flex-1">
+                        {stop.label}
                       </Text>
+
+                      {/* Swap type */}
+                      <TouchableOpacity
+                        onPress={() => handleSwapStop(idx)}
+                        className="rounded-full px-3 py-1.5 mr-2"
+                        style={{ backgroundColor: "#F3F4F6" }}
+                      >
+                        <Text className="text-xs font-semibold text-gray-500">
+                          Swap
+                        </Text>
+                      </TouchableOpacity>
+
+                      {/* Remove */}
+                      <TouchableOpacity
+                        onPress={() => handleRemoveStop(idx)}
+                        disabled={stops.length <= MIN_STOPS}
+                        hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                      >
+                        <Ionicons
+                          name="close-circle"
+                          size={20}
+                          color={stops.length <= MIN_STOPS ? "#E5E7EB" : "#D1D5DB"}
+                        />
+                      </TouchableOpacity>
                     </View>
 
-                    {/* Icon + label */}
-                    <Ionicons
-                      name={stop.icon as any}
-                      size={18}
-                      color="#1A1A2E"
-                      style={{ marginRight: 8 }}
-                    />
-                    <Text className="text-sm font-bold text-dategen-dark flex-1">
-                      {stop.label}
-                    </Text>
-
-                    {/* Swap */}
-                    <TouchableOpacity
-                      onPress={() => handleSwapStop(idx)}
-                      className="rounded-full px-3 py-1.5 mr-2"
-                      style={{ backgroundColor: "#F3F4F6" }}
-                    >
-                      <Text className="text-xs font-semibold text-gray-500">
-                        Swap
-                      </Text>
-                    </TouchableOpacity>
-
-                    {/* Remove */}
-                    <TouchableOpacity
-                      onPress={() => handleRemoveStop(idx)}
-                      disabled={stops.length <= MIN_STOPS}
-                      hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                    >
-                      <Ionicons
-                        name="close-circle"
-                        size={20}
-                        color={stops.length <= MIN_STOPS ? "#E5E7EB" : "#D1D5DB"}
-                      />
-                    </TouchableOpacity>
+                    {/* Between-card reorder button */}
+                    {idx < stops.length - 1 && (
+                      <View className="flex-row items-center py-2">
+                        <View className="flex-1 h-px bg-gray-200" />
+                        <TouchableOpacity
+                          onPress={() => handleMoveStop(idx, "down")}
+                          className="mx-3 w-8 h-8 rounded-full items-center justify-center"
+                          style={{ backgroundColor: "#F3F4F6" }}
+                          hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
+                          activeOpacity={0.7}
+                        >
+                          <Ionicons
+                            name="swap-vertical-outline"
+                            size={16}
+                            color="#9CA3AF"
+                          />
+                        </TouchableOpacity>
+                        <View className="flex-1 h-px bg-gray-200" />
+                      </View>
+                    )}
                   </View>
                 );
               })}
@@ -268,7 +363,7 @@ export default function TemplatePreferences() {
               {stops.length < MAX_STOPS && (
                 <TouchableOpacity
                   onPress={handleAddStop}
-                  className="flex-row items-center justify-center rounded-2xl py-3"
+                  className="flex-row items-center justify-center rounded-2xl py-3 mt-3"
                   style={{
                     borderWidth: 1.5,
                     borderColor: "#E8739A",
@@ -336,36 +431,88 @@ export default function TemplatePreferences() {
               </Text>
             </View>
 
-            {/* Popular spot chips */}
-            <View className="px-5 mb-6 flex-row flex-wrap gap-2">
-              {POPULAR_SPOTS.map((spot) => {
-                const isSelected = location === spot;
-                return (
-                  <TouchableOpacity
-                    key={spot}
-                    onPress={() => setLocation(isSelected ? "" : spot)}
-                    activeOpacity={0.75}
-                    className="rounded-full px-4 py-2"
-                    style={{
-                      backgroundColor: isSelected ? "#1A1A2E" : "#FFFFFF",
-                      borderWidth: 1.5,
-                      borderColor: isSelected ? "#1A1A2E" : "#E5E7EB",
-                      shadowColor: "#000",
-                      shadowOffset: { width: 0, height: isSelected ? 3 : 1 },
-                      shadowOpacity: isSelected ? 0.12 : 0.05,
-                      shadowRadius: isSelected ? 8 : 4,
-                      elevation: isSelected ? 4 : 1,
-                    }}
-                  >
-                    <Text
-                      className="text-xs font-semibold"
-                      style={{ color: isSelected ? "#FFFFFF" : "#374151" }}
+            {/* Near You */}
+            <View className="px-5 mb-4">
+              <Text className="text-xs font-bold uppercase tracking-widest text-gray-400 mb-2">
+                Near You
+              </Text>
+              {loadingCity ? (
+                <ActivityIndicator size="small" color="#E8739A" />
+              ) : detectedCity ? (
+                (() => {
+                  const isSelected = location === detectedCity;
+                  return (
+                    <TouchableOpacity
+                      onPress={() => setLocation(isSelected ? "" : detectedCity)}
+                      activeOpacity={0.75}
+                      className="rounded-full px-4 py-2 flex-row items-center gap-1.5 self-start"
+                      style={{
+                        backgroundColor: isSelected ? "#1A1A2E" : "#FFFFFF",
+                        borderWidth: 1.5,
+                        borderColor: isSelected ? "#1A1A2E" : "#E5E7EB",
+                        shadowColor: "#000",
+                        shadowOffset: { width: 0, height: isSelected ? 3 : 1 },
+                        shadowOpacity: isSelected ? 0.12 : 0.05,
+                        shadowRadius: isSelected ? 8 : 4,
+                        elevation: isSelected ? 4 : 1,
+                      }}
                     >
-                      {spot}
-                    </Text>
-                  </TouchableOpacity>
-                );
-              })}
+                      <Ionicons
+                        name="location-outline"
+                        size={12}
+                        color={isSelected ? "#E8739A" : "#9CA3AF"}
+                      />
+                      <Text
+                        className="text-xs font-semibold"
+                        style={{ color: isSelected ? "#FFFFFF" : "#374151" }}
+                      >
+                        {detectedCity}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })()
+              ) : (
+                <Text className="text-xs text-gray-400">
+                  Location unavailable
+                </Text>
+              )}
+            </View>
+
+            {/* Popular spots */}
+            <View className="px-5 mb-6">
+              <Text className="text-xs font-bold uppercase tracking-widest text-gray-400 mb-2">
+                Popular
+              </Text>
+              <View className="flex-row flex-wrap gap-2">
+                {CURATED_SPOTS.map((spot) => {
+                  const isSelected = location === spot;
+                  return (
+                    <TouchableOpacity
+                      key={spot}
+                      onPress={() => setLocation(isSelected ? "" : spot)}
+                      activeOpacity={0.75}
+                      className="rounded-full px-4 py-2"
+                      style={{
+                        backgroundColor: isSelected ? "#1A1A2E" : "#FFFFFF",
+                        borderWidth: 1.5,
+                        borderColor: isSelected ? "#1A1A2E" : "#E5E7EB",
+                        shadowColor: "#000",
+                        shadowOffset: { width: 0, height: isSelected ? 3 : 1 },
+                        shadowOpacity: isSelected ? 0.12 : 0.05,
+                        shadowRadius: isSelected ? 8 : 4,
+                        elevation: isSelected ? 4 : 1,
+                      }}
+                    >
+                      <Text
+                        className="text-xs font-semibold"
+                        style={{ color: isSelected ? "#FFFFFF" : "#374151" }}
+                      >
+                        {spot}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
             </View>
 
             {/* Map */}
@@ -563,6 +710,14 @@ export default function TemplatePreferences() {
             className="absolute bottom-0 left-0 right-0 bg-dategen-bg"
             style={{ paddingBottom: 36, paddingTop: 16, paddingHorizontal: 20 }}
           >
+            {!isPro && limitRemaining === 1 && (
+              <View className="flex-row items-center gap-1.5 mb-3 px-1">
+                <Ionicons name="alert-circle-outline" size={13} color="#D97706" />
+                <Text className="text-xs font-semibold" style={{ color: "#D97706" }}>
+                  Last free plan this month · Upgrade for unlimited
+                </Text>
+              </View>
+            )}
             <View style={{ position: "relative" }}>
               <Image
                 source={

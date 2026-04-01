@@ -1,10 +1,18 @@
 import { MapSection } from "@/components/discover/MapSection";
 import { BUDGETS, Budget } from "@/constants/discover";
+import { useAuth } from "@/contexts/AuthContext";
+import { useRevenueCat } from "@/contexts/RevenueCatContext";
 import { generateVibeRecommendations } from "@/services/gemini";
+import { reverseGeocode } from "@/utils/geocoding";
+import {
+  checkMonthlyRequestLimit,
+  incrementMonthlyRequestCount,
+} from "@/utils/monthlyRequestTracker";
 import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
+import * as Location from "expo-location";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -15,27 +23,16 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-const POPULAR_SPOTS = [
-  "Shibuya",
-  "Shinjuku",
+const CURATED_SPOTS = [
+  "Tokyo",
   "Paris",
   "NYC",
   "London",
-  "Seoul",
+  "Shanghai",
   "Barcelona",
-  "Amsterdam",
-  "Tokyo",
   "Singapore",
-  "Melbourne",
-  "Berlin",
-  "Rome",
-  "Bali",
-  "Hong Kong",
-  "Bangkok",
-  "Lisbon",
+  "Amsterdam",
   "Sydney",
-  "Dubai",
-  "Chicago",
 ];
 
 export default function Preferences() {
@@ -44,12 +41,46 @@ export default function Preferences() {
     scenarioId: string;
     scenarioLabel: string;
   }>();
+  const { user } = useAuth();
+  const { subscriptionTier, isPro } = useRevenueCat();
 
   const scrollRef = useRef<ScrollView>(null);
   const [step, setStep] = useState<1 | 2>(1);
   const [location, setLocation] = useState("");
   const [selectedBudget, setSelectedBudget] = useState<Budget | null>(null);
   const [isGenerating, setIsGenerating] = useState(false);
+  const [detectedCity, setDetectedCity] = useState<string | null>(null);
+  const [loadingCity, setLoadingCity] = useState(true);
+  const [limitRemaining, setLimitRemaining] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (isPro) return;
+    checkMonthlyRequestLimit(user?.id || null, subscriptionTier || "FREE").then(
+      (status) => setLimitRemaining(status.remaining),
+    );
+  }, [user?.id, subscriptionTier, isPro]);
+
+  useEffect(() => {
+    (async () => {
+      try {
+        const { status } = await Location.requestForegroundPermissionsAsync();
+        if (status !== "granted") return;
+        const pos = await Location.getCurrentPositionAsync({
+          accuracy: Location.Accuracy.Balanced,
+        });
+        const result = await reverseGeocode(
+          pos.coords.latitude,
+          pos.coords.longitude,
+        );
+        const city = result.address.split(",")[0].trim();
+        setDetectedCity(city);
+      } catch {
+        // silent — fall back to curated list only
+      } finally {
+        setLoadingCity(false);
+      }
+    })();
+  }, []);
 
   const handleBack = () => {
     if (step === 2) {
@@ -68,6 +99,26 @@ export default function Preferences() {
 
   const handleGenerate = async () => {
     if (!selectedBudget || isGenerating) return;
+
+    if (!isPro) {
+      const limitCheck = await checkMonthlyRequestLimit(
+        user?.id || null,
+        subscriptionTier || "FREE",
+      );
+      if (!limitCheck.allowed) {
+        Alert.alert(
+          "Monthly limit reached",
+          "You've used your 3 free plans this month. Upgrade to Pro for unlimited plans.",
+          [
+            { text: "Not now", style: "cancel" },
+            { text: "Go Pro", onPress: () => router.push("/subscription") },
+          ],
+        );
+        return;
+      }
+      setLimitRemaining(limitCheck.remaining);
+    }
+
     setIsGenerating(true);
     try {
       const recommendations = await generateVibeRecommendations(
@@ -76,6 +127,13 @@ export default function Preferences() {
         3,
         location,
       );
+
+      if (!isPro) {
+        await incrementMonthlyRequestCount(user?.id || null, subscriptionTier);
+      }
+
+      const wasLastFreePlan = !isPro && limitRemaining === 1;
+
       router.push({
         pathname: "/results",
         params: {
@@ -86,6 +144,19 @@ export default function Preferences() {
           filters: JSON.stringify([]),
         },
       });
+
+      if (wasLastFreePlan) {
+        setTimeout(() => {
+          Alert.alert(
+            "That was your last free plan",
+            "Upgrade to Pro for unlimited date plans every month.",
+            [
+              { text: "Maybe later", style: "cancel" },
+              { text: "Go Pro", onPress: () => router.push("/subscription") },
+            ],
+          );
+        }, 1200);
+      }
     } catch {
       Alert.alert(
         "Couldn't find spots",
@@ -162,36 +233,90 @@ export default function Preferences() {
               </Text>
             </View>
 
-            {/* Popular spot chips */}
-            <View className="px-5 mb-6 flex-row flex-wrap gap-2">
-              {POPULAR_SPOTS.map((spot) => {
-                const isSelected = location === spot;
-                return (
-                  <TouchableOpacity
-                    key={spot}
-                    onPress={() => setLocation(isSelected ? "" : spot)}
-                    activeOpacity={0.75}
-                    className="rounded-full px-4 py-2"
-                    style={{
-                      backgroundColor: isSelected ? "#1A1A2E" : "#FFFFFF",
-                      borderWidth: 1.5,
-                      borderColor: isSelected ? "#1A1A2E" : "#E5E7EB",
-                      shadowColor: "#000",
-                      shadowOffset: { width: 0, height: isSelected ? 3 : 1 },
-                      shadowOpacity: isSelected ? 0.12 : 0.05,
-                      shadowRadius: isSelected ? 8 : 4,
-                      elevation: isSelected ? 4 : 1,
-                    }}
-                  >
-                    <Text
-                      className="text-xs font-semibold"
-                      style={{ color: isSelected ? "#FFFFFF" : "#374151" }}
+            {/* Near You */}
+            <View className="px-5 mb-4">
+              <Text className="text-xs font-bold uppercase tracking-widest text-gray-400 mb-2">
+                Near You
+              </Text>
+              {loadingCity ? (
+                <ActivityIndicator size="small" color="#E8739A" />
+              ) : detectedCity ? (
+                (() => {
+                  const isSelected = location === detectedCity;
+                  return (
+                    <TouchableOpacity
+                      onPress={() =>
+                        setLocation(isSelected ? "" : detectedCity)
+                      }
+                      activeOpacity={0.75}
+                      className="rounded-full px-4 py-2 flex-row items-center gap-1.5 self-start"
+                      style={{
+                        backgroundColor: isSelected ? "#1A1A2E" : "#FFFFFF",
+                        borderWidth: 1.5,
+                        borderColor: isSelected ? "#1A1A2E" : "#E5E7EB",
+                        shadowColor: "#000",
+                        shadowOffset: { width: 0, height: isSelected ? 3 : 1 },
+                        shadowOpacity: isSelected ? 0.12 : 0.05,
+                        shadowRadius: isSelected ? 8 : 4,
+                        elevation: isSelected ? 4 : 1,
+                      }}
                     >
-                      {spot}
-                    </Text>
-                  </TouchableOpacity>
-                );
-              })}
+                      <Ionicons
+                        name="location-outline"
+                        size={12}
+                        color={isSelected ? "#E8739A" : "#9CA3AF"}
+                      />
+                      <Text
+                        className="text-xs font-semibold"
+                        style={{ color: isSelected ? "#FFFFFF" : "#374151" }}
+                      >
+                        {detectedCity}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })()
+              ) : (
+                <Text className="text-xs text-gray-400">
+                  Location unavailable
+                </Text>
+              )}
+            </View>
+
+            {/* Popular spots */}
+            <View className="px-5 mb-6">
+              <Text className="text-xs font-bold uppercase tracking-widest text-gray-400 mb-2">
+                Popular
+              </Text>
+              <View className="flex-row flex-wrap gap-2">
+                {CURATED_SPOTS.map((spot) => {
+                  const isSelected = location === spot;
+                  return (
+                    <TouchableOpacity
+                      key={spot}
+                      onPress={() => setLocation(isSelected ? "" : spot)}
+                      activeOpacity={0.75}
+                      className="rounded-full px-4 py-2"
+                      style={{
+                        backgroundColor: isSelected ? "#1A1A2E" : "#FFFFFF",
+                        borderWidth: 1.5,
+                        borderColor: isSelected ? "#1A1A2E" : "#E5E7EB",
+                        shadowColor: "#000",
+                        shadowOffset: { width: 0, height: isSelected ? 3 : 1 },
+                        shadowOpacity: isSelected ? 0.12 : 0.05,
+                        shadowRadius: isSelected ? 8 : 4,
+                        elevation: isSelected ? 4 : 1,
+                      }}
+                    >
+                      <Text
+                        className="text-xs font-semibold"
+                        style={{ color: isSelected ? "#FFFFFF" : "#374151" }}
+                      >
+                        {spot}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
             </View>
 
             {/* Map */}
@@ -388,6 +513,14 @@ export default function Preferences() {
             className="absolute bottom-0 left-0 right-0 bg-dategen-bg"
             style={{ paddingBottom: 36, paddingTop: 16, paddingHorizontal: 20 }}
           >
+            {!isPro && limitRemaining === 1 && (
+              <View className="flex-row items-center gap-1.5 mb-3 px-1">
+                <Ionicons name="alert-circle-outline" size={13} color="#D97706" />
+                <Text className="text-xs font-semibold" style={{ color: "#D97706" }}>
+                  Last free plan this month · Upgrade for unlimited
+                </Text>
+              </View>
+            )}
             {/* Mascot peeking above the button */}
             <View style={{ position: "relative" }}>
               <Image
