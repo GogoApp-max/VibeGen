@@ -1,9 +1,9 @@
+import { CURATED_SPOTS } from "@/app/preferences";
 import { MapSection } from "@/components/discover/MapSection";
 import { BUDGETS, Budget } from "@/constants/discover";
 import {
   STOP_CATEGORIES,
   STOP_TYPES,
-  StopType,
   getStopType,
 } from "@/constants/stopTypes";
 import { useAuth } from "@/contexts/AuthContext";
@@ -29,11 +29,6 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-
-const CURATED_SPOTS = [
-  "Tokyo", "Paris", "NYC", "Seoul", "London", "Bali",
-  "Barcelona", "Singapore", "Amsterdam", "Sydney",
-];
 
 const MAX_STOPS = 5;
 const MIN_STOPS = 2;
@@ -134,7 +129,7 @@ export default function TemplatePreferences() {
       setIsAddingStop(false);
     } else if (swapTarget !== null) {
       setStops((prev) =>
-        prev.map((s, i) => (i === swapTarget ? stopTypeId : s))
+        prev.map((s, i) => (i === swapTarget ? stopTypeId : s)),
       );
       setSwapTarget(null);
     }
@@ -212,8 +207,7 @@ export default function TemplatePreferences() {
   };
 
   const swapModalVisible = swapTarget !== null || isAddingStop;
-  const currentSwapStopId =
-    swapTarget !== null ? stops[swapTarget] : undefined;
+  const currentSwapStopId = swapTarget !== null ? stops[swapTarget] : undefined;
 
   return (
     <SafeAreaView className="flex-1 bg-dategen-bg" edges={["top"]}>
@@ -330,7 +324,9 @@ export default function TemplatePreferences() {
                         <Ionicons
                           name="close-circle"
                           size={20}
-                          color={stops.length <= MIN_STOPS ? "#E5E7EB" : "#D1D5DB"}
+                          color={
+                            stops.length <= MIN_STOPS ? "#E5E7EB" : "#D1D5DB"
+                          }
                         />
                       </TouchableOpacity>
                     </View>
@@ -443,7 +439,9 @@ export default function TemplatePreferences() {
                   const isSelected = location === detectedCity;
                   return (
                     <TouchableOpacity
-                      onPress={() => setLocation(isSelected ? "" : detectedCity)}
+                      onPress={() =>
+                        setLocation(isSelected ? "" : detectedCity)
+                      }
                       activeOpacity={0.75}
                       className="rounded-full px-4 py-2 flex-row items-center gap-1.5 self-start"
                       style={{
@@ -528,7 +526,9 @@ export default function TemplatePreferences() {
                 <Ionicons name="location" size={14} color="#E8739A" />
                 <Text className="text-xs text-gray-400 font-medium">
                   Area set to{" "}
-                  <Text className="text-dategen-dark font-bold">{location}</Text>
+                  <Text className="text-dategen-dark font-bold">
+                    {location}
+                  </Text>
                 </Text>
               </View>
             ) : (
@@ -622,7 +622,7 @@ export default function TemplatePreferences() {
             {/* Context pill */}
             <View className="px-5 mb-6">
               <View
-                className="flex-row items-center self-start bg-white rounded-full px-4 py-2 gap-2"
+                className="flex-row items-center bg-white rounded-full px-4 py-2 gap-2"
                 style={{
                   borderWidth: 1,
                   borderColor: "#F3E8EE",
@@ -631,15 +631,17 @@ export default function TemplatePreferences() {
                   shadowOpacity: 0.05,
                   shadowRadius: 4,
                   elevation: 1,
+                  alignSelf: "flex-start",
+                  maxWidth: "100%",
                 }}
               >
-                <Ionicons name="location-outline" size={13} color="#E8739A" />
-                <Text className="text-xs font-semibold text-dategen-dark">
+                <Ionicons name="location-outline" size={13} color="#E8739A" style={{ flexShrink: 0 }} />
+                <Text className="text-xs font-semibold text-dategen-dark" numberOfLines={1} style={{ flexShrink: 1 }}>
                   {location}
                 </Text>
-                <View className="w-px h-3 bg-gray-200" />
-                <Ionicons name="trail-sign-outline" size={13} color="#E8739A" />
-                <Text className="text-xs font-semibold text-dategen-dark">
+                <View className="w-px h-3 bg-gray-200" style={{ flexShrink: 0 }} />
+                <Ionicons name="trail-sign-outline" size={13} color="#E8739A" style={{ flexShrink: 0 }} />
+                <Text className="text-xs font-semibold text-dategen-dark" numberOfLines={1} style={{ flexShrink: 0 }}>
                   {stops.length} stops
                 </Text>
               </View>
@@ -712,8 +714,15 @@ export default function TemplatePreferences() {
           >
             {!isPro && limitRemaining === 1 && (
               <View className="flex-row items-center gap-1.5 mb-3 px-1">
-                <Ionicons name="alert-circle-outline" size={13} color="#D97706" />
-                <Text className="text-xs font-semibold" style={{ color: "#D97706" }}>
+                <Ionicons
+                  name="alert-circle-outline"
+                  size={13}
+                  color="#D97706"
+                />
+                <Text
+                  className="text-xs font-semibold"
+                  style={{ color: "#D97706" }}
+                >
                   Last free plan this month · Upgrade for unlimited
                 </Text>
               </View>
@@ -818,7 +827,7 @@ export default function TemplatePreferences() {
             >
               {STOP_CATEGORIES.map((cat) => {
                 const typesInCat = STOP_TYPES.filter(
-                  (s) => s.category === cat.id
+                  (s) => s.category === cat.id,
                 );
                 return (
                   <View key={cat.id} className="px-5 mb-4">

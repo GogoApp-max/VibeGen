@@ -12,31 +12,33 @@ interface GeocodeResult {
 function getGoogleMapsApiKey(): string | undefined {
   try {
     const extra = Constants.expoConfig?.extra;
-    
+
     // Try googleMapsApiKey first
-    if (extra && typeof extra === 'object') {
-      if ('googleMapsApiKey' in extra) {
+    if (extra && typeof extra === "object") {
+      if ("googleMapsApiKey" in extra) {
         const value = (extra as any).googleMapsApiKey;
-        if (typeof value === 'string' && value.length > 0) {
+        if (typeof value === "string" && value.length > 0) {
           return value;
         }
       }
-      
+
       // Fallback to geminiApiKey
-      if ('geminiApiKey' in extra) {
+      if ("geminiApiKey" in extra) {
         const value = (extra as any).geminiApiKey;
-        if (typeof value === 'string' && value.length > 0) {
+        if (typeof value === "string" && value.length > 0) {
           return value;
         }
       }
     }
-    
+
     // Fallback to process.env
-    if (typeof process !== 'undefined' && process.env) {
-      return process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY ||
-             process.env.EXPO_PUBLIC_GEMINI_API_KEY;
+    if (typeof process !== "undefined" && process.env) {
+      return (
+        process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY ||
+        process.env.EXPO_PUBLIC_GEMINI_API_KEY
+      );
     }
-    
+
     return undefined;
   } catch (error) {
     console.error("Error accessing Google Maps API key:", error);
@@ -50,7 +52,7 @@ function getGoogleMapsApiKey(): string | undefined {
  */
 export async function reverseGeocode(
   latitude: number,
-  longitude: number
+  longitude: number,
 ): Promise<GeocodeResult> {
   const API_KEY = getGoogleMapsApiKey();
 
@@ -58,7 +60,7 @@ export async function reverseGeocode(
   if (API_KEY) {
     try {
       const response = await fetch(
-        `https://maps.googleapis.com/maps/api/geocode/json?latlng=${latitude},${longitude}&key=${API_KEY}`
+        `https://maps.googleapis.com/maps/api/geocode/json?latlng=${latitude},${longitude}&key=${API_KEY}`,
       );
       const data = await response.json();
 
@@ -70,7 +72,7 @@ export async function reverseGeocode(
             (r: any) =>
               r.types.includes("street_address") ||
               r.types.includes("route") ||
-              r.types.includes("neighborhood")
+              r.types.includes("neighborhood"),
           )?.formatted_address || formattedAddress;
 
         return {
@@ -82,7 +84,7 @@ export async function reverseGeocode(
           console.warn(
             "Geocoding API response:",
             data.status,
-            data.error_message
+            data.error_message,
           );
         }
       }
@@ -93,7 +95,7 @@ export async function reverseGeocode(
   } else {
     if (__DEV__) {
       console.warn(
-        "No Google Maps API key found. Using coordinate-based fallback."
+        "No Google Maps API key found. Using coordinate-based fallback.",
       );
     }
   }
@@ -124,8 +126,8 @@ export async function geocodeAddress(address: string): Promise<{
   try {
     const response = await fetch(
       `https://maps.googleapis.com/maps/api/geocode/json?address=${encodeURIComponent(
-        address
-      )}&key=${API_KEY}`
+        address,
+      )}&key=${API_KEY}`,
     );
     const data = await response.json();
 
@@ -137,7 +139,11 @@ export async function geocodeAddress(address: string): Promise<{
       };
     } else {
       if (__DEV__) {
-        console.warn("Geocoding API response:", data.status, data.error_message);
+        console.warn(
+          "Geocoding API response:",
+          data.status,
+          data.error_message,
+        );
       }
     }
   } catch (error) {
@@ -174,8 +180,8 @@ export async function searchPlaces(query: string): Promise<PlaceSuggestion[]> {
     // Omitting types parameter returns all types: geocode, establishment, route, etc.
     const response = await fetch(
       `https://maps.googleapis.com/maps/api/place/autocomplete/json?input=${encodeURIComponent(
-        query
-      )}&key=${API_KEY}`
+        query,
+      )}&key=${API_KEY}`,
     );
     const data = await response.json();
 
@@ -194,7 +200,7 @@ export async function searchPlaces(query: string): Promise<PlaceSuggestion[]> {
             "2. Search for 'Places API' and enable it\n" +
             "3. Also enable 'Places API (New)' if available\n" +
             "4. Make sure billing is enabled for your project\n" +
-            "5. Check API key restrictions allow Places API"
+            "5. Check API key restrictions allow Places API",
         );
       }
     }
@@ -236,7 +242,7 @@ export async function getPlaceDetails(placeId: string): Promise<{
 
   try {
     const response = await fetch(
-      `https://maps.googleapis.com/maps/api/place/details/json?place_id=${placeId}&fields=geometry,formatted_address,name&key=${API_KEY}`
+      `https://maps.googleapis.com/maps/api/place/details/json?place_id=${placeId}&fields=geometry,formatted_address,name&key=${API_KEY}`,
     );
     const data = await response.json();
 
@@ -255,7 +261,7 @@ export async function getPlaceDetails(placeId: string): Promise<{
         console.warn(
           "Place details API response:",
           data.status,
-          data.error_message || data.errorMessage
+          data.error_message || data.errorMessage,
         );
       }
     }
@@ -273,7 +279,7 @@ export async function getPlaceDetails(placeId: string): Promise<{
  */
 export async function findPlaceId(
   name: string,
-  address: string
+  address: string,
 ): Promise<string | null> {
   const API_KEY = getGoogleMapsApiKey();
 
@@ -298,13 +304,15 @@ export async function findPlaceId(
     try {
       const response = await fetch(
         `https://maps.googleapis.com/maps/api/place/textsearch/json?query=${encodeURIComponent(
-          query.trim()
-        )}&key=${API_KEY}`
+          query.trim(),
+        )}&key=${API_KEY}`,
       );
 
       if (!response.ok) {
         if (__DEV__) {
-          console.warn(`Place search failed for "${query}": ${response.status}`);
+          console.warn(
+            `Place search failed for "${query}": ${response.status}`,
+          );
         }
         continue;
       }
@@ -318,7 +326,7 @@ export async function findPlaceId(
         if (__DEV__) {
           console.warn(
             `Place search returned status "${data.status}" for "${query}":`,
-            data.error_message || ""
+            data.error_message || "",
           );
         }
       }
@@ -339,7 +347,7 @@ export async function findPlaceId(
  */
 export async function getPlacePhotos(
   placeId: string,
-  maxPhotos: number = 5
+  maxPhotos: number = 5,
 ): Promise<string[]> {
   const API_KEY = getGoogleMapsApiKey();
 
@@ -353,13 +361,13 @@ export async function getPlacePhotos(
   try {
     // Get place details with photos field
     const response = await fetch(
-      `https://maps.googleapis.com/maps/api/place/details/json?place_id=${placeId}&fields=photos&key=${API_KEY}`
+      `https://maps.googleapis.com/maps/api/place/details/json?place_id=${placeId}&fields=photos&key=${API_KEY}`,
     );
 
     if (!response.ok) {
       if (__DEV__) {
         console.warn(
-          `Place details API failed for place_id ${placeId}: ${response.status}`
+          `Place details API failed for place_id ${placeId}: ${response.status}`,
         );
       }
       return [];
@@ -374,13 +382,13 @@ export async function getPlacePhotos(
         .filter((photo: any) => photo.photo_reference)
         .map(
           (photo: any) =>
-            `https://maps.googleapis.com/maps/api/place/photo?maxwidth=800&photoreference=${photo.photo_reference}&key=${API_KEY}`
+            `https://maps.googleapis.com/maps/api/place/photo?maxwidth=800&photoreference=${photo.photo_reference}&key=${API_KEY}`,
         );
     } else if (data.status !== "ZERO_RESULTS") {
       if (__DEV__) {
         console.warn(
           `Place details returned status "${data.status}" for place_id ${placeId}:`,
-          data.error_message || ""
+          data.error_message || "",
         );
       }
     }
@@ -399,7 +407,7 @@ export async function getPlacePhotos(
 export async function getLocationPhotos(
   name: string,
   address: string,
-  maxPhotos: number = 5
+  maxPhotos: number = 5,
 ): Promise<string[]> {
   const placeId = await findPlaceId(name, address);
   if (!placeId) {

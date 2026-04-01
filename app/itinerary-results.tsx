@@ -168,14 +168,35 @@ export default function ItineraryResults() {
     });
   };
 
+  const resolveStopQuery = (stop: ItineraryStop): string => {
+    const addr = stop.primary.address?.trim();
+    if (addr) return encodeURIComponent(addr);
+    // Fall back to venue name + city when address is missing
+    const name = stop.primary.name?.trim();
+    if (name) return encodeURIComponent(location ? `${name}, ${location}` : name);
+    return "";
+  };
+
   const handleOpenInMaps = () => {
     if (stops.length === 0) return;
-    const addresses = stops.map((s) => encodeURIComponent(s.primary.address));
-    const origin = addresses[0];
-    const destination = addresses[addresses.length - 1];
-    const waypoints = addresses.slice(1, -1).join("|");
+
+    const queries = stops.map(resolveStopQuery).filter(Boolean);
+
+    if (queries.length === 0) {
+      Alert.alert(
+        "Locations unavailable",
+        "None of the stops have location info. Try viewing each stop's details instead.",
+      );
+      return;
+    }
+
+    const origin = queries[0];
+    const destination = queries[queries.length - 1];
+    const waypoints = queries.slice(1, -1).join("|");
+
     let url = `https://www.google.com/maps/dir/?api=1&origin=${origin}&destination=${destination}`;
     if (waypoints) url += `&waypoints=${waypoints}`;
+
     Linking.openURL(url);
   };
 
@@ -459,22 +480,52 @@ export default function ItineraryResults() {
                           </View>
                         )}
 
-                        {/* View Details CTA */}
-                        <TouchableOpacity
-                          onPress={() => handleViewDetails(stop)}
-                          activeOpacity={0.8}
-                          className="rounded-full flex-row items-center justify-center bg-dategen-pink"
-                          style={{ height: 44 }}
-                        >
-                          <Text className="text-sm font-bold text-dategen-dark mr-1">
-                            View Details
-                          </Text>
-                          <Ionicons
-                            name="arrow-forward"
-                            size={14}
-                            color="#1A1A2E"
-                          />
-                        </TouchableOpacity>
+                        {/* Card actions */}
+                        <View className="flex-row gap-2">
+                          <TouchableOpacity
+                            onPress={() => handleViewDetails(stop)}
+                            activeOpacity={0.8}
+                            className="flex-1 rounded-full flex-row items-center justify-center bg-dategen-pink"
+                            style={{ height: 44 }}
+                          >
+                            <Text className="text-sm font-bold text-dategen-dark mr-1">
+                              View Details
+                            </Text>
+                            <Ionicons
+                              name="arrow-forward"
+                              size={14}
+                              color="#1A1A2E"
+                            />
+                          </TouchableOpacity>
+
+                          <TouchableOpacity
+                            onPress={() => {
+                              const query = resolveStopQuery(stop);
+                              if (!query) {
+                                Alert.alert(
+                                  "Location unavailable",
+                                  "No address info for this stop.",
+                                );
+                                return;
+                              }
+                              Linking.openURL(
+                                `https://www.google.com/maps/search/?api=1&query=${query}`,
+                              );
+                            }}
+                            activeOpacity={0.8}
+                            className="w-11 rounded-full items-center justify-center"
+                            style={{
+                              height: 44,
+                              backgroundColor: "#F3F4F6",
+                            }}
+                          >
+                            <Ionicons
+                              name="navigate-outline"
+                              size={18}
+                              color="#1A1A2E"
+                            />
+                          </TouchableOpacity>
+                        </View>
                       </View>
                     </View>
                   </View>
