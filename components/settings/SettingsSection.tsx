@@ -7,7 +7,16 @@ interface SettingsSectionProps {
 
 export function SettingsSection({ children }: SettingsSectionProps) {
   return (
-    <View className="bg-white rounded-2xl shadow-sm border border-gray-100 mb-4 overflow-hidden">
+    <View
+      className="bg-white rounded-2xl mb-4 overflow-hidden"
+      style={{
+        shadowColor: "#000",
+        shadowOffset: { width: 0, height: 2 },
+        shadowOpacity: 0.05,
+        shadowRadius: 8,
+        elevation: 2,
+      }}
+    >
       {children}
     </View>
   );

@@ -33,7 +33,7 @@ export function CustomStyleInput({
         <TextInput
           value={value}
           onChangeText={onChangeText}
-          placeholder="Add your own style/vibe..."
+          placeholder="Create a custom style or vibe..."
           placeholderTextColor="#9CA3AF"
           className="flex-1 px-4 py-2.5 border border-gray-300 rounded-full bg-white text-gray-800"
           onSubmitEditing={onSubmit}

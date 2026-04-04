@@ -1,6 +1,9 @@
 import { AuthProvider, useAuth } from "@/contexts/AuthContext";
+import { LanguageProvider } from "@/contexts/LanguageContext";
 import { RevenueCatProvider } from "@/contexts/RevenueCatContext";
+import { checkEnvironmentVariables } from "@/utils/checkEnvVars";
 import { Stack } from "expo-router";
+import { useEffect } from "react";
 import { ActivityIndicator, View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import "../app/globals.css";
@@ -10,8 +13,8 @@ function RootLayoutNav() {
 
   if (isLoading) {
     return (
-      <View className="flex-1 items-center justify-center bg-gray-50">
-        <ActivityIndicator size="large" color="#4A90E2" />
+      <View className="flex-1 items-center justify-center bg-dategen-bg">
+        <ActivityIndicator size="large" color="#E8739A" />
       </View>
     );
   }
@@ -23,20 +26,6 @@ function RootLayoutNav() {
       <Stack.Screen
         name="subscription-yearly"
         options={{ animation: "none" }}
-      />
-      <Stack.Screen
-        name="privacy-policy"
-        options={{
-          headerShown: false,
-          animation: "default",
-        }}
-      />
-      <Stack.Screen
-        name="terms-of-service"
-        options={{
-          headerShown: false,
-          animation: "default",
-        }}
       />
       <Stack.Screen
         name="help-center"
@@ -56,6 +45,10 @@ function RootLayoutNav() {
         <>
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
           <Stack.Screen
+            name="preferences"
+            options={{ headerShown: false, animation: "slide_from_right" }}
+          />
+          <Stack.Screen
             name="results"
             options={{
               presentation: "modal",
@@ -73,43 +66,36 @@ function RootLayoutNav() {
           />
         </>
       ) : (
-        <>
-          <Stack.Screen
-            name="signin"
-            options={{
-              headerShown: false,
-              animation: "default",
-            }}
-          />
-          <Stack.Screen
-            name="signup"
-            options={{
-              headerShown: false,
-              animation: "default",
-            }}
-          />
-          <Stack.Screen
-            name="forgot-password"
-            options={{
-              headerShown: false,
-              animation: "default",
-              presentation: "modal",
-            }}
-          />
-        </>
+        <Stack.Screen
+          name="signin"
+          options={{
+            headerShown: false,
+            animation: "default",
+          }}
+        />
       )}
     </Stack>
   );
 }
 
 export default function RootLayout() {
+  useEffect(() => {
+    // Check environment variables on app start (for debugging)
+    const envCheck = checkEnvironmentVariables();
+    if (!envCheck.allPresent) {
+      console.error("❌ Missing environment variables:", envCheck);
+    }
+  }, []);
+
   return (
     <SafeAreaProvider>
-      <AuthProvider>
-        <RevenueCatProvider>
-          <RootLayoutNav />
-        </RevenueCatProvider>
-      </AuthProvider>
+      <LanguageProvider>
+        <AuthProvider>
+          <RevenueCatProvider>
+            <RootLayoutNav />
+          </RevenueCatProvider>
+        </AuthProvider>
+      </LanguageProvider>
     </SafeAreaProvider>
   );
 }

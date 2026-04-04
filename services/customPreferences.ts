@@ -13,7 +13,9 @@ export const getCustomCategories = async (
     .order("created_at", { ascending: true });
 
   if (error) {
-    console.warn("Failed to fetch custom categories:", error);
+    if (__DEV__) {
+      console.warn("Failed to fetch custom categories:", error);
+    }
     return [];
   }
 
@@ -76,7 +78,9 @@ export const getCustomStyles = async (userId: string): Promise<string[]> => {
     .order("created_at", { ascending: true });
 
   if (error) {
-    console.warn("Failed to fetch custom styles:", error);
+    if (__DEV__) {
+      console.warn("Failed to fetch custom styles:", error);
+    }
     return [];
   }
 

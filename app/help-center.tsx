@@ -3,6 +3,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useState } from "react";
 import { ScrollView, Text, TouchableOpacity, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useTranslation } from "react-i18next";
 
 interface FAQItem {
   question: string;
@@ -14,160 +15,84 @@ const faqSections: { title: string; items: FAQItem[] }[] = [
     title: "Getting Started",
     items: [
       {
-        question: "How does VibeGen work?",
+        question: "How does DateGen work?",
         answer:
-          "VibeGen uses AI to generate personalized travel recommendations based on your preferences. Simply select your location on the map, choose categories (like restaurants, attractions, etc.), pick your preferred style or vibe, and specify how many spots you'd like. Our AI will then suggest the perfect destinations for you.",
+          "DateGen matches places to your date scenario in seconds. Simply select a scenario, choose a location and budget, and let AI generate 3 curated spot recommendations. No decision fatigue—just fast, scenario-matched results.",
       },
       {
-        question: "Do I need to create an account?",
+        question: "What makes DateGen different?",
         answer:
-          "You can browse and generate recommendations without an account. However, creating an account allows you to save your favorite recommendations, access them across devices, and manage your subscription if you choose to upgrade.",
+          "DateGen is scenario-based and built for speed. Instead of overwhelming you with options, we match places to your date scenario and deliver instant curated recommendations. This removes decision anxiety by picking the right spots for the right moment.",
       },
       {
-        question: "How do I select a location?",
+        question: "Do I need an account?",
         answer:
-          "Tap on the map to select your desired location. You can also search for a specific address or place name. The app will use this location to find nearby recommendations that match your preferences.",
-      },
-    ],
-  },
-  {
-    title: "Subscriptions & Billing",
-    items: [
-      {
-        question: "What subscription plans are available?",
-        answer:
-          "VibeGen offers three subscription tiers: Basic ($4.99/month or $49.99/year), Pro ($9.99/month or $99.99/year), and Premium ($19.99/month or $199.99/year). Each tier offers different limits on AI recommendations per month, with Premium offering unlimited recommendations.",
-      },
-      {
-        question: "How do I cancel my subscription?",
-        answer:
-          "You can cancel your subscription at any time through your App Store account settings. Go to Settings → [Your Name] → Subscriptions, find VibeGen, and tap Cancel Subscription. Your subscription will remain active until the end of the current billing period.",
-      },
-      {
-        question: "Will I be charged automatically?",
-        answer:
-          "Yes, subscriptions automatically renew unless canceled at least 24 hours before the end of the current period. Your account will be charged for renewal within 24 hours prior to the end of the current period. You can manage this in your App Store settings.",
-      },
-      {
-        question: "Can I get a refund?",
-        answer:
-          "Refunds are handled according to Apple's refund policy. You can request a refund through Apple's support system. Any unused portion of a free trial period will be forfeited when you purchase a subscription.",
-      },
-      {
-        question: "What happens if I exceed my monthly recommendation limit?",
-        answer:
-          "If you reach your monthly limit, you'll need to wait until the next billing cycle or upgrade to a higher tier. Premium subscribers have unlimited recommendations.",
+          "You can use DateGen without an account, but creating one lets you save favorites and manage your subscription. Free users get 3 AI recommendations per month.",
       },
     ],
   },
   {
-    title: "Features & Functionality",
+    title: "Subscriptions",
     items: [
       {
-        question: "How many categories can I select?",
+        question: "What plans are available?",
         answer:
-          "You can select up to 5 categories at a time. This helps ensure focused and relevant recommendations. You can also create custom categories if the predefined ones don't match your needs.",
+          "Free: 3 AI recommendations per month. Pro: $2.99/month or $29.99/year for unlimited recommendations, unlimited location searches, and unlimited saved favorites.",
       },
       {
-        question: "Can I add custom categories or styles?",
+        question: "How do I cancel?",
         answer:
-          "Yes! You can create custom categories and styles to better match your preferences. Simply type your custom category or style in the input field and tap add. This helps personalize your recommendations even further.",
+          "Cancel anytime through App Store settings. Go to Settings → [Your Name] → Subscriptions → DateGen → Cancel. Your subscription remains active until the end of the billing period.",
+      },
+    ],
+  },
+  {
+    title: "Features",
+    items: [
+      {
+        question: "What date scenarios are available?",
+        answer:
+          "DateGen offers 6 scenarios: First Date, Late Night, Rainy Date, Casual, Anniversary, and Activity Date. Each scenario generates spot recommendations specifically matched to that vibe and occasion.",
+      },
+      {
+        question: "How do I set my preferences?",
+        answer:
+          "After choosing a scenario, you'll pick a neighborhood (e.g. Shibuya, Shinjuku, Ginza) and a budget tier — Budget, Mid-Range, or Treat Night. DateGen uses these 3 inputs to generate 3 curated spots instantly.",
+      },
+      {
+        question: "What information do I get about each spot?",
+        answer:
+          "Every spot includes 6 sections: About (a 2-sentence intro), Why It's Recommended (scenario-specific reasoning), Quick Info (noise level, reservation, dress vibe, signature item), Contact & Hours, a Backup Spot Nearby in case it's full, and Conversation Starters tailored to your scenario.",
       },
       {
         question: "How do I save recommendations?",
         answer:
-          "After generating recommendations, you can tap the save icon on any recommendation you like. Saved recommendations are stored in your Collection tab and can be accessed anytime, even offline.",
+          "Saving is a Pro feature. Tap the save icon on any spot or plan to add it to your Collection tab. Pro subscribers get unlimited saves. Free users can generate recommendations but cannot save them.",
       },
       {
-        question: "Can I share recommendations with others?",
+        question: "What is the date plan (template) feature?",
         answer:
-          "Yes, you can share recommendations with friends and family. Each recommendation includes details like address, description, and contact information that you can share.",
+          "The Template tab lets you build a full multi-stop date plan — for example, dinner → drinks → dessert. Each stop is matched to your scenario and budget, and the full plan can be saved to your Collection.",
       },
       {
-        question: "How accurate are the recommendations?",
+        question: "How does search history exclusion work?",
         answer:
-          "Our AI uses real-time data and Google Search to provide accurate recommendations. However, we recommend verifying information like opening hours and availability before visiting, as details may change.",
+          "When enabled, DateGen skips spots you've already seen in recent searches (last 7 days) so every generation feels fresh. Toggle this in the Discover screen. History clears automatically every 3 months.",
       },
     ],
   },
   {
-    title: "Account Management",
+    title: "Account",
     items: [
       {
-        question: "How do I change my account information?",
+        question: "How do I reset my password?",
         answer:
-          "You can update your name and email address through the Settings screen. Tap on your profile section to make changes to your account information.",
+          "On the sign-in screen, tap 'Forgot Password' and enter your email. You'll receive reset instructions via email.",
       },
       {
         question: "How do I delete my account?",
         answer:
-          "You can delete your account at any time by going to Settings → Delete Account. This will permanently remove all your data, including saved recommendations and preferences. This action cannot be undone.",
-      },
-      {
-        question: "Can I use VibeGen on multiple devices?",
-        answer:
-          "Yes, if you're signed in with the same account, your saved recommendations and preferences will sync across all your devices.",
-      },
-      {
-        question: "I forgot my password. How do I reset it?",
-        answer:
-          "On the sign-in screen, tap 'Forgot Password' and enter your email address. You'll receive instructions to reset your password via email.",
-      },
-    ],
-  },
-  {
-    title: "Troubleshooting",
-    items: [
-      {
-        question:
-          "The app is not generating recommendations. What should I do?",
-        answer:
-          "First, check your internet connection. Recommendations require an active internet connection. If the problem persists, try closing and reopening the app, or restart your device. If issues continue, contact our support team.",
-      },
-      {
-        question: "The map is not loading or showing my location.",
-        answer:
-          "Make sure location permissions are enabled in your device settings. Go to Settings → Privacy → Location Services and ensure VibeGen has permission to access your location. You can also manually select a location on the map.",
-      },
-      {
-        question: "Recommendations are taking too long to generate.",
-        answer:
-          "AI recommendations typically take a few seconds to generate. If it's taking longer than usual, check your internet connection. Slow connections may delay the process. Premium subscribers may experience faster processing.",
-      },
-      {
-        question: "I'm not receiving email notifications.",
-        answer:
-          "Check your spam folder and ensure notifications are enabled in your device settings. Also verify that the email address in your account is correct.",
-      },
-      {
-        question: "The app crashes or freezes.",
-        answer:
-          "Try closing and reopening the app. If the problem persists, restart your device. Make sure you're using the latest version of the app. If issues continue, contact support with details about when the crash occurs.",
-      },
-    ],
-  },
-  {
-    title: "Privacy & Security",
-    items: [
-      {
-        question: "How is my location data used?",
-        answer:
-          "Your location data is used only to provide location-based recommendations. It's processed temporarily and locally, and is not linked to your identity for tracking purposes. We don't store your precise location long-term.",
-      },
-      {
-        question: "Is my payment information secure?",
-        answer:
-          "Yes, all payments are processed securely through Apple's in-app purchase system. We never have access to your payment details. Apple handles all payment processing securely.",
-      },
-      {
-        question: "Can I use the app without sharing my location?",
-        answer:
-          "Yes, you can manually select a location on the map without granting location permissions. However, allowing location access provides a better experience with automatic location detection.",
-      },
-      {
-        question: "How can I learn more about privacy?",
-        answer:
-          "You can view our complete Privacy Policy in the Settings screen. It details how we collect, use, and protect your information.",
+          "Go to Settings → Delete Account. This permanently removes all your data and cannot be undone.",
       },
     ],
   },
@@ -187,31 +112,45 @@ function FAQSection({ title, items }: { title: string; items: FAQItem[] }) {
   };
 
   return (
-    <View className="mb-6">
-      <Text className="text-xl font-bold text-gray-900 mb-4">{title}</Text>
+    <View className="mb-5">
+      <Text className="text-xs font-bold tracking-widest uppercase text-dategen-accent mb-3">
+        {title}
+      </Text>
       {items.map((item, index) => {
         const isExpanded = expandedItems.has(index);
         return (
-          <View key={index} className="mb-3">
+          <View
+            key={index}
+            className="mb-2 rounded-2xl overflow-hidden bg-white"
+            style={{
+              shadowColor: "#000",
+              shadowOffset: { width: 0, height: 1 },
+              shadowOpacity: 0.04,
+              shadowRadius: 6,
+              elevation: 1,
+            }}
+          >
             <TouchableOpacity
               onPress={() => toggleItem(index)}
               activeOpacity={0.7}
-              className="bg-white rounded-xl p-4 border border-gray-200"
+              className="px-4 py-4"
             >
-              <View className="flex-row items-center justify-between">
-                <Text className="text-base font-semibold text-gray-900 flex-1 mr-3">
+              <View className="flex-row items-center justify-between gap-3">
+                <Text className="text-sm font-semibold text-dategen-dark flex-1">
                   {item.question}
                 </Text>
-                <Ionicons
-                  name={isExpanded ? "chevron-up" : "chevron-down"}
-                  size={20}
-                  color="#6B7280"
-                />
+                <View className="w-6 h-6 rounded-full bg-dategen-bg items-center justify-center">
+                  <Ionicons
+                    name={isExpanded ? "chevron-up" : "chevron-down"}
+                    size={14}
+                    color="#E8739A"
+                  />
+                </View>
               </View>
             </TouchableOpacity>
             {isExpanded && (
-              <View className="bg-gray-50 rounded-b-xl px-4 py-3 border-l border-r border-b border-gray-200">
-                <Text className="text-base text-gray-700 leading-6">
+              <View className="px-4 pb-4 border-t border-dategen-border">
+                <Text className="text-sm text-gray-500 leading-6 mt-3">
                   {item.answer}
                 </Text>
               </View>
@@ -225,24 +164,26 @@ function FAQSection({ title, items }: { title: string; items: FAQItem[] }) {
 
 export default function HelpCenter() {
   const insets = useSafeAreaInsets();
+  const { t } = useTranslation();
 
   return (
-    <View className="flex-1 bg-gray-50">
-      <SettingsHeader title="Help Center" showBackButton={true} />
+    <View className="flex-1 bg-dategen-bg">
+      <SettingsHeader title={t("helpCenter.title")} showBackButton={true} />
       <ScrollView
         className="flex-1"
         contentContainerStyle={{
-          padding: 20,
-          paddingBottom: insets.bottom + 20,
+          paddingHorizontal: 20,
+          paddingTop: 8,
+          paddingBottom: insets.bottom + 24,
         }}
         showsVerticalScrollIndicator={false}
       >
         <View className="mb-6">
-          <Text className="text-2xl font-bold text-gray-900 mb-2">
-            Frequently Asked Questions
+          <Text className="text-2xl font-extrabold text-dategen-dark">
+            {t("helpCenter.title")}
           </Text>
-          <Text className="text-base text-gray-600">
-            Find answers to common questions about VibeGen
+          <Text className="text-sm text-gray-400 mt-1">
+            {t("helpCenter.subtitle")}
           </Text>
         </View>
 
@@ -250,20 +191,27 @@ export default function HelpCenter() {
           <FAQSection key={index} title={section.title} items={section.items} />
         ))}
 
-        <View className="mt-4 mb-6 bg-white rounded-xl p-4 border border-gray-200">
-          <View className="flex-row items-start mb-3">
-            <Ionicons name="mail-outline" size={24} color="#4A90E2" />
-            <View className="ml-3 flex-1">
-              <Text className="text-lg font-semibold text-gray-900 mb-1">
-                Still need help?
+        <View
+          className="mt-2 mb-4 bg-white rounded-2xl p-4"
+          style={{
+            shadowColor: "#E8739A",
+            shadowOffset: { width: 0, height: 2 },
+            shadowOpacity: 0.08,
+            shadowRadius: 10,
+            elevation: 2,
+          }}
+        >
+          <View className="flex-row items-center gap-3">
+            <View className="w-10 h-10 rounded-2xl bg-dategen-pink items-center justify-center">
+              <Ionicons name="mail-outline" size={20} color="#E8739A" />
+            </View>
+            <View className="flex-1">
+              <Text className="text-sm font-bold text-dategen-dark mb-0.5">
+                {t("helpCenter.stillNeedHelp")}
               </Text>
-              <Text className="text-base text-gray-600 mb-3">
-                Can't find what you're looking for? Contact our support team and
-                we'll get back to you as soon as possible.
-              </Text>
-              <Text className="text-base text-gray-900">
-                Email:{" "}
-                <Text className="font-semibold text-primary-blue">
+              <Text className="text-sm text-gray-500">
+                {t("helpCenter.emailUs")}{" "}
+                <Text className="font-semibold text-dategen-accent">
                   gogoapps29@gmail.com
                 </Text>
               </Text>

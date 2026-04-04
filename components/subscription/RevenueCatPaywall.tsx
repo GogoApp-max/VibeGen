@@ -1,5 +1,5 @@
 import { useRevenueCat } from "@/contexts/RevenueCatContext";
-import { getProductInfo, purchasePackage } from "@/services/revenuecat";
+import { PACKAGE_IDS } from "@/services/revenuecat";
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { useState } from "react";
@@ -21,22 +21,141 @@ interface RevenueCatPaywallProps {
   onPurchaseComplete?: () => void;
 }
 
+interface PurchaseButtonProps {
+  pkg: PurchasesPackage | undefined;
+  currentPlan: boolean;
+  onPress: (pkg: PurchasesPackage) => Promise<void>;
+  label: string;
+  isPurchasing: boolean;
+  isLoading: boolean;
+}
+
+function PurchaseButton({
+  pkg,
+  currentPlan,
+  onPress,
+  label,
+  isPurchasing,
+  isLoading,
+}: PurchaseButtonProps) {
+  if (!pkg) return null;
+
+  const isDisabled = currentPlan || isPurchasing || isLoading;
+
+  return (
+    <TouchableOpacity
+      onPress={() => onPress(pkg)}
+      disabled={isDisabled}
+      className={`rounded-xl py-4 px-6 mb-3 ${
+        isDisabled
+          ? "bg-gray-300"
+          : "bg-tab-active active:opacity-80"
+      }`}
+      activeOpacity={0.8}
+    >
+      {isPurchasing || isLoading ? (
+        <View className="flex-row items-center justify-center">
+          <ActivityIndicator size="small" color="#FFFFFF" />
+          <Text className="text-white font-semibold text-base ml-2">
+            Processing...
+          </Text>
+        </View>
+      ) : (
+        <Text
+          className={`font-semibold text-base text-center ${
+            isDisabled ? "text-gray-600" : "text-white"
+          }`}
+        >
+          {label} - {pkg.product.priceString}
+        </Text>
+      )}
+    </TouchableOpacity>
+  );
+}
+
 export function RevenueCatPaywall({
   visible,
   onClose,
   onPurchaseComplete,
 }: RevenueCatPaywallProps) {
   const insets = useSafeAreaInsets();
-  const { currentOffering, refreshCustomerInfo } = useRevenueCat();
+  const {
+    packages,
+    isPro,
+    handlePurchase,
+    restoreUserPurchases,
+    isLoading,
+  } = useRevenueCat();
   const [isPurchasing, setIsPurchasing] = useState(false);
+  const [isRestoring, setIsRestoring] = useState(false);
 
-  const handlePurchase = async (packageToPurchase: PurchasesPackage) => {
+  // Helper to find package by identifier patterns
+  const getPackage = (
+    patterns: string[]
+  ): PurchasesPackage | undefined => {
+    return packages.find((pkg) => {
+      const pkgId = pkg.identifier.toLowerCase();
+      return patterns.some(
+        (pattern) =>
+          pkgId === pattern.toLowerCase() ||
+          pkgId.includes(pattern.toLowerCase())
+      );
+    });
+  };
+
+  // Helper to check if package is monthly or yearly
+  const isMonthlyPackage = (pkg: PurchasesPackage): boolean => {
+    const id = pkg.identifier.toLowerCase();
+    return (
+      id.includes("monthly") ||
+      id.includes("month") ||
+      (!id.includes("yearly") && !id.includes("year") && !id.includes("annual"))
+    );
+  };
+
+  // Helper to check if package is pro tier
+  const isProPackage = (pkg: PurchasesPackage): boolean => {
+    const id = pkg.identifier.toLowerCase();
+    return (
+      id.includes("pro") ||
+      id.includes(PACKAGE_IDS.PRO_MONTHLY.toLowerCase()) ||
+      id.includes(PACKAGE_IDS.PRO_YEARLY.toLowerCase())
+    );
+  };
+
+  // Find PRO packages by period - try multiple identifier patterns
+  let proMonthly = getPackage([
+    "pro_monthly",
+    PACKAGE_IDS.PRO_MONTHLY,
+    "vibegen_pro_monthly",
+    "$rc_monthly",
+  ]);
+  let proYearly = getPackage([
+    "pro_yearly",
+    PACKAGE_IDS.PRO_YEARLY,
+    "vibegen_pro_yearly",
+    "$rc_annual",
+  ]);
+
+  // Fallback: if packages not found by identifier, try to find from PRO packages
+  if (!proMonthly || !proYearly) {
+    const proPackages = packages.filter(isProPackage);
+
+    if (!proMonthly && proPackages.length > 0) {
+      proMonthly = proPackages.find(isMonthlyPackage);
+    }
+
+    if (!proYearly && proPackages.length > 0) {
+      proYearly = proPackages.find((pkg) => !isMonthlyPackage(pkg));
+    }
+  }
+
+  const handlePurchaseClick = async (packageToPurchase: PurchasesPackage) => {
     try {
       setIsPurchasing(true);
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
 
-      await purchasePackage(packageToPurchase);
-      await refreshCustomerInfo();
+      await handlePurchase(packageToPurchase);
 
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       Alert.alert("Success!", "Your subscription is now active.", [
@@ -51,7 +170,7 @@ export function RevenueCatPaywall({
     } catch (error: any) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
 
-      if (error.message === "Purchase cancelled by user") {
+      if (error.userCancelled || error.message === "Purchase cancelled by user") {
         return;
       }
 
@@ -65,7 +184,27 @@ export function RevenueCatPaywall({
     }
   };
 
-  if (!currentOffering) {
+  const handleRestore = async () => {
+    try {
+      setIsRestoring(true);
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+
+      await restoreUserPurchases();
+
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      Alert.alert("Restored", "Your purchases have been restored.");
+    } catch (error: any) {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+      Alert.alert(
+        "Error",
+        error.message || "Failed to restore purchases. Please try again."
+      );
+    } finally {
+      setIsRestoring(false);
+    }
+  };
+
+  if (isLoading && packages.length === 0) {
     return (
       <Modal visible={visible} animationType="slide" transparent>
         <View className="flex-1 bg-black/50" style={{ paddingTop: insets.top }}>
@@ -100,72 +239,82 @@ export function RevenueCatPaywall({
         <View className="flex-1 bg-white rounded-t-3xl mt-auto">
           <View className="flex-row items-center justify-between p-4 border-b border-gray-200">
             <Text className="text-xl font-bold text-gray-900">
-              Upgrade to VibeGen Pro
+              Choose Your Plan
             </Text>
             <TouchableOpacity
               onPress={onClose}
               className="p-2"
               hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-              disabled={isPurchasing}
+              disabled={isPurchasing || isRestoring}
             >
               <Ionicons name="close" size={24} color="#000000" />
             </TouchableOpacity>
           </View>
           <ScrollView
             className="flex-1"
-            contentContainerStyle={{ padding: 16 }}
+            contentContainerStyle={{ padding: 20 }}
+            showsVerticalScrollIndicator={false}
           >
-            <Text className="text-lg font-semibold text-gray-900 mb-4 text-center">
-              Choose Your Plan
-            </Text>
-            {currentOffering.availablePackages.map((pkg) => {
-              const productInfo = getProductInfo(pkg);
-              const isMonthly =
-                pkg.identifier.toLowerCase().includes("monthly") ||
-                pkg.identifier.toLowerCase().includes("month");
+            {/* Current Status Indicator */}
+            <View className="mb-6 p-4 bg-gray-100 rounded-xl">
+              <Text className="text-center font-semibold text-base text-gray-900">
+                Current Status:{" "}
+                {isPro ? "PRO User 🌟" : "Free User"}
+              </Text>
+            </View>
 
-              return (
-                <TouchableOpacity
-                  key={pkg.identifier}
-                  onPress={() => handlePurchase(pkg)}
-                  disabled={isPurchasing}
-                  className="bg-white border-2 border-gray-200 rounded-2xl p-6 mb-4"
-                  activeOpacity={0.7}
-                >
-                  <View className="flex-row items-center justify-between mb-2">
-                    <Text className="text-xl font-bold text-gray-900">
-                      {isMonthly ? "Monthly" : "Yearly"}
-                    </Text>
-                    <Text className="text-2xl font-bold text-tab-active">
-                      {productInfo.priceString}
-                    </Text>
-                  </View>
-                  <Text className="text-sm text-gray-600 mb-4">
-                    {isMonthly ? "Billed monthly" : "Billed annually"}
+            {/* PRO TIER SECTION */}
+            <View className="mb-6 border border-gray-300 rounded-2xl p-5 bg-white">
+              <View className="mb-3">
+                <Text className="text-2xl font-bold text-gray-900 mb-1">
+                  PRO (Best Value)
+                </Text>
+                <Text className="text-gray-600 text-base">
+                  Unlimited AI recommendations and all premium features
+                </Text>
+              </View>
+
+              <PurchaseButton
+                pkg={proMonthly}
+                currentPlan={isPro}
+                onPress={handlePurchaseClick}
+                label="Pro Monthly"
+                isPurchasing={isPurchasing}
+                isLoading={isLoading}
+              />
+              <PurchaseButton
+                pkg={proYearly}
+                currentPlan={isPro}
+                onPress={handlePurchaseClick}
+                label="Pro Yearly (Save 16%)"
+                isPurchasing={isPurchasing}
+                isLoading={isLoading}
+              />
+            </View>
+
+            {/* Restore Purchases Button */}
+            <TouchableOpacity
+              onPress={handleRestore}
+              disabled={isRestoring || isLoading}
+              className="py-4 px-6 items-center mb-4"
+              activeOpacity={0.7}
+            >
+              {isRestoring ? (
+                <View className="flex-row items-center">
+                  <ActivityIndicator size="small" color="#4A90E2" />
+                  <Text className="text-tab-active font-semibold text-base ml-2">
+                    Restoring...
                   </Text>
-                  <TouchableOpacity
-                    onPress={() => handlePurchase(pkg)}
-                    disabled={isPurchasing}
-                    className="bg-tab-active rounded-xl py-3 px-4 flex-row items-center justify-center"
-                    activeOpacity={0.8}
-                  >
-                    {isPurchasing ? (
-                      <>
-                        <ActivityIndicator size="small" color="#FFFFFF" />
-                        <Text className="text-white font-semibold text-base ml-2">
-                          Processing...
-                        </Text>
-                      </>
-                    ) : (
-                      <Text className="text-white font-semibold text-base">
-                        Subscribe
-                      </Text>
-                    )}
-                  </TouchableOpacity>
-                </TouchableOpacity>
-              );
-            })}
-            <Text className="text-xs text-gray-500 text-center mt-4">
+                </View>
+              ) : (
+                <Text className="text-tab-active font-semibold text-base">
+                  Restore Purchases
+                </Text>
+              )}
+            </TouchableOpacity>
+
+            {/* Terms Text */}
+            <Text className="text-xs text-gray-500 text-center mb-4">
               Subscriptions automatically renew unless cancelled at least 24
               hours before the end of the current period.
             </Text>

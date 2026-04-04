@@ -15,7 +15,7 @@ interface SettingsItemProps {
 
 export function SettingsItem({
   icon,
-  iconColor = "#FFB347",
+  iconColor = "#E8739A",
   label,
   value,
   onPress,
@@ -25,24 +25,24 @@ export function SettingsItem({
 }: SettingsItemProps) {
   const content = (
     <View
-      className={`flex-row items-center justify-between py-4 px-4 ${
-        !isLast ? "border-b border-gray-100" : ""
+      className={`flex-row items-center justify-between py-3.5 px-4 ${
+        !isLast ? "border-b border-gray-50" : ""
       }`}
     >
       <View className="flex-row items-center flex-1">
         <View
-          className="w-10 h-10 rounded-full items-center justify-center mr-3"
-          style={{ backgroundColor: `${iconColor}20` }}
+          className="w-9 h-9 rounded-xl items-center justify-center mr-3"
+          style={{ backgroundColor: `${iconColor}18` }}
         >
-          <Ionicons name={icon} size={20} color={iconColor} />
+          <Ionicons name={icon} size={18} color={iconColor} />
         </View>
-        <Text className="text-base text-gray-900 flex-1">{label}</Text>
+        <Text className="text-sm font-semibold text-dategen-dark flex-1">{label}</Text>
       </View>
-      <View className="flex-row items-center">
-        {value && <Text className="text-sm text-gray-500 mr-2">{value}</Text>}
+      <View className="flex-row items-center gap-1">
+        {value && <Text className="text-xs text-gray-400 mr-1">{value}</Text>}
         {rightElement}
         {showChevron && !rightElement && (
-          <Ionicons name="chevron-forward" size={20} color="#AAAAAA" />
+          <Ionicons name="chevron-forward" size={16} color="#D1D5DB" />
         )}
       </View>
     </View>

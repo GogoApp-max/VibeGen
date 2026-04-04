@@ -1,0 +1,108 @@
+---
+description: DateGen product spec — core principles, MVP scope, output contract, and brand rules every feature must respect
+alwaysApply: true
+---
+
+# DateGen Spec Reference
+
+## Product North Star
+DateGen solves **one problem**: eliminate decision anxiety when choosing a date spot.
+It does NOT discover, explore, or browse. It **decides**.
+
+## Target User
+Urban professionals, 22–35, who fear picking the wrong place.
+Design for confidence, not delight. Practical over pretty.
+
+## Phase 1 Scope (Tokyo only)
+**6 scenarios**: First Date · Late Night · Rainy Date · Casual · Anniversary · Activity Date
+**3 inputs max**: Scenario → Area (neighborhood) → Budget (Budget / Mid-Range / Treat Night)
+**Output**: exactly 3 curated spots. No more filters, no endless options.
+
+## Spot Output Contract
+Every generated spot MUST contain all 6 sections:
+
+| # | Section | Content |
+|---|---------|---------|
+| 1 | **About** | 2-sentence intro of the venue |
+| 2 | **Why it's recommended** | Scenario-specific reasoning |
+| 3 | **Quick Info** | Noise level · Reservation needed · Dress vibe · Signature item |
+| 4 | **Contact & Hours** | Address · Hours · Phone · Website |
+| 5 | **Backup Spot Nearby** | One nearby fallback in case it's full |
+| 6 | **Conversation Starters** | 2–3 prompts tailored to the scenario |
+
+Missing any section = incomplete output. Do not ship partial cards.
+
+## UI Screen Map (from design references)
+Design mockups live in `docs/design/` — reference them when building or reviewing any screen.
+
+| File | Screen |
+|------|--------|
+| `docs/design/screen-01-home.png` | Home / Discover — headline, trending hero, "What's the vibe?" 2×2 scenario grid, Generate CTA + city badge |
+| `docs/design/screen-02-preferences.png` | Date Preferences — Step 1/2 neighborhood chips (Shibuya, Shinjuku…), Step 2/2 budget cards (Budget / Mid-Range / Treat Night) |
+| `docs/design/screen-03-results.png` | DateGen Curated — vertical list of 3 SpotCards, each with hero image, badge (MAGIC MATCH / TOP CHOICE / DREAMY FIND), and "Plan this Date →" CTA |
+| `docs/design/screen-04-detail.png` | Spot Detail — hero image, About, Why (bullet list), Quick Info grid, Conversation Starters, Contact & Hours, Backup Spot card, sticky "Get Directions" CTA |
+
+## Data Strategy
+- **Google Places API** for venue data + hours
+- **Review sentiment extraction** to validate vibe match
+- **Manual blacklist** of high-risk / embarrassing venues
+- Gemini AI is used for: scenario matching, explanation copy, confidence ranking
+- This is **assisted curation**, not pure generation
+
+## Error Handling Rules
+- All service calls (`services/`) must have try/catch — surface user-facing error messages, never empty state
+- Rate limit exceeded → show friendly upgrade prompt (not raw error)
+- Gemini timeout / empty response → fallback copy: "We couldn't find spots right now. Try again in a moment."
+- Auth errors → redirect to `signin.tsx`, preserve navigation intent
+
+## Brand & Copy Rules
+- Tone: **Confident. Practical. Human.** Never cute, cheesy, or romantic-fluffy.
+- CTA copy: "Generate Plan", "Plan this Date →", "Get Directions" — action-oriented verbs
+- Badge labels on results: "MAGIC MATCH", "TOP CHOICE", "DREAMY FIND" — short, punchy, uppercase
+- Avoid: "discover your vibe", "explore possibilities", "your perfect date awaits" — too vague
+
+## What We Explicitly Avoid
+- More than 3 input steps
+- 10+ filter options
+- Global city coverage before Phase 2
+- AI-generated "vibe poetry" without practical info
+- Showing spots without all 6 output sections populated
+
+## Success Signals (Phase 1)
+- Save rate ≥ 20% → quality is working
+- Return rate within 30 days ≥ 15% → scenarios are compelling
+- Map tap rate → measures real-world intent
+
+## Mascot — "DateGen Cat"
+A white kitten with a pink bow. Used across the app for emotional moments (empty states, loading, onboarding, paywall, error screens). Never use as decoration on content-dense screens.
+
+Design assets live in `docs/design/mascot/`:
+
+| File | Pose / Use case |
+|------|----------------|
+| `mascot-portrait-neutral.png` | Default seated pose — app icon, splash, headers |
+| `mascot-portrait-happy.png` | Open-mouth happy — success states, post-generation celebration |
+| `mascot-sheet-6poses.png` | 6 poses: thumbs-up · waving · love-struck · calm sitting · blowing kiss · walking |
+| `mascot-sheet-4poses.png` | 4 poses: waving · walking · laughing · worried/sad |
+| `mascot-sheet-branded-4poses.png` | 4 named poses with DateGen branding: 邀请(invite) · 调皮(playful) · 开心(happy) · 害羞(shy) |
+
+**When to use which pose:**
+- Empty saved list → `calm sitting`
+- Loading / generating → `walking` or `playful`
+- Paywall / upgrade prompt → `invite (邀请)`
+- Error / no results → `worried`
+- Onboarding welcome → `waving` or `happy`
+- Post-generation success → `happy` portrait
+
+## Theme Colors (tailwind.config.js)
+```
+primary.blue      #87CEEB   (light blue, secondary accent)
+primary.classicBlue  #4A90E2
+primary.orange    #FFB347
+tab.active        #4A90E2
+tab.inactive      #AAAAAA
+tab.background    #F7F7F7
+```
+Background of the app: near-white `#F5F0F0` (light pinkish-grey from design).
+Pink accent for selection/CTA: use `#F2C4CE` or `rose-200` range.
+Dark text / dark CTA button: near-black `#1A1A2E`.

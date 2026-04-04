@@ -1,7 +1,7 @@
 import { geocodeAddress } from "@/utils/geocoding";
 import { Ionicons } from "@expo/vector-icons";
 import { useEffect, useRef, useState } from "react";
-import { Text, TouchableOpacity, View } from "react-native";
+import { Platform, Text, TouchableOpacity, View } from "react-native";
 import MapView, { Marker, PROVIDER_GOOGLE, Region } from "react-native-maps";
 import { FullScreenMap } from "./FullScreenMap";
 
@@ -32,30 +32,6 @@ export function MapSection({
     longitude: number;
   } | null>(null);
   const mapRef = useRef<MapView | null>(null);
-
-  // useEffect(() => {
-  //   const checkPermissionStatus = async () => {
-  //     const { status } = await Location.getForegroundPermissionsAsync();
-  //     if (status !== "granted") {
-  //       const { status: newStatus } =
-  //         await Location.requestForegroundPermissionsAsync();
-  //       if (newStatus !== "granted") {
-  //         Alert.alert(
-  //           "Location Permission Required",
-  //           "Please enable location permissions in your device settings.",
-  //           [
-  //             { text: "Cancel" },
-  //             {
-  //               text: "Open Settings",
-  //               onPress: () => Linking.openSettings(),
-  //             },
-  //           ]
-  //         );
-  //       }
-  //     }
-  //   };
-  //   checkPermissionStatus();
-  // }, []);
 
   // Sync currentLocation with location prop when it changes from parent
   useEffect(() => {
@@ -107,7 +83,7 @@ export function MapSection({
       <View className="h-64 bg-gray-200 relative">
         <MapView
           ref={mapRef}
-          provider={PROVIDER_GOOGLE}
+          {...(Platform.OS === 'android' ? { provider: PROVIDER_GOOGLE } : {})}
           style={{ width: "100%", height: "100%" }}
           mapType="standard"
           initialRegion={region}
@@ -130,10 +106,10 @@ export function MapSection({
           >
             <Ionicons name="location" size={18} color="#87CEEB" />
             <Text
-              className="flex-1 ml-2 font-medium text-gray-500"
+              className="flex-1 ml-2 font-medium text-gray-600"
               numberOfLines={1}
             >
-              {currentLocation || "Select location here from the map..."}
+              {currentLocation || "Tap to select a location or use your current location"}
             </Text>
             {currentLocation && (
               <TouchableOpacity

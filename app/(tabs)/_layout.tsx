@@ -3,61 +3,67 @@ import { Tabs } from "expo-router";
 import React from "react";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-const _layout = () => {
+const TabLayout = () => {
   const insets = useSafeAreaInsets();
 
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: "#4A90E2",
+        tabBarActiveTintColor: "#1A1A2E",
         tabBarInactiveTintColor: "#AAAAAA",
         tabBarStyle: {
-          backgroundColor: "#F7F7F7",
-          borderTopWidth: 1,
-          borderTopColor: "#E0E0E0",
+          backgroundColor: "#FFFFFF",
           height: 60 + insets.bottom,
           paddingBottom: 8 + insets.bottom,
           paddingTop: 8,
           shadowColor: "#000",
-          shadowOffset: {
-            width: 0,
-            height: -2,
-          },
-          shadowOpacity: 0.1,
-          shadowRadius: 4,
+          shadowOffset: { width: 0, height: -2 },
+          shadowOpacity: 0.06,
+          shadowRadius: 8,
           elevation: 5,
         },
         tabBarLabelStyle: {
-          fontSize: 12,
-          fontWeight: "500",
+          fontSize: 10,
+          fontWeight: "700",
+          letterSpacing: 0.5,
+          textTransform: "uppercase",
         },
       }}
     >
       <Tabs.Screen
         name="index"
         options={{
-          title: "Discover",
+          title: "Home",
           tabBarIcon: ({ color, size }) => (
-            <Ionicons name="compass" size={size} color={color} />
+            <Ionicons name="home" size={size} color={color} />
           ),
         }}
       />
       <Tabs.Screen
         name="collection"
         options={{
-          title: "Collection",
+          title: "Saved",
           tabBarIcon: ({ color, size }) => (
-            <Ionicons name="list" size={size} color={color} />
+            <Ionicons name="heart" size={size} color={color} />
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="template"
+        options={{
+          title: "Plan",
+          tabBarIcon: ({ color, size }) => (
+            <Ionicons name="trail-sign-outline" size={size} color={color} />
           ),
         }}
       />
       <Tabs.Screen
         name="setting"
         options={{
-          title: "Setting",
+          title: "Profile",
           tabBarIcon: ({ color, size }) => (
-            <Ionicons name="settings" size={size} color={color} />
+            <Ionicons name="person-outline" size={size} color={color} />
           ),
         }}
       />
@@ -65,4 +71,4 @@ const _layout = () => {
   );
 };
 
-export default _layout;
+export default TabLayout;

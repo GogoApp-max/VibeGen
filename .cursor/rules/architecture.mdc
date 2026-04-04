@@ -1,0 +1,89 @@
+---
+description: DateGen app overall architecture — file layout, data flow, and layer responsibilities
+alwaysApply: true
+---
+
+# DateGen Architecture
+
+## Stack
+- **React Native 0.81** + **Expo SDK 54** (managed workflow → prebuild for native)
+- **Expo Router 6** — file-based routing (`app/` directory)
+- **NativeWind 4** + **Tailwind CSS 3** — utility-first styling
+- **TypeScript 5.9** — strict typing throughout
+- **Supabase** — auth (Google OAuth via `expo-auth-session`) + Postgres DB
+- **Google Gemini** — AI recommendation generation (`services/gemini.ts`)
+- **RevenueCat** — subscription & paywall management
+- **react-native-maps** — location display
+
+## Directory Layout
+
+```
+app/                     # Expo Router pages (screens)
+  (tabs)/                # Bottom tab navigator (4 tabs)
+    index.tsx            # Home screen (scenario grid → generate)
+    collection.tsx       # Saved spots
+    template.tsx         # Template (placeholder, coming soon)
+    setting.tsx          # Profile & settings
+  index.tsx              # Splash / onboarding redirect
+  signin.tsx             # Auth screen
+  results.tsx            # AI-generated recommendations list
+  details.tsx            # Single spot detail view
+  subscription.tsx       # Paywall screen
+
+components/
+  discover/              # Home screen UI pieces
+    ScenarioCard.tsx     # Single scenario card (2×2 grid)
+    GenerateButton.tsx   # Bottom CTA row (Generate Magic + city badge)
+    FullScreenMap.tsx    # Location picker modal (reused from city badge tap)
+  settings/              # Settings rows, theme toggle
+  subscription/          # RevenueCat paywall wrapper
+  common/                # Shared (ConfirmationDialog, etc.)
+
+services/                # All external API calls — one file per service
+  gemini.ts              # Prompt construction + Gemini API call
+  savedItems.ts          # Supabase CRUD for saved spots
+  searchHistory.ts       # Supabase CRUD for history
+  customPreferences.ts   # User preference persistence
+  revenuecat.ts          # Subscription status helpers
+
+utils/                   # Pure functions, no side effects
+  rateLimiter.ts
+  monthlyRequestTracker.ts
+  geocoding.ts
+  validators.ts / inputValidator.ts
+  subscription.ts        # Entitlement helpers
+
+constants/               # Static data (scenario list, filter options)
+lib/
+  supabase.ts            # Supabase client singleton
+```
+
+## Data Flow (Core Generation Loop)
+
+```
+Home Screen (index.tsx)
+  → user taps scenario card (selectedScenario: string)
+  → user sets location via city badge → FullScreenMap picker
+  → "Generate Magic" pressed
+  → utils/rateLimiter + monthlyRequestTracker gate the call
+  → services/gemini.ts called with ([selectedScenario], location, 3 spots)
+  → results.tsx renders 3 SpotCards
+  → details.tsx shows full spot (About, Why, Quick Info, Contact, Backup Spot, Convo Starters)
+  → services/savedItems.ts persists saved spots to Supabase
+```
+
+## Auth Flow
+- Unauthenticated users land on `app/signin.tsx`
+- Google OAuth via `expo-auth-session` → Supabase session
+- Session stored in AsyncStorage via Supabase client
+
+## Navigation Patterns
+- **Tab navigator**: Discover / Saved / Settings (file: `app/(tabs)/_layout.tsx`)
+- **Stack**: root `app/_layout.tsx` wraps tabs; modal-style screens (`results`, `details`, `subscription`) pushed on top
+- No nested navigators beyond this two-level pattern
+
+## Key Constraints
+- Each `services/` file is responsible for exactly one external system
+- Screens own local UI state; no global store (no Redux/Zustand)
+- All async errors must be caught and shown to the user — never swallow errors silently
+- Rate limiting and request gating happen in `utils/` before any service call

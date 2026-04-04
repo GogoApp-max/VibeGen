@@ -7,13 +7,23 @@ module.exports = {
     extend: {
       colors: {
         tab: {
-          active: "#4A90E2",
+          active: "#1A1A2E",
           inactive: "#AAAAAA",
           background: "#F7F7F7",
         },
         primary: {
-          blue: "#87CEEB", //"#4A90E2"    "#87CEEB"
+          blue: "#87CEEB",
+          classicBlue: "#4A90E2",
           orange: "#FFB347",
+        },
+        dategen: {
+          pink: "#FCE3EC",
+          bg: "#F8F6F7",
+          dark: "#1A1A2E",
+          accent: "#E8739A",
+          accentDark: "#C0496A",
+          border: "#F3E8EE",
+          highlight: "#FFF8FA",
         },
       },
     },

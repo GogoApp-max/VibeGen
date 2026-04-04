@@ -1,438 +1,344 @@
-import { CategorySection } from "@/components/discover/CategorySection";
-import { GenerateButton } from "@/components/discover/GenerateButton";
-import { MapSection } from "@/components/discover/MapSection";
-import { SpotsSelector } from "@/components/discover/SpotsSelector";
-import { StyleSection } from "@/components/discover/StyleSection";
-import { categories, styles } from "@/constants/discover";
+import { NotificationsModal } from "@/components/common/NotificationsModal";
+import { ScenarioCard } from "@/components/discover/ScenarioCard";
+import { SCENARIOS } from "@/constants/discover";
+import {
+  NOTIFICATIONS,
+  NOTIFICATIONS_STORAGE_KEY,
+} from "@/constants/notifications";
 import { useAuth } from "@/contexts/AuthContext";
-import {
-  removeCustomCategory as deleteCustomCategory,
-  removeCustomStyle as deleteCustomStyle,
-  getCustomCategories,
-  getCustomStyles,
-  addCustomCategory as saveCustomCategory,
-  addCustomStyle as saveCustomStyle,
-} from "@/services/customPreferences";
-import { generateVibeRecommendations } from "@/services/gemini";
-import { getSavedItems } from "@/services/savedItems";
-import {
-  getExcludedPlacesFromHistory,
-  saveSearchHistory,
-} from "@/services/searchHistory";
-import * as Location from "expo-location";
+import { useRevenueCat } from "@/contexts/RevenueCatContext";
+import { getMonthlyRequestStatus } from "@/utils/monthlyRequestTracker";
+import { Ionicons } from "@expo/vector-icons";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { Image } from "expo-image";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import {
-  ActivityIndicator,
-  Alert,
-  KeyboardAvoidingView,
-  Platform,
+  Dimensions,
   ScrollView,
   Text,
+  TouchableOpacity,
   View,
 } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { useTranslation } from "react-i18next";
 
-export default function Discover() {
+const SCREEN_WIDTH = Dimensions.get("window").width;
+const CARD_WIDTH = SCREEN_WIDTH - 42;
+
+interface TrendingCard {
+  id: string;
+  titleKey: string;
+  subtitleKey: string;
+  scenarioLabelKey: string;
+  imageUri: string;
+}
+
+const TRENDING_CARDS: TrendingCard[] = [
+  {
+    id: "hanami",
+    titleKey: "home.trending_flowerPicnic",
+    subtitleKey: "home.trending_flowerPicnicSubtitle",
+    scenarioLabelKey: "home.trending_flowerPicnicScenario",
+    imageUri:
+      "https://images.unsplash.com/photo-1522383225653-ed111181a951?w=800&q=80",
+  },
+  {
+    id: "river-walk",
+    titleKey: "home.trending_riverWalk",
+    subtitleKey: "home.trending_riverWalkSubtitle",
+    scenarioLabelKey: "home.trending_riverWalkScenario",
+    imageUri:
+      "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=800&q=80",
+  },
+  {
+    id: "park-date",
+    titleKey: "home.trending_parkDate",
+    subtitleKey: "home.trending_parkDateSubtitle",
+    scenarioLabelKey: "home.trending_parkDateScenario",
+    imageUri:
+      "https://images.unsplash.com/photo-1426604966848-d7adac402bff?w=800&q=80",
+  },
+  {
+    id: "animal-cafe",
+    titleKey: "home.trending_animalCafe",
+    subtitleKey: "home.trending_animalCafeSubtitle",
+    scenarioLabelKey: "home.trending_animalCafeScenario",
+    imageUri:
+      "https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?w=800&q=80",
+  },
+];
+
+export default function Home() {
   const router = useRouter();
+  const { t } = useTranslation();
   const { user } = useAuth();
-  const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
-  const [selectedStyles, setSelectedStyles] = useState<string[]>([]);
-  const [numberOfSpots, setNumberOfSpots] = useState(1);
-  const [isGenerating, setIsGenerating] = useState(false);
-  const [customStyles, setCustomStyles] = useState<string[]>([]);
-  const [customStyleInput, setCustomStyleInput] = useState("");
-  const [customCategories, setCustomCategories] = useState<string[]>([]);
-  const [customCategoryInput, setCustomCategoryInput] = useState("");
-  const [location, setLocation] = useState("");
-  const [isLoadingPreferences, setIsLoadingPreferences] = useState(false);
+  const { subscriptionTier, isPro, isLoading: revenueCatLoading } = useRevenueCat();
+  const [showAllScenarios, setShowAllScenarios] = useState(false);
+  const [activeTrendingIndex, setActiveTrendingIndex] = useState(0);
+  const [showNotifications, setShowNotifications] = useState(false);
+  const [readIds, setReadIds] = useState<Set<string>>(new Set());
+  const [usageStatus, setUsageStatus] = useState<{
+    used: number;
+    remaining: number;
+    limit: number;
+  } | null>(null);
 
-  // Load custom categories and styles when user is available
   useEffect(() => {
-    const loadCustomPreferences = async () => {
-      if (!user) {
-        // Clear custom preferences if user logs out
-        setCustomCategories([]);
-        setCustomStyles([]);
-        return;
-      }
+    AsyncStorage.getItem(NOTIFICATIONS_STORAGE_KEY).then((raw) => {
+      if (raw) setReadIds(new Set(JSON.parse(raw) as string[]));
+    });
+  }, []);
 
-      setIsLoadingPreferences(true);
-      try {
-        // Load custom categories
-        const categories = await getCustomCategories(user.id);
-        setCustomCategories(categories);
-
-        // Load custom styles
-        const styles = await getCustomStyles(user.id);
-        setCustomStyles(styles);
-      } catch (error) {
-        console.error("Failed to load custom preferences:", error);
-      } finally {
-        setIsLoadingPreferences(false);
-      }
-    };
-
-    loadCustomPreferences();
-  }, [user]);
-
-  // Check location permission every time screen is focused
   useFocusEffect(
     useCallback(() => {
-      const checkLocationPermission = async () => {
-        try {
-          const { status } = await Location.getForegroundPermissionsAsync();
-          if (status !== "granted") {
-            // Request permission if not granted
-            const { status: newStatus } =
-              await Location.requestForegroundPermissionsAsync();
-            if (newStatus !== "granted") {
-              console.warn("Location permission denied");
-            }
-          }
-        } catch (error) {
-          console.error("Error checking location permission:", error);
-        }
-      };
-
-      checkLocationPermission();
-    }, [])
+      if (!revenueCatLoading && !isPro) {
+        getMonthlyRequestStatus(user?.id || null, subscriptionTier || "FREE").then(
+          setUsageStatus,
+        );
+      }
+    }, [revenueCatLoading, isPro, user?.id, subscriptionTier]),
   );
 
-  const toggleCategory = (category: string) => {
-    setSelectedCategories((prev) => {
-      if (prev.includes(category)) {
-        return prev.filter((c) => c !== category);
-      } else {
-        // Limit to 5 categories
-        if (prev.length >= 5) {
-          return prev;
-        }
-        return [...prev, category];
-      }
+  const unreadCount = NOTIFICATIONS.filter((n) => !readIds.has(n.id)).length;
+
+  const handleOpenNotifications = useCallback(async () => {
+    const allIds = NOTIFICATIONS.map((n) => n.id);
+    const newSet = new Set(allIds);
+    setReadIds(newSet);
+    await AsyncStorage.setItem(
+      NOTIFICATIONS_STORAGE_KEY,
+      JSON.stringify(allIds),
+    );
+    setShowNotifications(true);
+  }, []);
+
+  const visibleScenarios = showAllScenarios ? SCENARIOS : SCENARIOS.slice(0, 6);
+
+  const handleScenarioPress = (scenarioId: string) => {
+    const scenario = SCENARIOS.find((s) => s.id === scenarioId);
+    if (!scenario) return;
+    router.push({
+      pathname: "/preferences",
+      params: {
+        scenarioId: scenario.id,
+        scenarioLabel: scenario.label,
+      },
     });
   };
 
-  const toggleStyle = (style: string) => {
-    setSelectedStyles((prev) => {
-      if (prev.includes(style)) {
-        return prev.filter((s) => s !== style);
-      } else {
-        // Limit to 3 styles (including custom styles)
-        if (prev.length >= 3) {
-          return prev;
-        }
-        return [...prev, style];
-      }
+  const handleTrendingPress = (card: TrendingCard) => {
+    router.push({
+      pathname: "/preferences",
+      params: {
+        scenarioId: card.id,
+        scenarioLabel: t(card.scenarioLabelKey),
+      },
     });
-  };
-
-  const addCustomStyle = async () => {
-    const trimmedInput = customStyleInput.trim();
-    if (
-      trimmedInput &&
-      !customStyles.includes(trimmedInput) &&
-      !styles.includes(trimmedInput) &&
-      customStyles.length < 10
-    ) {
-      // Update local state immediately for better UX
-      setCustomStyles((prev) => [...prev, trimmedInput]);
-      setCustomStyleInput("");
-
-      // Save to database (only if user is logged in)
-      if (user) {
-        try {
-          await saveCustomStyle(user.id, trimmedInput);
-        } catch (error) {
-          console.error("Failed to save custom style:", error);
-          // Revert local state if save fails
-          setCustomStyles((prev) => prev.filter((s) => s !== trimmedInput));
-          Alert.alert(
-            "Error",
-            "Failed to save custom style. Please try again."
-          );
-        }
-      }
-    }
-  };
-
-  const removeCustomStyle = async (styleToRemove: string) => {
-    // Update local state immediately
-    setCustomStyles((prev) => prev.filter((s) => s !== styleToRemove));
-    setSelectedStyles((prev) => prev.filter((s) => s !== styleToRemove));
-
-    // Delete from database (only if user is logged in)
-    if (user) {
-      try {
-        await deleteCustomStyle(user.id, styleToRemove);
-      } catch (error) {
-        console.error("Failed to delete custom style:", error);
-        // Could reload from database here if needed
-      }
-    }
-  };
-
-  const addCustomCategory = async () => {
-    const trimmedInput = customCategoryInput.trim();
-    if (
-      trimmedInput &&
-      !customCategories.includes(trimmedInput) &&
-      !categories.includes(trimmedInput) &&
-      customCategories.length < 5
-    ) {
-      // Update local state immediately for better UX
-      setCustomCategories((prev) => [...prev, trimmedInput]);
-      setCustomCategoryInput("");
-
-      // Save to database (only if user is logged in)
-      if (user) {
-        try {
-          await saveCustomCategory(user.id, trimmedInput);
-        } catch (error) {
-          console.error("Failed to save custom category:", error);
-          // Revert local state if save fails
-          setCustomCategories((prev) => prev.filter((c) => c !== trimmedInput));
-          Alert.alert(
-            "Error",
-            "Failed to save custom category. Please try again."
-          );
-        }
-      }
-    }
-  };
-
-  const removeCustomCategory = async (categoryToRemove: string) => {
-    // Update local state immediately
-    setCustomCategories((prev) => prev.filter((c) => c !== categoryToRemove));
-    setSelectedCategories((prev) => prev.filter((c) => c !== categoryToRemove));
-
-    // Delete from database (only if user is logged in)
-    if (user) {
-      try {
-        await deleteCustomCategory(user.id, categoryToRemove);
-      } catch (error) {
-        console.error("Failed to delete custom category:", error);
-        // Could reload from database here if needed
-      }
-    }
-  };
-
-  const handleSpotSelect = (num: number) => {
-    setNumberOfSpots(num);
-  };
-
-  // Auto-update spots when categories change - spots auto-set to category count
-  // but user can increase it up to 5
-  // Note: This is optional behavior - only numberOfSpots is required
-  useEffect(() => {
-    const categoryCount = selectedCategories.length;
-    if (categoryCount > 0) {
-      // Automatically set spots to match category count (capped at 5)
-      // Only update if current spots is less than category count
-      const minSpots = Math.min(categoryCount, 5);
-      if (numberOfSpots < minSpots) {
-        setNumberOfSpots(minSpots);
-      }
-    }
-    // Removed auto-reset to 1 when no categories - only spots is required
-  }, [selectedCategories]);
-
-  const handleGenerate = async () => {
-    setIsGenerating(true);
-
-    try {
-      // Get excluded items from multiple sources
-      let excludedItems: Array<{ name: string; address: string }> = [];
-
-      if (user) {
-        try {
-          // 1. Get saved items to exclude
-          const savedItems = await getSavedItems(user.id);
-          const savedExclusions = savedItems
-            .map((item) => ({
-              name: item.recommendation.name,
-              address: item.recommendation.address || "",
-            }))
-            .filter((item) => item.address); // Only include items with addresses
-
-          // 2. Get places from search history to exclude (prevents repetitive results)
-          const historyExclusions = await getExcludedPlacesFromHistory(
-            user.id,
-            7
-          ); // Last 7 days
-
-          // Combine both exclusion lists
-          excludedItems = [...savedExclusions, ...historyExclusions];
-
-          // Remove duplicates (same name and address)
-          const uniqueExclusions = new Map<
-            string,
-            { name: string; address: string }
-          >();
-          excludedItems.forEach((item) => {
-            const key = `${item.name.toLowerCase()}|${item.address.toLowerCase()}`;
-            if (!uniqueExclusions.has(key)) {
-              uniqueExclusions.set(key, item);
-            }
-          });
-          excludedItems = Array.from(uniqueExclusions.values());
-        } catch (error) {
-          console.warn("Failed to fetch excluded items:", error);
-          // Continue without exclusion if fetch fails
-        }
-      }
-
-      // Call Gemini API to generate recommendations
-      const recommendations = await generateVibeRecommendations(
-        selectedCategories,
-        selectedStyles,
-        numberOfSpots,
-        location,
-        excludedItems.length > 0 ? excludedItems : undefined
-      );
-
-      // Save search to history (for future exclusion)
-      if (user && recommendations.length > 0) {
-        try {
-          const shownPlaces = recommendations.map((rec) => ({
-            name: rec.name,
-            address: rec.address || "",
-          }));
-
-          await saveSearchHistory(
-            user.id,
-            selectedCategories,
-            selectedStyles,
-            location,
-            numberOfSpots,
-            shownPlaces
-          );
-        } catch (error) {
-          console.warn("Failed to save search history:", error);
-          // Don't block the user if history save fails
-        }
-      }
-      //Return mock data instead of calling API
-      // const recommendations = [
-      //   {
-      //     name: "Shibuya Sky",
-      //     vibeSummary:
-      //       "A stunning rooftop observation deck offering panoramic views of Tokyo's skyline, perfect for capturing Instagram-worthy moments with friends and family.",
-      //     address: "1-1-2 Shibuya, Shibuya City, Tokyo 150-0002, Japan",
-      //     tags: ["SNS Popular", "Family-Friendly", "Scenic Views", "Modern"],
-      //     category: "Attraction",
-      //     images: [
-      //       "https://images.unsplash.com/photo-1540959733332-eab4deabeeaf?w=800",
-      //       "https://images.unsplash.com/photo-1493514789931-683cb2d8921b?w=800",
-      //       "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=800",
-      //     ],
-      //     website: "https://www.shibuya-scramble-square.com/sky/",
-      //     openHours: "Daily: 10:00 AM - 10:30 PM",
-      //     phoneNumber: "+81-3-4221-4000",
-      //   },
-      //   {
-      //     name: "Tsukiji Outer Market",
-      //     vibeSummary:
-      //       "A vibrant food market experience where you can sample fresh sushi, street food, and local delicacies while immersing yourself in Tokyo's culinary culture.",
-      //     address: "4 Chome-16-2 Tsukiji, Chuo City, Tokyo 104-0045, Japan",
-      //     tags: ["Foodie", "Local Experience", "Authentic", "Street Food"],
-      //     category: "Market",
-      //     images: [
-      //       "https://images.unsplash.com/photo-1574071318508-1cdbab80d002?w=800",
-      //       "https://images.unsplash.com/photo-1559339352-11d035aa65de?w=800",
-      //       "https://images.unsplash.com/photo-1556910103-1c02745aae4d?w=800",
-      //     ],
-      //     website: "https://www.tsukiji.or.jp/english/",
-      //     openHours: "Daily: 5:00 AM - 2:00 PM",
-      //     phoneNumber: "+81-3-3542-1111",
-      //   },
-      // ];
-
-      // Navigate to results modal with parameters and recommendations
-      router.push({
-        pathname: "/results",
-        params: {
-          categories: JSON.stringify(selectedCategories),
-          styles: JSON.stringify(selectedStyles),
-          spots: numberOfSpots.toString(),
-          location: location,
-          recommendations: JSON.stringify(recommendations),
-        },
-      });
-    } catch (error: any) {
-      console.error("Failed to generate recommendations:", error);
-      const errorMessage =
-        error?.message ||
-        "Failed to generate recommendations. Please try again.";
-      Alert.alert("Error", errorMessage);
-    } finally {
-      setIsGenerating(false);
-    }
   };
 
   return (
-    <View className="flex-1 bg-white">
-      <MapSection location={location} onLocationChange={setLocation} />
-      {isGenerating && (
-        <View className="absolute inset-0 z-10 items-center justify-center bg-white/95">
-          <ActivityIndicator size="large" color="#FFB347" className="mb-4" />
-          <Text className="text-base font-semibold text-gray-900">
-            Generating Your Vibe
-          </Text>
-          <Text className="text-sm text-gray-500 text-center">
-            AI is exploring the best Vibe for you
-          </Text>
-          <Text className="text-xs text-gray-400 text-center mt-4">
-            This may take a few moments...
+    <SafeAreaView className="flex-1 bg-dategen-bg" edges={["top"]}>
+      {/* Header */}
+      <View className="flex-row items-center justify-between px-5 py-3">
+        <View className="flex-row items-center gap-2">
+          <Image
+            source={require("../../assets/images/mascot-neutral.png")}
+            style={{ width: 36, height: 36, borderRadius: 10 }}
+            contentFit="contain"
+          />
+          <Text className="text-xl font-bold text-dategen-dark tracking-tight">
+            {t("home.appName")}
           </Text>
         </View>
-      )}
-
-      <KeyboardAvoidingView
-        className="flex-1"
-        behavior={Platform.OS === "ios" ? "padding" : "height"}
-        keyboardVerticalOffset={Platform.OS === "ios" ? 0 : 20}
-      >
-        <ScrollView
-          className="flex-1"
-          contentContainerStyle={{ paddingBottom: 50 }}
-          showsVerticalScrollIndicator={false}
-          keyboardShouldPersistTaps="handled"
+        <TouchableOpacity
+          className="w-9 h-9 items-center justify-center"
+          onPress={handleOpenNotifications}
         >
-          <View className="px-4 pt-6">
-            <Text className="text-3xl font-bold text-black mb-8">
-              What's your Vibe?
-            </Text>
-
-            <SpotsSelector
-              numberOfSpots={numberOfSpots}
-              minSpots={selectedCategories.length}
-              onSpotSelect={handleSpotSelect}
-            />
-
-            <CategorySection
-              selectedCategories={selectedCategories}
-              customCategories={customCategories}
-              customCategoryInput={customCategoryInput}
-              onToggleCategory={toggleCategory}
-              onAddCustomCategory={addCustomCategory}
-              onRemoveCustomCategory={removeCustomCategory}
-              onCustomCategoryInputChange={setCustomCategoryInput}
-            />
-
-            <StyleSection
-              selectedStyles={selectedStyles}
-              customStyles={customStyles}
-              customStyleInput={customStyleInput}
-              onToggleStyle={toggleStyle}
-              onAddCustomStyle={addCustomStyle}
-              onRemoveCustomStyle={removeCustomStyle}
-              onCustomStyleInputChange={setCustomStyleInput}
-            />
+          <View className="relative">
+            <Ionicons name="notifications-outline" size={22} color="#1A1A2E" />
+            {unreadCount > 0 && (
+              <View className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-rose-500 items-center justify-center">
+                <Text className="text-white font-bold text-[9px]">
+                  {unreadCount}
+                </Text>
+              </View>
+            )}
           </View>
-        </ScrollView>
-      </KeyboardAvoidingView>
+        </TouchableOpacity>
+      </View>
 
-      <GenerateButton isGenerating={isGenerating} onGenerate={handleGenerate} />
-    </View>
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{ paddingBottom: 32 }}
+      >
+        {/* Hero headline */}
+        <View className="px-5 pt-2 pb-6 flex-row items-flex-start">
+          <View className="flex-1 pr-2">
+            <Text className="text-xl font-extrabold text-dategen-dark leading-tight">
+              {t("home.headline")}
+            </Text>
+            <Text className="text-sm text-gray-400 mt-2 font-medium">
+              {t("home.subheadline")}
+            </Text>
+            {!isPro && usageStatus && usageStatus.used > 0 && (
+              <TouchableOpacity
+                onPress={() => router.push("/subscription")}
+                activeOpacity={0.75}
+                className="flex-row items-center gap-1.5 self-start mt-3"
+              >
+                <View
+                  className="flex-row items-center gap-1.5 rounded-full px-3 py-1.5"
+                  style={{
+                    backgroundColor:
+                      usageStatus.remaining === 0
+                        ? "#FEE2E2"
+                        : usageStatus.remaining === 1
+                          ? "#FEF3C7"
+                          : "#F3F4F6",
+                  }}
+                >
+                  <Ionicons
+                    name="flash"
+                    size={11}
+                    color={
+                      usageStatus.remaining === 0
+                        ? "#DC2626"
+                        : usageStatus.remaining === 1
+                          ? "#D97706"
+                          : "#9CA3AF"
+                    }
+                  />
+                  <Text
+                    className="text-xs font-semibold"
+                    style={{
+                      color:
+                        usageStatus.remaining === 0
+                          ? "#DC2626"
+                          : usageStatus.remaining === 1
+                            ? "#D97706"
+                            : "#6B7280",
+                    }}
+                  >
+                    {usageStatus.remaining === 0
+                      ? t("home.noFreePlansLeft")
+                      : t("home.plansUsed", { used: usageStatus.used, limit: usageStatus.limit })}
+                  </Text>
+                </View>
+              </TouchableOpacity>
+            )}
+          </View>
+        </View>
+        {/* Trending cards */}
+        <View className="px-6 mb-8">
+          <ScrollView
+            horizontal
+            pagingEnabled
+            showsHorizontalScrollIndicator={false}
+            onMomentumScrollEnd={(e) => {
+              const idx = Math.round(
+                e.nativeEvent.contentOffset.x / CARD_WIDTH,
+              );
+              setActiveTrendingIndex(idx);
+            }}
+          >
+            {TRENDING_CARDS.map((card) => (
+              <TouchableOpacity
+                key={card.id}
+                activeOpacity={0.88}
+                style={{ width: CARD_WIDTH }}
+                className="rounded-2xl overflow-hidden"
+                onPress={() => handleTrendingPress(card)}
+              >
+                <View style={{ aspectRatio: 4 / 2 }}>
+                  <Image
+                    source={{ uri: card.imageUri }}
+                    style={{ width: "100%", height: "100%" }}
+                    contentFit="cover"
+                  />
+                  <View
+                    className="absolute inset-0"
+                    style={{
+                      justifyContent: "flex-end",
+                    }}
+                  >
+                    <View className="p-4">
+                      <View className="bg-white/20 self-start px-3 py-1 rounded-full mb-2">
+                        <Text className="text-white text-xs font-bold tracking-widest uppercase">
+                          {t("home.trending")}
+                        </Text>
+                      </View>
+                      <Text className="text-white text-base font-bold">
+                        {t(card.titleKey)}
+                      </Text>
+                      <Text className="text-white text-xs mt-1">
+                        {t(card.subtitleKey)}
+                      </Text>
+                    </View>
+                  </View>
+                </View>
+              </TouchableOpacity>
+            ))}
+          </ScrollView>
+
+          {/* Pagination dots */}
+          <View className="flex-row justify-center gap-1.5 mt-3">
+            {TRENDING_CARDS.map((_, i) => (
+              <View
+                key={i}
+                className="rounded-full"
+                style={{
+                  width: i === activeTrendingIndex ? 20 : 6,
+                  height: 6,
+                  backgroundColor:
+                    i === activeTrendingIndex ? "#1A1A2E" : "#D1D5DB",
+                }}
+              />
+            ))}
+          </View>
+        </View>
+        {/* Scenario grid */}
+        <View className="px-5">
+          <View className="flex-row items-center justify-between mb-4">
+            <Text className="text-lg font-bold text-dategen-dark">
+              {t("home.whatsTheVibe")}
+            </Text>
+            {/* <TouchableOpacity onPress={() => setShowAllScenarios((v) => !v)}>
+              <Text className="text-sm font-semibold text-dategen-accent">
+                {showAllScenarios ? "Show less" : "See all"}
+              </Text>
+            </TouchableOpacity> */}
+          </View>
+
+          <View className="gap-3">
+            {Array.from(
+              { length: Math.ceil(visibleScenarios.length / 2) },
+              (_, rowIndex) => (
+                <View key={rowIndex} className="flex-row gap-3">
+                  {visibleScenarios
+                    .slice(rowIndex * 2, rowIndex * 2 + 2)
+                    .map((scenario) => (
+                      <ScenarioCard
+                        key={scenario.id}
+                        scenario={scenario}
+                        isSelected={false}
+                        onPress={() => handleScenarioPress(scenario.id)}
+                      />
+                    ))}
+                  {visibleScenarios.slice(rowIndex * 2, rowIndex * 2 + 2)
+                    .length === 1 && <View className="flex-1" />}
+                </View>
+              ),
+            )}
+          </View>
+        </View>
+      </ScrollView>
+
+      <NotificationsModal
+        visible={showNotifications}
+        readIds={readIds}
+        onClose={() => setShowNotifications(false)}
+      />
+    </SafeAreaView>
   );
 }

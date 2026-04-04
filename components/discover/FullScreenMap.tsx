@@ -13,6 +13,7 @@ import {
   FlatList,
   Linking,
   Modal,
+  Platform,
   Text,
   TextInput,
   TouchableOpacity,
@@ -75,7 +76,9 @@ export function FullScreenMap({
           // Request location permissions
           const { status } = await Location.requestForegroundPermissionsAsync();
           if (status !== "granted") {
-            console.warn("Location permission denied, using default location");
+            if (__DEV__) {
+              console.warn("Location permission denied, using default location");
+            }
             setIsLoadingLocation(false);
             return;
           }
@@ -199,9 +202,13 @@ export function FullScreenMap({
         try {
           const result = await reverseGeocode(lat, lng);
           finalLocation = result.name; // Use human-readable name instead of coordinates
-          console.log("Normalized coordinates to address:", finalLocation);
+          if (__DEV__) {
+            console.log("Normalized coordinates to address:", finalLocation);
+          }
         } catch (error) {
-          console.warn("Could not geocode coordinates, using as-is:", error);
+          if (__DEV__) {
+            console.warn("Could not geocode coordinates, using as-is:", error);
+          }
           // Keep coordinates if geocoding fails - AI can still use them
         } finally {
           setIsGeocoding(false);
@@ -332,7 +339,7 @@ export function FullScreenMap({
   };
 
   const handlePoiClick = async (event: any) => {
-    const { coordinate, placeId, name } = event.nativeEvent;
+    const { coordinate, name } = event.nativeEvent;
     if (!coordinate || !coordinate.latitude || !coordinate.longitude) return;
 
     // Immediately update marker to POI location to replace POI icon
@@ -562,7 +569,7 @@ export function FullScreenMap({
         <View className="flex-1 relative">
           <MapView
             ref={mapRef}
-            provider={PROVIDER_GOOGLE}
+            {...(Platform.OS === 'android' ? { provider: PROVIDER_GOOGLE } : {})}
             style={{ width: "100%", height: "100%" }}
             initialRegion={region}
             onPress={(event) => {

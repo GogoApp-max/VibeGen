@@ -21,11 +21,40 @@ export interface SavedItem {
   created_at: string;
 }
 
+/**
+ * Get the count of saved items for a user
+ */
+export const getSavedItemsCount = async (userId: string): Promise<number> => {
+  const { count, error } = await supabase
+    .from("saved_items")
+    .select("*", { count: "exact", head: true })
+    .eq("user_id", userId);
+
+  if (error) {
+    throw new Error(error.message);
+  }
+
+  return count || 0;
+};
+
 export const saveRecommendation = async (
   userId: string,
-  recommendation: SavedItem["recommendation"]
+  recommendation: SavedItem["recommendation"],
+  subscriptionTier: "FREE" | "BASIC" | "PRO" = "FREE"
 ): Promise<void> => {
-  const { error } = await supabase.from("saved_items").insert({
+  // Check collection limit for free users
+  if (subscriptionTier === "FREE") {
+    const currentCount = await getSavedItemsCount(userId);
+    const FREE_COLLECTION_LIMIT = 10;
+    
+    if (currentCount >= FREE_COLLECTION_LIMIT) {
+      throw new Error(
+        `Free plan users can save up to ${FREE_COLLECTION_LIMIT} collections. Please upgrade to save more.`
+      );
+    }
+  }
+
+  const { error } = await (supabase.from("saved_items") as any).insert({
     user_id: userId,
     recommendation: recommendation,
   });
@@ -50,7 +79,7 @@ export const unsaveRecommendation = async (
   }
 
   // Find the item with matching recommendation id
-  const itemToDelete = data?.find(
+  const itemToDelete = (data as Array<{ id: string; recommendation: SavedItem["recommendation"] }> | null)?.find(
     (item) => item.recommendation?.id === recommendationId
   );
 
@@ -81,7 +110,7 @@ export const getSavedItems = async (userId: string): Promise<SavedItem[]> => {
     throw new Error(error.message);
   }
 
-  return data || [];
+  return (data as SavedItem[] | null) || [];
 };
 
 export const isItemSaved = async (
@@ -100,7 +129,7 @@ export const isItemSaved = async (
 
   // Check if any item has matching recommendation id
   return (
-    data?.some((item) => item.recommendation?.id === recommendationId) ?? false
+    (data as Array<{ recommendation: SavedItem["recommendation"] }> | null)?.some((item) => item.recommendation?.id === recommendationId) ?? false
   );
 };
 
@@ -118,7 +147,7 @@ export const getSavedItemIds = async (userId: string): Promise<string[]> => {
   }
 
   return (
-    data
+    (data as Array<{ recommendation: SavedItem["recommendation"] }> | null)
       ?.map((item) => item.recommendation?.id)
       .filter((id): id is string => Boolean(id)) || []
   );

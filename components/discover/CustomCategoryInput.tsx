@@ -33,7 +33,7 @@ export function CustomCategoryInput({
         <TextInput
           value={value}
           onChangeText={onChangeText}
-          placeholder="Add your own category..."
+          placeholder="Create a custom category..."
           placeholderTextColor="#9CA3AF"
           className="flex-1 px-4 py-2.5 border border-gray-300 rounded-full bg-white text-gray-800"
           onSubmitEditing={onSubmit}

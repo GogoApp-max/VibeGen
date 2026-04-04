@@ -32,7 +32,7 @@ export const saveSearchHistory = async (
     (place) => place.name && place.address
   );
 
-  const { error } = await supabase.from("search_history").insert({
+  const { error } = await (supabase.from("search_history") as any).insert({
     user_id: userId,
     categories: categories,
     styles: styles,
@@ -55,7 +55,7 @@ export const getExcludedPlacesFromHistory = async (
   userId: string,
   daysBack: number = 30
 ): Promise<Place[]> => {
-  const { data, error } = await supabase.rpc(
+  const { data, error } = await (supabase.rpc as any)(
     "get_excluded_places_from_history",
     {
       p_user_id: userId,
@@ -64,7 +64,9 @@ export const getExcludedPlacesFromHistory = async (
   );
 
   if (error) {
-    console.warn("Failed to get excluded places from history:", error);
+    if (__DEV__) {
+      console.warn("Failed to get excluded places from history:", error);
+    }
     return [];
   }
 
@@ -95,7 +97,7 @@ export const getSearchHistory = async (
   }
 
   return (
-    data?.map((entry) => ({
+    (data as SearchHistoryEntry[] | null)?.map((entry) => ({
       ...entry,
       categories: entry.categories || [],
       styles: entry.styles || [],
