@@ -6,6 +6,13 @@ import { getLocationPhotos } from "@/utils/geocoding";
 import { sanitizeErrorMessage } from "@/utils/inputValidator";
 import { calculateVibeScore } from "@/utils/vibeScore";
 import Constants from "expo-constants";
+import i18n from "../i18n";
+
+const LANGUAGE_NAMES: Record<string, string> = {
+  en: "English",
+  ja: "Japanese",
+  zh: "Simplified Chinese",
+};
 
 export interface GeminiRecommendation {
   name: string;
@@ -124,6 +131,9 @@ function buildUserQuery(
     query += ` Do NOT recommend any of these places the user has already seen: ${names}.`;
   }
 
+  const currentLang = i18n.language ?? "en";
+  const langName = LANGUAGE_NAMES[currentLang] ?? "English";
+  query += ` Write all text fields (vibeSummary, whyThisVibe, conversationStarters, socialProof, signatureItem, backupSpot.description) in ${langName}. Keep venue name, address, hours, phone, and website in their original form.`;
   query += ` Return raw JSON only, following the system instruction format exactly.`;
 
   return query;

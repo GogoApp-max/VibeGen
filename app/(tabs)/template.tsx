@@ -5,9 +5,11 @@ import { Image } from "expo-image";
 import { useRouter } from "expo-router";
 import { ScrollView, Text, TouchableOpacity, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { useTranslation } from "react-i18next";
 
 export default function Template() {
   const router = useRouter();
+  const { t } = useTranslation();
 
   const handleTemplatePress = (template: DateTemplate) => {
     router.push({
@@ -25,10 +27,10 @@ export default function Template() {
       {/* Header */}
       <View className="px-5 py-3">
         <Text className="text-base font-bold text-dategen-dark">
-          Date Planner
+          {t("template.title")}
         </Text>
         <Text className="text-xs text-gray-400 font-medium mt-0.5">
-          Pick a flow, we plan the whole night
+          {t("template.subtitle")}
         </Text>
       </View>
 
@@ -73,13 +75,13 @@ export default function Template() {
                       style={{ backgroundColor: "rgba(255,255,255,0.18)" }}
                     >
                       <Text className="text-white text-xs font-bold tracking-widest uppercase">
-                        {template.mood}
+                        {t(`templateMoods.${template.mood}`, { defaultValue: template.mood })}
                       </Text>
                     </View>
 
                     {/* Title */}
                     <Text className="text-white text-lg font-bold mb-3">
-                      {template.title}
+                      {t(`templateTitles.${template.id}`, { defaultValue: template.title })}
                     </Text>
 
                     {/* Stop sequence */}
@@ -101,7 +103,7 @@ export default function Template() {
                                 color="#FFFFFF"
                               />
                               <Text className="text-white text-xs font-semibold">
-                                {stop.label}
+                                {t(`stopTypes.${stop.id}`, { defaultValue: stop.label })}
                               </Text>
                             </View>
                             {idx < template.stops.length - 1 && (

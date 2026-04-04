@@ -18,6 +18,7 @@ import {
   SafeAreaView,
   useSafeAreaInsets,
 } from "react-native-safe-area-context";
+import { useTranslation } from "react-i18next";
 
 interface BackupSpot {
   name: string;
@@ -158,6 +159,7 @@ function ScoreRow({
 
 export default function Details() {
   const router = useRouter();
+  const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const params = useLocalSearchParams();
   const [failedImageUrls, setFailedImageUrls] = useState<Set<string>>(
@@ -188,12 +190,12 @@ export default function Details() {
           style={{ width: 80, height: 80 }}
           contentFit="contain"
         />
-        <Text className="text-gray-500 mt-4 mb-4">No spot data found</Text>
+        <Text className="text-gray-500 mt-4 mb-4">{t("details.noSpotData")}</Text>
         <TouchableOpacity
           onPress={() => router.back()}
           className="rounded-2xl px-6 py-3 bg-dategen-dark"
         >
-          <Text className="text-white font-bold">Go Back</Text>
+          <Text className="text-white font-bold">{t("common.goBack")}</Text>
         </TouchableOpacity>
       </SafeAreaView>
     );
@@ -236,7 +238,7 @@ export default function Details() {
         title: rec.name,
       });
     } catch {
-      Alert.alert("Error", "Failed to share");
+      Alert.alert(t("common.error"), t("details.failedToShare"));
     }
   };
 
@@ -250,7 +252,7 @@ export default function Details() {
       : `https://${rec.website}`;
     const canOpen = await Linking.canOpenURL(url);
     if (canOpen) Linking.openURL(url);
-    else Alert.alert("Error", "Cannot open this website");
+    else Alert.alert(t("common.error"), t("details.cannotOpenWebsite"));
   };
 
   return (
@@ -272,7 +274,7 @@ export default function Details() {
         </TouchableOpacity>
 
         <Text className="flex-1 text-center text-base font-bold text-dategen-dark">
-          Spot Details
+          {t("details.title")}
         </Text>
 
         <TouchableOpacity
@@ -349,7 +351,7 @@ export default function Details() {
                   {vibeScore}
                 </Text>
                 <Text className="text-white text-[8px] opacity-80">
-                  MATCH
+                  {t("details.match")}
                 </Text>
               </View>
             )}
@@ -440,7 +442,7 @@ export default function Details() {
                         {/* Modal header */}
                         <View className="flex-row items-center justify-between mb-4">
                           <Text className="text-base font-bold text-dategen-dark">
-                            How is Vibe Score calculated?
+                            {t("details.vibeScore")}
                           </Text>
                           <TouchableOpacity
                             onPress={() => setShowScoreInfo(false)}
@@ -540,9 +542,9 @@ export default function Details() {
             <SectionCard>
               <View className="flex-row items-center justify-between mb-4">
                 <View className="flex-row items-center gap-1.5">
-                  <Text className="text-base font-bold text-dategen-dark">
-                    Vibe Score
-                  </Text>
+                          <Text className="text-base font-bold text-dategen-dark">
+                                  {t("details.vibeScore")}
+                                </Text>
                   <TouchableOpacity
                     onPress={() => setShowScoreInfo(true)}
                     hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
@@ -620,7 +622,7 @@ export default function Details() {
 
           {/* About */}
           <SectionCard>
-            <SectionTitle label="About" />
+            <SectionTitle label={t("details.about")} />
             <Text className="text-sm text-gray-600 leading-6">
               {rec.description}
             </Text>
@@ -629,7 +631,7 @@ export default function Details() {
           {/* Why it's perfect for a date */}
           {(whyBullets.length > 0 || rec.whyThisVibe) && (
             <SectionCard>
-              <SectionTitle label="Why it's perfect for a date" />
+              <SectionTitle label={t("details.whyRecommended")} />
               {whyBullets.length > 0 ? (
                 whyBullets.map((bullet, i) => (
                   <View key={i} className="flex-row items-start gap-2 mb-2">
@@ -658,29 +660,29 @@ export default function Details() {
             rec.dressvibe ||
             rec.signatureItem) && (
             <SectionCard>
-              <SectionTitle label="Quick Info" />
+              <SectionTitle label={t("details.quickInfo")} />
               <View className="gap-2">
                 <View className="flex-row gap-2">
                   <QuickInfoTile
                     icon="volume-medium-outline"
-                    label="Noise Level"
+                    label={t("details.noiseLevel")}
                     value={rec.crowdLevel}
                   />
                   <QuickInfoTile
                     icon="calendar-outline"
-                    label="Reservation"
+                    label={t("details.reservation")}
                     value={rec.reservationNeeded}
                   />
                 </View>
                 <View className="flex-row gap-2">
                   <QuickInfoTile
                     icon="shirt-outline"
-                    label="Dress Vibe"
+                    label={t("details.dressVibe")}
                     value={rec.dressvibe}
                   />
                   <QuickInfoTile
                     icon="restaurant-outline"
-                    label="Signature"
+                    label={t("details.signatureItem")}
                     value={rec.signatureItem}
                   />
                 </View>
@@ -695,7 +697,7 @@ export default function Details() {
             >
               <View className="flex-row items-center justify-between mb-3">
                 <Text className="text-base font-bold text-white">
-                  Conversation Starters
+                  {t("details.convoStarters")}
                 </Text>
                 <Image
                   source={require("../assets/images/decoration-chat.png")}
@@ -726,7 +728,7 @@ export default function Details() {
           {/* Contact & Hours */}
           {(rec.address || rec.openHours || rec.phoneNumber || rec.website) && (
             <SectionCard>
-              <SectionTitle label="Contact & Hours" />
+              <SectionTitle label={t("details.contactHours")} />
               {rec.address && (
                 <View className="flex-row items-start mb-3">
                   <Ionicons
@@ -737,7 +739,7 @@ export default function Details() {
                   />
                   <View className="flex-1 ml-3">
                     <Text className="text-xs text-gray-400 uppercase tracking-wide mb-0.5">
-                      Address
+                      {t("details.address")}
                     </Text>
                     <Text className="text-sm text-dategen-dark leading-5">
                       {rec.address}
@@ -755,7 +757,7 @@ export default function Details() {
                   />
                   <View className="flex-1 ml-3">
                     <Text className="text-xs text-gray-400 uppercase tracking-wide mb-0.5">
-                      Hours
+                      {t("details.hours")}
                     </Text>
                     <Text className="text-sm text-dategen-dark leading-5">
                       {rec.openHours}
@@ -777,7 +779,7 @@ export default function Details() {
                   />
                   <View className="flex-1 ml-3">
                     <Text className="text-xs text-gray-400 uppercase tracking-wide mb-0.5">
-                      Phone
+                      {t("details.phone")}
                     </Text>
                     <Text className="text-sm font-semibold text-dategen-accent">
                       {rec.phoneNumber}
@@ -799,10 +801,10 @@ export default function Details() {
                   />
                   <View className="flex-1 ml-3">
                     <Text className="text-xs text-gray-400 uppercase tracking-wide mb-0.5">
-                      Website
+                      {t("details.website")}
                     </Text>
                     <Text className="text-sm font-semibold text-dategen-accent">
-                      Visit Website
+                      {t("details.openWebsite")}
                     </Text>
                   </View>
                 </TouchableOpacity>
@@ -827,7 +829,7 @@ export default function Details() {
             >
               <View className="flex-row items-center justify-between mb-3">
                 <Text className="text-base font-bold text-dategen-dark">
-                  Plan B: Backup Spot
+                  {t("details.backupSpot")}
                 </Text>
                 <View className="rounded-full px-2.5 py-1 bg-dategen-pink">
                   <Text className="text-xs font-bold text-dategen-accent">
@@ -870,7 +872,7 @@ export default function Details() {
                 >
                   <Ionicons name="navigate-outline" size={15} color="#E8739A" />
                   <Text className="text-sm font-bold text-dategen-accentDark">
-                    Navigate to Plan B
+                    {t("details.getDirections")}
                   </Text>
                 </TouchableOpacity>
               )}
@@ -896,7 +898,7 @@ export default function Details() {
         >
           <Ionicons name="navigate" size={18} color="#E8739A" />
           <Text className="text-base font-bold text-white ml-2">
-            Get Directions
+            {t("details.getDirections")}
           </Text>
         </TouchableOpacity>
       </View>

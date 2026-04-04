@@ -7,6 +7,13 @@ import { getLocationPhotos } from "@/utils/geocoding";
 import { sanitizeErrorMessage } from "@/utils/inputValidator";
 import { calculateVibeScore } from "@/utils/vibeScore";
 import Constants from "expo-constants";
+import i18n from "../i18n";
+
+const LANGUAGE_NAMES: Record<string, string> = {
+  en: "English",
+  ja: "Japanese",
+  zh: "Simplified Chinese",
+};
 
 export interface ItineraryVenue {
   name: string;
@@ -157,6 +164,10 @@ function buildItineraryQuery(
     const names = excludedPlaces.map((p) => p.name).join(", ");
     query += ` Do NOT recommend any of these places the user has already seen: ${names}.`;
   }
+
+  const currentLang = i18n.language ?? "en";
+  const langName = LANGUAGE_NAMES[currentLang] ?? "English";
+  query += ` Write all descriptive text fields (vibeSummary, whyThisVibe, conversationStarters, socialProof, signatureItem, backup.description, transitToNext.description) in ${langName}. Keep venue name, address, openHours, phoneNumber, website, and duration in their original form.`;
 
   query += ` Return raw JSON only.`;
 

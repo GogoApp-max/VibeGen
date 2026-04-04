@@ -1,4 +1,5 @@
 import { AuthProvider, useAuth } from "@/contexts/AuthContext";
+import { LanguageProvider } from "@/contexts/LanguageContext";
 import { RevenueCatProvider } from "@/contexts/RevenueCatContext";
 import { checkEnvironmentVariables } from "@/utils/checkEnvVars";
 import { Stack } from "expo-router";
@@ -88,11 +89,13 @@ export default function RootLayout() {
 
   return (
     <SafeAreaProvider>
-      <AuthProvider>
-        <RevenueCatProvider>
-          <RootLayoutNav />
-        </RevenueCatProvider>
-      </AuthProvider>
+      <LanguageProvider>
+        <AuthProvider>
+          <RevenueCatProvider>
+            <RootLayoutNav />
+          </RevenueCatProvider>
+        </AuthProvider>
+      </LanguageProvider>
     </SafeAreaProvider>
   );
 }

@@ -1,6 +1,7 @@
 import { SettingsHeader } from "@/components/settings/SettingsHeader";
 import { useAuth } from "@/contexts/AuthContext";
 import { Ionicons } from "@expo/vector-icons";
+import { useTranslation } from "react-i18next";
 import Constants from "expo-constants";
 import * as Haptics from "expo-haptics";
 import { useState } from "react";
@@ -19,6 +20,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 export default function SendFeedback() {
   const insets = useSafeAreaInsets();
+  const { t } = useTranslation();
   const { user } = useAuth();
   const [feedback, setFeedback] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -33,7 +35,7 @@ export default function SendFeedback() {
   const handleSendFeedback = async () => {
     if (!feedback.trim()) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-      Alert.alert("Error", "Please enter your feedback before sending.");
+      Alert.alert(t("common.error"), t("feedback.pleaseEnterFeedback"));
       return;
     }
 
@@ -63,10 +65,7 @@ export default function SendFeedback() {
       }
     } catch {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-      Alert.alert(
-        "Error",
-        "Unable to open email client. Please make sure you have an email app installed, or contact us directly at gogoapps29@gmail.com"
-      );
+      Alert.alert(t("common.error"), t("feedback.cannotOpenEmail"));
     } finally {
       setIsSubmitting(false);
     }
@@ -74,7 +73,7 @@ export default function SendFeedback() {
 
   return (
     <View className="flex-1 bg-dategen-bg">
-      <SettingsHeader title="Send Feedback" showBackButton={true} />
+      <SettingsHeader title={t("feedback.title")} showBackButton={true} />
       <KeyboardAvoidingView
         className="flex-1"
         behavior={Platform.OS === "ios" ? "padding" : "height"}
@@ -92,16 +91,16 @@ export default function SendFeedback() {
         >
           <View className="mb-6">
             <Text className="text-2xl font-extrabold text-dategen-dark">
-              We&apos;d love to hear from you!
+              {t("feedback.headline")}
             </Text>
             <Text className="text-sm text-gray-400 mt-1">
-              Share thoughts, suggestions, or report an issue.
+              {t("feedback.subtitle")}
             </Text>
           </View>
 
           <View className="mb-4">
             <Text className="text-xs font-bold tracking-widest uppercase text-dategen-accent mb-2">
-              Your Feedback
+              {t("feedback.yourFeedback")}
             </Text>
             <TextInput
               className="bg-white rounded-2xl p-4 text-sm text-dategen-dark min-h-[180px]"
@@ -114,7 +113,7 @@ export default function SendFeedback() {
                   android: "Roboto",
                 }),
               }}
-              placeholder="Tell us what you think..."
+              placeholder={t("feedback.placeholder")}
               placeholderTextColor="#D1B8C0"
               multiline
               numberOfLines={8}
@@ -123,7 +122,7 @@ export default function SendFeedback() {
               editable={!isSubmitting}
             />
             <Text className="text-xs text-gray-400 mt-1.5 text-right">
-              {feedback.length} characters
+              {feedback.length} {t("feedback.characters")}
             </Text>
           </View>
 
@@ -136,12 +135,10 @@ export default function SendFeedback() {
               </View>
               <View className="flex-1">
                 <Text className="text-sm font-bold text-dategen-accentDark mb-1">
-                  What happens next?
+                  {t("feedback.whatHappensNext")}
                 </Text>
                 <Text className="text-sm text-dategen-accentDark/70 leading-5">
-                  Tapping &quot;Send Feedback&quot; opens your email app with a
-                  pre-filled message. Your app version and device info will be
-                  included automatically.
+                  {t("feedback.whatHappensNextDesc")}
                 </Text>
               </View>
             </View>
@@ -160,14 +157,14 @@ export default function SendFeedback() {
               <>
                 <Ionicons name="hourglass-outline" size={20} color={isSubmitting || !feedback.trim() ? "#9CA3AF" : "#FFFFFF"} />
                 <Text className={`font-bold text-base ml-2 ${isSubmitting || !feedback.trim() ? "text-gray-400" : "text-white"}`}>
-                  Opening Email...
+                  {t("feedback.openingEmail")}
                 </Text>
               </>
             ) : (
               <>
                 <Ionicons name="mail-outline" size={20} color={!feedback.trim() ? "#9CA3AF" : "#E8739A"} />
                 <Text className={`font-bold text-base ml-2 ${!feedback.trim() ? "text-gray-400" : "text-white"}`}>
-                  Send Feedback
+                  {t("feedback.sendFeedback")}
                 </Text>
               </>
             )}
@@ -189,10 +186,10 @@ export default function SendFeedback() {
               </View>
               <View className="flex-1">
                 <Text className="text-sm font-bold text-dategen-dark mb-0.5">
-                  Prefer to email directly?
+                  {t("feedback.preferEmailDirectly")}
                 </Text>
                 <Text className="text-sm text-gray-400">
-                  Reach us at{" "}
+                  {t("feedback.reachUsAt")}{" "}
                   <Text className="font-semibold text-dategen-accent">
                     gogoapps29@gmail.com
                   </Text>

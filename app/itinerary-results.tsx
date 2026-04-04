@@ -16,6 +16,7 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { useTranslation } from "react-i18next";
 
 function transitIcon(mode: TransitToNext["mode"]): string {
   switch (mode) {
@@ -54,6 +55,8 @@ export default function ItineraryResults() {
   const location = params.location ?? "";
   const budget = params.budget ?? "";
 
+  const { t } = useTranslation();
+
   const [expandedBackups, setExpandedBackups] = useState<Set<number>>(
     new Set(),
   );
@@ -76,18 +79,18 @@ export default function ItineraryResults() {
 
   const handleBookmarkPress = async () => {
     if (!user) {
-      Alert.alert("Sign in required", "Please sign in to save your plan.");
+      Alert.alert(t("itineraryResults.signInTitle"), t("itineraryResults.signInMsg"));
       return;
     }
 
     if (isSaved && currentSavedId) {
       Alert.alert(
-        "Remove this plan?",
-        "It will be removed from your collection.",
+        t("itineraryResults.removePlanTitle"),
+        t("itineraryResults.removePlanMsg"),
         [
-          { text: "Cancel", style: "cancel" },
+          { text: t("common.cancel"), style: "cancel" },
           {
-            text: "Remove",
+            text: t("itineraryResults.remove"),
             style: "destructive",
             onPress: async () => {
               try {
@@ -95,8 +98,8 @@ export default function ItineraryResults() {
                 setCurrentSavedId(null);
               } catch (error: any) {
                 Alert.alert(
-                  "Error",
-                  error?.message || "Failed to remove plan.",
+                  t("common.error"),
+                  error?.message || t("itineraryResults.failedRemove"),
                 );
               }
             },
@@ -118,11 +121,11 @@ export default function ItineraryResults() {
       });
       setCurrentSavedId(newId);
       Alert.alert(
-        "Saved!",
-        "Your date plan has been saved to your collection.",
+        t("itineraryResults.savedTitle"),
+        t("itineraryResults.savedMsg"),
       );
     } catch (error: any) {
-      Alert.alert("Error", error?.message || "Failed to save plan.");
+      Alert.alert(t("common.error"), error?.message || t("itineraryResults.failedSave"));
     } finally {
       setIsSaving(false);
     }
@@ -191,8 +194,8 @@ export default function ItineraryResults() {
 
     if (queries.length === 0) {
       Alert.alert(
-        "Locations unavailable",
-        "None of the stops have location info. Try viewing each stop's details instead.",
+        t("itineraryResults.locationsUnavailableTitle"),
+        t("itineraryResults.locationsUnavailableMsg"),
       );
       return;
     }
@@ -230,7 +233,7 @@ export default function ItineraryResults() {
             {templateTitle}
           </Text>
           <Text className="text-xs text-gray-400 font-medium">
-            Your date plan
+            {t("itineraryResults.datePlan")}
           </Text>
         </View>
 
@@ -349,7 +352,7 @@ export default function ItineraryResults() {
                           {stopType?.label ?? stop.stopType}
                         </Text>
                         <Text className="text-xs font-bold tracking-widest uppercase text-gray-300">
-                          · Stop {idx + 1}
+                          {t("itineraryResults.stopNumber", { number: idx + 1 })}
                         </Text>
                       </View>
 
@@ -416,7 +419,7 @@ export default function ItineraryResults() {
                             <View className="absolute inset-0 flex-row items-center px-2.5 gap-1">
                               <Ionicons name="sparkles" size={10} color="#FFFFFF" />
                               <Text className="text-white text-xs font-bold">
-                                {venue.vibeMatch}% match
+                                {t("itineraryResults.vibeMatch", { percent: venue.vibeMatch })}
                               </Text>
                             </View>
                           </View>
@@ -474,7 +477,7 @@ export default function ItineraryResults() {
                               color="#9CA3AF"
                             />
                             <Text className="text-xs text-gray-500 flex-1 font-medium">
-                              Backup: {stop.backup.name}
+                              {t("itineraryResults.backup", { name: stop.backup.name })}
                             </Text>
                             <Ionicons
                               name={
@@ -525,7 +528,7 @@ export default function ItineraryResults() {
                             style={{ height: 44 }}
                           >
                             <Text className="text-sm font-bold text-dategen-dark mr-1">
-                              View Details
+                              {t("itineraryResults.viewDetails")}
                             </Text>
                             <Ionicons
                               name="arrow-forward"
@@ -539,8 +542,8 @@ export default function ItineraryResults() {
                               const query = resolveStopQuery(stop);
                               if (!query) {
                                 Alert.alert(
-                                  "Location unavailable",
-                                  "No address info for this stop.",
+                                  t("itineraryResults.locationUnavailableTitle"),
+                                  t("itineraryResults.locationUnavailableMsg"),
                                 );
                                 return;
                               }
@@ -621,7 +624,7 @@ export default function ItineraryResults() {
                 contentFit="contain"
               />
               <Text className="text-sm text-gray-400 font-medium text-center">
-                Your plan is ready — go make it happen.
+                {t("itineraryResults.planReady")}
               </Text>
 
               {/* Get Directions — all stops */}
@@ -633,7 +636,7 @@ export default function ItineraryResults() {
               >
                 <Ionicons name="navigate" size={18} color="#E8739A" />
                 <Text className="text-base font-bold text-white ml-2">
-                  Get Directions
+                  {t("itineraryResults.getDirections")}
                 </Text>
               </TouchableOpacity>
             </View>
@@ -647,16 +650,16 @@ export default function ItineraryResults() {
               contentFit="contain"
             />
             <Text className="text-base font-bold text-dategen-dark">
-              No plan generated
+              {t("itineraryResults.noPlanTitle")}
             </Text>
             <Text className="text-sm text-gray-400 text-center">
-              We couldn't build a plan right now.{"\n"}Try again in a moment.
+              {t("itineraryResults.noPlanMsg")}
             </Text>
             <TouchableOpacity
               onPress={() => router.back()}
               className="rounded-2xl px-6 py-3 bg-dategen-dark"
             >
-              <Text className="text-white font-bold">Go back</Text>
+              <Text className="text-white font-bold">{t("itineraryResults.goBack")}</Text>
             </TouchableOpacity>
           </View>
         )}

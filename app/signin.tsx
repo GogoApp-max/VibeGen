@@ -1,5 +1,6 @@
 import { useAuth } from "@/contexts/AuthContext";
 import { Ionicons } from "@expo/vector-icons";
+import { useTranslation } from "react-i18next";
 import Constants from "expo-constants";
 import * as Haptics from "expo-haptics";
 import { useRouter } from "expo-router";
@@ -26,6 +27,7 @@ const PRIVACY_POLICY_URL =
 export default function SignIn() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  const { t } = useTranslation();
   const { signInWithOAuth } = useAuth();
   const [isLoading, setIsLoading] = useState<"google" | "apple" | null>(null);
 
@@ -39,8 +41,8 @@ export default function SignIn() {
     } catch (error: any) {
       setIsLoading(null);
       const errorMessage =
-        error?.message || "Failed to sign in. Please try again.";
-      Alert.alert("Error", errorMessage);
+        error?.message || t("signin.failedToSignIn");
+      Alert.alert(t("common.error"), errorMessage);
     }
   };
 
@@ -101,9 +103,9 @@ export default function SignIn() {
 
         {/* Header */}
         <View className="items-center mb-16">
-          <Text className="text-4xl font-bold text-gray-900 mb-3">DateGen</Text>
+          <Text className="text-4xl font-bold text-gray-900 mb-3">{t("signin.title")}</Text>
           <Text className="text-lg text-gray-600 text-center">
-            Sign in to continue
+            {t("signin.subtitle")}
           </Text>
         </View>
 
@@ -125,7 +127,7 @@ export default function SignIn() {
                 <>
                   <Ionicons name="logo-apple" size={22} color="white" />
                   <Text className="text-white font-semibold text-base ml-3">
-                    Continue with Apple
+                    {t("signin.continueWithApple")}
                   </Text>
                 </>
               )}
@@ -146,9 +148,9 @@ export default function SignIn() {
             ) : (
               <>
                 <Ionicons name="logo-google" size={22} color="#4285F4" />
-                <Text className="text-gray-900 font-semibold text-base ml-3">
-                  Continue with Google
-                </Text>
+                  <Text className="text-gray-900 font-semibold text-base ml-3">
+                    {t("signin.continueWithGoogle")}
+                  </Text>
               </>
             )}
           </TouchableOpacity>
@@ -157,19 +159,19 @@ export default function SignIn() {
         {/* Terms */}
         <View className="items-center mt-8">
           <Text className="text-xs text-gray-500 text-center leading-5">
-            By continuing, you agree to our{" "}
+            {t("signin.termsText")}{" "}
             <Text
               className="text-primary-blue"
               onPress={handleOpenTerms}
             >
-              Terms of Use
+              {t("signin.termsOfUse")}
             </Text>{" "}
-            and{" "}
+            {t("signin.and")}{" "}
             <Text
               className="text-primary-blue"
               onPress={handleOpenPrivacy}
             >
-              Privacy Policy
+              {t("signin.privacyPolicy")}
             </Text>
           </Text>
         </View>

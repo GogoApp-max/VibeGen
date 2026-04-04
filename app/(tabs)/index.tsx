@@ -21,48 +21,49 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { useTranslation } from "react-i18next";
 
 const SCREEN_WIDTH = Dimensions.get("window").width;
 const CARD_WIDTH = SCREEN_WIDTH - 42;
 
 interface TrendingCard {
   id: string;
-  title: string;
-  subtitle: string;
-  scenarioLabel: string;
+  titleKey: string;
+  subtitleKey: string;
+  scenarioLabelKey: string;
   imageUri: string;
 }
 
 const TRENDING_CARDS: TrendingCard[] = [
   {
     id: "hanami",
-    title: "Flower Picnic",
-    subtitle: "Bloom, blanket & good vibes",
-    scenarioLabel: "Outdoor Flower Picnic Date",
+    titleKey: "home.trending_flowerPicnic",
+    subtitleKey: "home.trending_flowerPicnicSubtitle",
+    scenarioLabelKey: "home.trending_flowerPicnicScenario",
     imageUri:
       "https://images.unsplash.com/photo-1522383225653-ed111181a951?w=800&q=80",
   },
   {
     id: "river-walk",
-    title: "River Walk",
-    subtitle: "Stroll along the water",
-    scenarioLabel: "Riverside Walk Date",
+    titleKey: "home.trending_riverWalk",
+    subtitleKey: "home.trending_riverWalkSubtitle",
+    scenarioLabelKey: "home.trending_riverWalkScenario",
     imageUri:
       "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=800&q=80",
   },
   {
     id: "park-date",
-    title: "Park Date",
-    subtitle: "Fresh air & open skies",
-    scenarioLabel: "Park Outdoor Date",
+    titleKey: "home.trending_parkDate",
+    subtitleKey: "home.trending_parkDateSubtitle",
+    scenarioLabelKey: "home.trending_parkDateScenario",
     imageUri:
       "https://images.unsplash.com/photo-1426604966848-d7adac402bff?w=800&q=80",
   },
   {
     id: "animal-cafe",
-    title: "Animal Cafe",
-    subtitle: "Cute company guaranteed",
-    scenarioLabel: "Animal Cafe Date",
+    titleKey: "home.trending_animalCafe",
+    subtitleKey: "home.trending_animalCafeSubtitle",
+    scenarioLabelKey: "home.trending_animalCafeScenario",
     imageUri:
       "https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?w=800&q=80",
   },
@@ -70,6 +71,7 @@ const TRENDING_CARDS: TrendingCard[] = [
 
 export default function Home() {
   const router = useRouter();
+  const { t } = useTranslation();
   const { user } = useAuth();
   const { subscriptionTier, isPro, isLoading: revenueCatLoading } = useRevenueCat();
   const [showAllScenarios, setShowAllScenarios] = useState(false);
@@ -130,7 +132,7 @@ export default function Home() {
       pathname: "/preferences",
       params: {
         scenarioId: card.id,
-        scenarioLabel: card.scenarioLabel,
+        scenarioLabel: t(card.scenarioLabelKey),
       },
     });
   };
@@ -146,7 +148,7 @@ export default function Home() {
             contentFit="contain"
           />
           <Text className="text-xl font-bold text-dategen-dark tracking-tight">
-            DateGen
+            {t("home.appName")}
           </Text>
         </View>
         <TouchableOpacity
@@ -174,10 +176,10 @@ export default function Home() {
         <View className="px-5 pt-2 pb-6 flex-row items-flex-start">
           <View className="flex-1 pr-2">
             <Text className="text-xl font-extrabold text-dategen-dark leading-tight">
-              Stop overthinking your date.
+              {t("home.headline")}
             </Text>
             <Text className="text-sm text-gray-400 mt-2 font-medium">
-              Get 3 safe & impressive spots instantly.
+              {t("home.subheadline")}
             </Text>
             {!isPro && usageStatus && usageStatus.used > 0 && (
               <TouchableOpacity
@@ -219,8 +221,8 @@ export default function Home() {
                     }}
                   >
                     {usageStatus.remaining === 0
-                      ? "No free plans left this month · Go Pro →"
-                      : `${usageStatus.used} of ${usageStatus.limit} free plans used · Go Pro →`}
+                      ? t("home.noFreePlansLeft")
+                      : t("home.plansUsed", { used: usageStatus.used, limit: usageStatus.limit })}
                   </Text>
                 </View>
               </TouchableOpacity>
@@ -263,14 +265,14 @@ export default function Home() {
                     <View className="p-4">
                       <View className="bg-white/20 self-start px-3 py-1 rounded-full mb-2">
                         <Text className="text-white text-xs font-bold tracking-widest uppercase">
-                          Trending
+                          {t("home.trending")}
                         </Text>
                       </View>
                       <Text className="text-white text-base font-bold">
-                        {card.title}
+                        {t(card.titleKey)}
                       </Text>
                       <Text className="text-white text-xs mt-1">
-                        {card.subtitle}
+                        {t(card.subtitleKey)}
                       </Text>
                     </View>
                   </View>
@@ -299,7 +301,7 @@ export default function Home() {
         <View className="px-5">
           <View className="flex-row items-center justify-between mb-4">
             <Text className="text-lg font-bold text-dategen-dark">
-              What's the vibe?
+              {t("home.whatsTheVibe")}
             </Text>
             {/* <TouchableOpacity onPress={() => setShowAllScenarios((v) => !v)}>
               <Text className="text-sm font-semibold text-dategen-accent">

@@ -30,6 +30,7 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { useTranslation } from "react-i18next";
 
 export const CURATED_SPOTS = [
   "Tokyo",
@@ -45,6 +46,7 @@ export const CURATED_SPOTS = [
 
 export default function Preferences() {
   const router = useRouter();
+  const { t } = useTranslation();
   const { scenarioId, scenarioLabel } = useLocalSearchParams<{
     scenarioId: string;
     scenarioLabel: string;
@@ -115,11 +117,11 @@ export default function Preferences() {
       );
       if (!limitCheck.allowed) {
         Alert.alert(
-          "Monthly limit reached",
-          "You've used your 3 free plans this month. Upgrade to Pro for unlimited plans.",
+          t("preferences.monthlyLimitTitle"),
+          t("preferences.monthlyLimitMsg"),
           [
-            { text: "Not now", style: "cancel" },
-            { text: "Go Pro", onPress: () => router.push("/subscription") },
+            { text: t("preferences.notNow"), style: "cancel" },
+            { text: t("preferences.goPro"), onPress: () => router.push("/subscription") },
           ],
         );
         return;
@@ -179,20 +181,20 @@ export default function Preferences() {
       if (wasLastFreePlan) {
         setTimeout(() => {
           Alert.alert(
-            "That was your last free plan",
-            "Upgrade to Pro for unlimited date plans every month.",
+            t("preferences.lastPlanTitle"),
+            t("preferences.lastPlanMsg"),
             [
-              { text: "Maybe later", style: "cancel" },
-              { text: "Go Pro", onPress: () => router.push("/subscription") },
+              { text: t("preferences.maybeLater"), style: "cancel" },
+              { text: t("preferences.goPro"), onPress: () => router.push("/subscription") },
             ],
           );
         }, 1200);
       }
     } catch {
       Alert.alert(
-        "Couldn't find spots",
-        "We couldn't find spots right now. Try again in a moment.",
-        [{ text: "OK" }],
+        t("preferences.couldntFindTitle"),
+        t("preferences.couldntFindMsg"),
+        [{ text: t("common.ok") }],
       );
     } finally {
       setIsGenerating(false);
@@ -218,7 +220,7 @@ export default function Preferences() {
         </TouchableOpacity>
 
         <Text className="flex-1 text-center text-base font-bold text-dategen-dark">
-          Date Preferences
+          {t("preferences.title")}
         </Text>
 
         <View className="w-9" />
@@ -254,20 +256,20 @@ export default function Preferences() {
             {/* Step label + heading */}
             <View className="px-5 mb-6">
               <Text className="text-xs font-bold tracking-widest uppercase mb-2 text-dategen-accent">
-                Step 1 of 2
+                {t("preferences.step1of2")}
               </Text>
               <Text className="text-3xl font-extrabold text-dategen-dark leading-tight mb-1">
-                Where are you heading?
+                {t("preferences.whereHeading")}
               </Text>
               <Text className="text-sm text-gray-400 font-medium">
-                Search the map or pick a popular spot
+                {t("preferences.whereSubheading")}
               </Text>
             </View>
 
             {/* Near You */}
             <View className="px-5 mb-4">
               <Text className="text-xs font-bold uppercase tracking-widest text-gray-400 mb-2">
-                Near You
+                {t("preferences.nearYou")}
               </Text>
               {loadingCity ? (
                 <ActivityIndicator size="small" color="#E8739A" />
@@ -308,7 +310,7 @@ export default function Preferences() {
                 })()
               ) : (
                 <Text className="text-xs text-gray-400">
-                  Location unavailable
+                  {t("preferences.locationUnavailable")}
                 </Text>
               )}
             </View>
@@ -316,7 +318,7 @@ export default function Preferences() {
             {/* Popular spots */}
             <View className="px-5 mb-6">
               <Text className="text-xs font-bold uppercase tracking-widest text-gray-400 mb-2">
-                Popular
+                {t("preferences.popular")}
               </Text>
               <View className="flex-row flex-wrap gap-2">
                 {CURATED_SPOTS.map((spot) => {
@@ -362,7 +364,7 @@ export default function Preferences() {
               <View className="px-5 mt-4 flex-row items-center gap-2">
                 <Ionicons name="location" size={14} color="#E8739A" />
                 <Text className="text-xs text-gray-400 font-medium">
-                  Date spot area set to{" "}
+                  {t("preferences.locationSet")}{" "}
                   <Text className="text-dategen-dark font-bold">
                     {location}
                   </Text>
@@ -376,7 +378,7 @@ export default function Preferences() {
                   color="#9CA3AF"
                 />
                 <Text className="text-xs text-gray-400 font-medium">
-                  Tap the search bar on the map to pick your spot
+                  {t("preferences.tapToPickSpot")}
                 </Text>
               </View>
             )}
@@ -419,7 +421,7 @@ export default function Preferences() {
                   className="text-base font-bold"
                   style={{ color: location ? "#FFFFFF" : "#9CA3AF" }}
                 >
-                  Continue
+                  {t("preferences.continue")}
                 </Text>
                 <Ionicons
                   name="arrow-forward"
@@ -441,23 +443,23 @@ export default function Preferences() {
             {/* Step label + heading */}
             <View className="px-5 mb-8">
               <Text className="text-xs font-bold tracking-widest uppercase mb-2 text-dategen-accent">
-                Step 2 of 2
+                {t("preferences.step2of2")}
               </Text>
               <View className="flex-row items-center gap-2 mb-1">
                 <Text className="text-3xl font-extrabold text-dategen-dark leading-tight">
-                  Set your budget
+                  {t("preferences.setBudget")}
                 </Text>
                 <View
                   className="rounded-full px-2 py-0.5"
                   style={{ backgroundColor: "#F2C4CE" }}
                 >
                   <Text className="text-xs font-semibold text-dategen-accent">
-                    Optional
+                    {t("common.optional")}
                   </Text>
                 </View>
               </View>
               <Text className="text-sm text-gray-400 font-medium">
-                Pick one or skip — we'll make it work either way
+                {t("preferences.budgetSkip")}
               </Text>
             </View>
 
@@ -529,13 +531,13 @@ export default function Preferences() {
 
                     <View className="flex-1">
                       <Text className="text-sm font-bold text-dategen-dark">
-                        {budget.label}
+                        {t(`budgets.${budget.id}_label`, { defaultValue: budget.label })}
                       </Text>
                       <Text
                         className="text-xs mt-0.5"
                         style={{ color: isSelected ? "#C0496A" : "#9CA3AF" }}
                       >
-                        {budget.subtitle}
+                        {t(`budgets.${budget.id}_subtitle`, { defaultValue: budget.subtitle })}
                       </Text>
                     </View>
 
@@ -567,7 +569,7 @@ export default function Preferences() {
                   className="text-xs font-semibold"
                   style={{ color: "#D97706" }}
                 >
-                  Last free plan this month · Upgrade for unlimited
+                  {t("preferences.lastFreePlan")}
                 </Text>
               </View>
             )}
@@ -597,13 +599,13 @@ export default function Preferences() {
                   <>
                     <ActivityIndicator size="small" color="#FFFFFF" />
                     <Text className="text-base font-bold text-white ml-2">
-                      Finding spots...
+                      {t("preferences.findingSpots")}
                     </Text>
                   </>
                 ) : (
                   <>
                     <Text className="text-base font-bold text-white">
-                      Generate Plan
+                      {t("preferences.generatePlan")}
                     </Text>
                     <Ionicons
                       name="sparkles"

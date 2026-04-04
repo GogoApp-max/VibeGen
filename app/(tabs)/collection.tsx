@@ -1,5 +1,6 @@
 import { useAuth } from "@/contexts/AuthContext";
 import { useRevenueCat } from "@/contexts/RevenueCatContext";
+import { useTranslation } from "react-i18next";
 import { getStopType } from "@/constants/stopTypes";
 import {
   getSavedItems,
@@ -53,6 +54,7 @@ type ActiveTab = "spots" | "plans";
 
 export default function Collection() {
   const router = useRouter();
+  const { t } = useTranslation();
   const { user, isLoading: authLoading } = useAuth();
   const { subscriptionTier } = useRevenueCat();
 
@@ -92,7 +94,7 @@ export default function Collection() {
       setSavedSpots(spots);
       setSavedPlans(planItems);
     } catch (error: any) {
-      Alert.alert("Error", error?.message || "Failed to load collection");
+      Alert.alert(t("common.error"), error?.message || t("collection.failedToLoadCollection"));
     } finally {
       setIsLoading(false);
     }
@@ -114,23 +116,23 @@ export default function Collection() {
 
   const toggleSave = async (item: Recommendation) => {
     if (!user) {
-      Alert.alert("Error", "Please sign in to save items");
+      Alert.alert(t("common.error"), t("collection.pleaseSignIn"));
       return;
     }
     Alert.alert(
-      "Remove from Collection",
-      `Are you sure you want to remove "${item.name}" from your collection?`,
+      t("collection.removeFromCollection"),
+      t("collection.removeSpotMsg", { name: item.name }),
       [
-        { text: "Cancel", style: "cancel" },
+        { text: t("common.cancel"), style: "cancel" },
         {
-          text: "Remove",
+          text: t("collection.remove"),
           style: "destructive",
           onPress: async () => {
             try {
               await unsaveRecommendation(user.id, item.id);
               setSavedSpots((prev) => prev.filter((i) => i.id !== item.id));
             } catch (error: any) {
-              Alert.alert("Error", error?.message || "Failed to remove item");
+              Alert.alert(t("common.error"), error?.message || t("collection.failedToRemoveItem"));
             }
           },
         },
@@ -140,19 +142,19 @@ export default function Collection() {
 
   const handleDeletePlan = (plan: SavedItinerary) => {
     Alert.alert(
-      "Remove Plan",
-      `Remove "${plan.itinerary.templateTitle}" from your collection?`,
+      t("collection.removeFromCollection"),
+      t("collection.removePlanMsg", { name: plan.itinerary.templateTitle }),
       [
-        { text: "Cancel", style: "cancel" },
+        { text: t("common.cancel"), style: "cancel" },
         {
-          text: "Remove",
+          text: t("collection.remove"),
           style: "destructive",
           onPress: async () => {
             try {
               await deleteItinerary(plan.id);
               setSavedPlans((prev) => prev.filter((p) => p.id !== plan.id));
             } catch (error: any) {
-              Alert.alert("Error", error?.message || "Failed to remove plan");
+              Alert.alert(t("common.error"), error?.message || t("collection.failedToRemovePlan"));
             }
           },
         },
@@ -292,7 +294,7 @@ export default function Collection() {
             </View>
             <View className="flex-1">
               <Text className="text-xs font-bold tracking-widest uppercase mb-0.5 text-dategen-accent">
-                Why it's recommended
+                {t("collection.whyRecommended")}
               </Text>
               <Text className="text-sm text-gray-600 leading-5" numberOfLines={2}>
                 {whySummary}
@@ -322,7 +324,7 @@ export default function Collection() {
             style={{ height: 44 }}
           >
             <Text className="text-sm font-bold text-dategen-dark mr-1">
-              View Details
+              {t("collection.viewDetails")}
             </Text>
             <Ionicons name="arrow-forward" size={14} color="#1A1A2E" />
           </TouchableOpacity>
@@ -411,7 +413,7 @@ export default function Collection() {
             style={{ height: 44 }}
           >
             <Text className="text-sm font-bold text-dategen-dark mr-1">
-              View Plan
+              {t("collection.viewPlan")}
             </Text>
             <Ionicons name="arrow-forward" size={14} color="#1A1A2E" />
           </TouchableOpacity>
@@ -429,17 +431,17 @@ export default function Collection() {
           contentFit="contain"
         />
         <Text className="text-base font-bold text-dategen-dark mt-4 mb-2 text-center">
-          Sign in to view your collection
+          {t("collection.signInTitle")}
         </Text>
         <Text className="text-sm text-gray-400 text-center mb-6">
-          Save your favourite spots and come back anytime.
+          {t("collection.signInSubtitle")}
         </Text>
         <TouchableOpacity
           onPress={() => router.push("/signin")}
           className="rounded-full px-8 py-3 bg-dategen-dark"
           activeOpacity={0.8}
         >
-          <Text className="text-white font-bold">Sign In</Text>
+          <Text className="text-white font-bold">{t("common.signIn")}</Text>
         </TouchableOpacity>
       </View>
     );
@@ -449,8 +451,8 @@ export default function Collection() {
     return (
       <SafeAreaView className="flex-1 bg-dategen-bg" edges={["top"]}>
         <View className="px-5 py-3">
-          <Text className="text-base font-bold text-dategen-dark">My Collection</Text>
-          <Text className="text-xs text-gray-400 font-medium mt-0.5">Your saved spots & plans</Text>
+          <Text className="text-base font-bold text-dategen-dark">{t("collection.title")}</Text>
+          <Text className="text-xs text-gray-400 font-medium mt-0.5">{t("collection.subtitle")}</Text>
         </View>
         <View className="flex-1 items-center justify-center px-6">
           <View
@@ -460,17 +462,17 @@ export default function Collection() {
             <Ionicons name="lock-closed-outline" size={32} color="#E8739A" />
           </View>
           <Text className="text-base font-bold text-dategen-dark mb-2 text-center">
-            Pro Feature
+            {t("collection.proFeature")}
           </Text>
           <Text className="text-sm text-gray-400 text-center mb-6 leading-5">
-            Save and revisit your favourite spots.{"\n"}Available for Pro subscribers.
+            {t("collection.proMsg")}
           </Text>
           <TouchableOpacity
             onPress={() => router.push("/subscription")}
             className="rounded-full px-8 py-3 bg-dategen-dark"
             activeOpacity={0.8}
           >
-            <Text className="text-white font-bold">Upgrade to Pro</Text>
+            <Text className="text-white font-bold">{t("collection.upgradeToProBtn")}</Text>
           </TouchableOpacity>
         </View>
       </SafeAreaView>
@@ -481,7 +483,7 @@ export default function Collection() {
     return (
       <View className="flex-1 items-center justify-center bg-dategen-bg">
         <ActivityIndicator size="large" color="#E8739A" />
-        <Text className="text-sm text-gray-400 mt-3">Loading your collection...</Text>
+        <Text className="text-sm text-gray-400 mt-3">{t("collection.loadingCollection")}</Text>
       </View>
     );
   }
@@ -493,11 +495,11 @@ export default function Collection() {
     <SafeAreaView className="flex-1 bg-dategen-bg" edges={["top"]}>
       {/* Header */}
       <View className="px-5 py-3">
-        <Text className="text-base font-bold text-dategen-dark">My Collection</Text>
+        <Text className="text-base font-bold text-dategen-dark">{t("collection.title")}</Text>
         <Text className="text-xs text-gray-400 font-medium mt-0.5">
           {activeTab === "spots"
-            ? `${spotCount} ${spotCount === 1 ? "spot" : "spots"} saved`
-            : `${planCount} ${planCount === 1 ? "plan" : "plans"} saved`}
+            ? t("collection.spotsSaved_other", { count: spotCount })
+            : t("collection.plansSaved_other", { count: planCount })}
         </Text>
       </View>
 
@@ -517,7 +519,7 @@ export default function Collection() {
             className="text-xs font-bold"
             style={{ color: activeTab === "spots" ? "#FFFFFF" : "#6B7280" }}
           >
-            Spots {spotCount > 0 ? `(${spotCount})` : ""}
+            {t("collection.spots")} {spotCount > 0 ? `(${spotCount})` : ""}
           </Text>
         </TouchableOpacity>
 
@@ -535,7 +537,7 @@ export default function Collection() {
             className="text-xs font-bold"
             style={{ color: activeTab === "plans" ? "#FFFFFF" : "#6B7280" }}
           >
-            Plans {planCount > 0 ? `(${planCount})` : ""}
+            {t("collection.plans")} {planCount > 0 ? `(${planCount})` : ""}
           </Text>
         </TouchableOpacity>
       </View>
@@ -556,7 +558,7 @@ export default function Collection() {
                   contentFit="contain"
                 />
                 <Text className="text-sm text-gray-400 font-medium text-center">
-                  Your curated collection.
+                  {t("collection.collectionFooter")}
                 </Text>
               </View>
             </>
@@ -568,10 +570,10 @@ export default function Collection() {
                 contentFit="contain"
               />
               <Text className="text-base font-bold text-dategen-dark">
-                Nothing saved yet
+                {t("collection.nothingSaved")}
               </Text>
               <Text className="text-sm text-gray-400 text-center">
-                Tap the bookmark on any result{"\n"}to save it here.
+                {t("collection.nothingSavedHint")}
               </Text>
             </View>
           )}
@@ -594,7 +596,7 @@ export default function Collection() {
                   contentFit="contain"
                 />
                 <Text className="text-sm text-gray-400 font-medium text-center">
-                  Your date plans, ready to go.
+                  {t("collection.plansFooter")}
                 </Text>
               </View>
             </>
@@ -606,17 +608,17 @@ export default function Collection() {
                 contentFit="contain"
               />
               <Text className="text-base font-bold text-dategen-dark">
-                No plans yet
+                {t("collection.noPlansTitle")}
               </Text>
               <Text className="text-sm text-gray-400 text-center">
-                Build a full-evening itinerary{"\n"}from the Plan tab.
+                {t("collection.noPlansHint")}
               </Text>
               <TouchableOpacity
                 onPress={() => router.push("/(tabs)/template")}
                 className="rounded-full px-8 py-3 bg-dategen-dark"
                 activeOpacity={0.8}
               >
-                <Text className="text-white font-bold">Start Planning</Text>
+                <Text className="text-white font-bold">{t("collection.startPlanning")}</Text>
               </TouchableOpacity>
             </View>
           )}

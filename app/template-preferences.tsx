@@ -8,6 +8,7 @@ import {
 } from "@/constants/stopTypes";
 import { useAuth } from "@/contexts/AuthContext";
 import { useRevenueCat } from "@/contexts/RevenueCatContext";
+import { useTranslation } from "react-i18next";
 import { generateItinerary } from "@/services/itinerary";
 import {
   getExcludedPlacesFromHistory,
@@ -50,6 +51,7 @@ export default function TemplatePreferences() {
   }>();
   const { user } = useAuth();
   const { subscriptionTier, isPro } = useRevenueCat();
+  const { t } = useTranslation();
 
   const initialStops: string[] = templateStops ? JSON.parse(templateStops) : [];
 
@@ -153,11 +155,11 @@ export default function TemplatePreferences() {
       );
       if (!limitCheck.allowed) {
         Alert.alert(
-          "Monthly limit reached",
-          "You've used your 3 free plans this month. Upgrade to Pro for unlimited plans.",
+          t("templatePreferences.monthlyLimitTitle"),
+          t("templatePreferences.monthlyLimitMsg"),
           [
-            { text: "Not now", style: "cancel" },
-            { text: "Go Pro", onPress: () => router.push("/subscription") },
+            { text: t("templatePreferences.notNow"), style: "cancel" },
+            { text: t("templatePreferences.goPro"), onPress: () => router.push("/subscription") },
           ],
         );
         return;
@@ -220,20 +222,20 @@ export default function TemplatePreferences() {
       if (wasLastFreePlan) {
         setTimeout(() => {
           Alert.alert(
-            "That was your last free plan",
-            "Upgrade to Pro for unlimited date plans every month.",
+            t("templatePreferences.lastPlanTitle"),
+            t("templatePreferences.lastPlanMsg"),
             [
-              { text: "Maybe later", style: "cancel" },
-              { text: "Go Pro", onPress: () => router.push("/subscription") },
+              { text: t("templatePreferences.maybeLater"), style: "cancel" },
+              { text: t("templatePreferences.goPro"), onPress: () => router.push("/subscription") },
             ],
           );
         }, 1200);
       }
     } catch {
       Alert.alert(
-        "Couldn't build your plan",
-        "We couldn't find spots right now. Try again in a moment.",
-        [{ text: "OK" }],
+        t("templatePreferences.couldntBuildTitle"),
+        t("templatePreferences.couldntBuildMsg"),
+        [{ text: t("common.ok") }],
       );
     } finally {
       setIsGenerating(false);
@@ -293,13 +295,13 @@ export default function TemplatePreferences() {
           >
             <View className="px-5 mb-6">
               <Text className="text-xs font-bold tracking-widest uppercase mb-2 text-dategen-accent">
-                Step 1 of 3
+                {t("templatePreferences.step1of3")}
               </Text>
               <Text className="text-3xl font-extrabold text-dategen-dark leading-tight mb-1">
-                Customise your plan
+                {t("templatePreferences.customiseHeading")}
               </Text>
               <Text className="text-sm text-gray-400 font-medium">
-                Swap or remove stops to match your mood
+                {t("templatePreferences.customiseSubheading")}
               </Text>
             </View>
 
@@ -335,7 +337,7 @@ export default function TemplatePreferences() {
                         style={{ marginRight: 8 }}
                       />
                       <Text className="text-sm font-bold text-dategen-dark flex-1">
-                        {stop.label}
+                        {t(`stopTypes.${stop.id}`, { defaultValue: stop.label })}
                       </Text>
 
                       {/* Swap type */}
@@ -345,7 +347,7 @@ export default function TemplatePreferences() {
                         style={{ backgroundColor: "#F3F4F6" }}
                       >
                         <Text className="text-xs font-semibold text-gray-500">
-                          Swap
+                          {t("templatePreferences.swap")}
                         </Text>
                       </TouchableOpacity>
 
@@ -408,7 +410,7 @@ export default function TemplatePreferences() {
                     style={{ marginRight: 6 }}
                   />
                   <Text className="text-sm font-bold text-dategen-accent">
-                    Add a stop
+                    {t("templatePreferences.addStop")}
                   </Text>
                 </TouchableOpacity>
               )}
@@ -429,7 +431,7 @@ export default function TemplatePreferences() {
               className="rounded-2xl flex-row items-center justify-center bg-dategen-dark"
               style={{ height: 56 }}
             >
-              <Text className="text-base font-bold text-white">Continue</Text>
+              <Text className="text-base font-bold text-white">{t("templatePreferences.continue")}</Text>
               <Ionicons
                 name="arrow-forward"
                 size={16}
@@ -451,20 +453,20 @@ export default function TemplatePreferences() {
           >
             <View className="px-5 mb-6">
               <Text className="text-xs font-bold tracking-widest uppercase mb-2 text-dategen-accent">
-                Step 2 of 3
+                {t("templatePreferences.step2of3")}
               </Text>
               <Text className="text-3xl font-extrabold text-dategen-dark leading-tight mb-1">
-                Where are you heading?
+                {t("templatePreferences.whereHeading")}
               </Text>
               <Text className="text-sm text-gray-400 font-medium">
-                Search the map or pick a popular spot
+                {t("templatePreferences.whereSubheading")}
               </Text>
             </View>
 
             {/* Near You */}
             <View className="px-5 mb-4">
               <Text className="text-xs font-bold uppercase tracking-widest text-gray-400 mb-2">
-                Near You
+                {t("templatePreferences.nearYou")}
               </Text>
               {loadingCity ? (
                 <ActivityIndicator size="small" color="#E8739A" />
@@ -505,7 +507,7 @@ export default function TemplatePreferences() {
                 })()
               ) : (
                 <Text className="text-xs text-gray-400">
-                  Location unavailable
+                  {t("templatePreferences.locationUnavailable")}
                 </Text>
               )}
             </View>
@@ -513,7 +515,7 @@ export default function TemplatePreferences() {
             {/* Popular spots */}
             <View className="px-5 mb-6">
               <Text className="text-xs font-bold uppercase tracking-widest text-gray-400 mb-2">
-                Popular
+                {t("templatePreferences.popular")}
               </Text>
               <View className="flex-row flex-wrap gap-2">
                 {CURATED_SPOTS.map((spot) => {
@@ -559,7 +561,7 @@ export default function TemplatePreferences() {
               <View className="px-5 mt-4 flex-row items-center gap-2">
                 <Ionicons name="location" size={14} color="#E8739A" />
                 <Text className="text-xs text-gray-400 font-medium">
-                  Area set to{" "}
+                  {t("templatePreferences.areaSet")}{" "}
                   <Text className="text-dategen-dark font-bold">
                     {location}
                   </Text>
@@ -573,7 +575,7 @@ export default function TemplatePreferences() {
                   color="#9CA3AF"
                 />
                 <Text className="text-xs text-gray-400 font-medium">
-                  Tap the search bar on the map to pick your spot
+                  {t("templatePreferences.tapToPickSpot")}
                 </Text>
               </View>
             )}
@@ -619,7 +621,7 @@ export default function TemplatePreferences() {
                   className="text-base font-bold"
                   style={{ color: location ? "#FFFFFF" : "#9CA3AF" }}
                 >
-                  Continue
+                  {t("templatePreferences.continue")}
                 </Text>
                 <Ionicons
                   name="arrow-forward"
@@ -643,23 +645,23 @@ export default function TemplatePreferences() {
           >
             <View className="px-5 mb-8">
               <Text className="text-xs font-bold tracking-widest uppercase mb-2 text-dategen-accent">
-                Step 3 of 3
+                {t("templatePreferences.step3of3")}
               </Text>
               <View className="flex-row items-center gap-2 mb-1">
                 <Text className="text-3xl font-extrabold text-dategen-dark leading-tight">
-                  Set your budget
+                  {t("templatePreferences.budgetHeading")}
                 </Text>
                 <View
                   className="rounded-full px-2 py-0.5"
                   style={{ backgroundColor: "#F2C4CE" }}
                 >
                   <Text className="text-xs font-semibold text-dategen-accent">
-                    Optional
+                    {t("common.optional")}
                   </Text>
                 </View>
               </View>
               <Text className="text-sm text-gray-400 font-medium">
-                Pick one or skip — we'll make it work either way
+                {t("templatePreferences.budgetSkip")}
               </Text>
             </View>
 
@@ -686,7 +688,7 @@ export default function TemplatePreferences() {
                 <View className="w-px h-3 bg-gray-200" style={{ flexShrink: 0 }} />
                 <Ionicons name="trail-sign-outline" size={13} color="#E8739A" style={{ flexShrink: 0 }} />
                 <Text className="text-xs font-semibold text-dategen-dark" numberOfLines={1} style={{ flexShrink: 0 }}>
-                  {stops.length} stops
+                  {t("templatePreferences.stopsCount", { count: stops.length })}
                 </Text>
               </View>
             </View>
@@ -730,13 +732,13 @@ export default function TemplatePreferences() {
                     </View>
                     <View className="flex-1">
                       <Text className="text-sm font-bold text-dategen-dark">
-                        {budget.label}
+                        {t(`budgets.${budget.id}_label`, { defaultValue: budget.label })}
                       </Text>
                       <Text
                         className="text-xs mt-0.5"
                         style={{ color: isSelected ? "#C0496A" : "#9CA3AF" }}
                       >
-                        {budget.subtitle}
+                        {t(`budgets.${budget.id}_subtitle`, { defaultValue: budget.subtitle })}
                       </Text>
                     </View>
                     <Text
@@ -767,7 +769,7 @@ export default function TemplatePreferences() {
                   className="text-xs font-semibold"
                   style={{ color: "#D97706" }}
                 >
-                  Last free plan this month · Upgrade for unlimited
+                  {t("templatePreferences.lastFreePlan")}
                 </Text>
               </View>
             )}
@@ -795,13 +797,13 @@ export default function TemplatePreferences() {
                   <>
                     <ActivityIndicator size="small" color="#FFFFFF" />
                     <Text className="text-base font-bold text-white ml-2">
-                      Building your plan...
+                      {t("templatePreferences.buildingPlan")}
                     </Text>
                   </>
                 ) : (
                   <>
                     <Text className="text-base font-bold text-white">
-                      Generate Itinerary
+                      {t("templatePreferences.generateItinerary")}
                     </Text>
                     <Ionicons
                       name="sparkles"
@@ -849,8 +851,12 @@ export default function TemplatePreferences() {
 
             <Text className="text-base font-bold text-dategen-dark px-5 mb-4">
               {isAddingStop
-                ? "Add a stop"
-                : `Swap "${getStopType(currentSwapStopId ?? "")?.label ?? ""}" with...`}
+                ? t("templatePreferences.addStop")
+                : t("templatePreferences.swapWith", {
+                    name: t(`stopTypes.${currentSwapStopId ?? ""}`, {
+                      defaultValue: getStopType(currentSwapStopId ?? "")?.label ?? "",
+                    }),
+                  })}
             </Text>
 
             <ScrollView
@@ -865,7 +871,7 @@ export default function TemplatePreferences() {
                 return (
                   <View key={cat.id} className="px-5 mb-4">
                     <Text className="text-xs font-bold tracking-widest uppercase text-gray-400 mb-2">
-                      {cat.label}
+                      {t(`stopCategories.${cat.id}`, { defaultValue: cat.label })}
                     </Text>
                     <View className="flex-row flex-wrap gap-2">
                       {typesInCat.map((stopType) => {
@@ -900,7 +906,7 @@ export default function TemplatePreferences() {
                                 color: isCurrentStop ? "#9CA3AF" : "#C0496A",
                               }}
                             >
-                              {stopType.label}
+                              {t(`stopTypes.${stopType.id}`, { defaultValue: stopType.label })}
                             </Text>
                           </TouchableOpacity>
                         );

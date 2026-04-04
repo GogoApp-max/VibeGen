@@ -2,6 +2,7 @@ import { AppNotification, NOTIFICATIONS } from "@/constants/notifications";
 import { Ionicons } from "@expo/vector-icons";
 import { FlatList, Modal, Text, TouchableOpacity, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { useTranslation } from "react-i18next";
 
 interface Props {
   visible: boolean;
@@ -48,6 +49,7 @@ function NotificationRow({
 }
 
 export function NotificationsModal({ visible, readIds, onClose }: Props) {
+  const { t } = useTranslation();
   return (
     <Modal
       visible={visible}
@@ -60,10 +62,10 @@ export function NotificationsModal({ visible, readIds, onClose }: Props) {
         <View className="flex-row items-center px-5 py-3">
           <View className="flex-1">
             <Text className="text-base font-bold text-dategen-dark">
-              Notifications
+              {t("notifications.title")}
             </Text>
             <Text className="text-xs text-gray-400 font-medium mt-0.5">
-              Tips & updates from DateGen
+              {t("notifications.subtitle")}
             </Text>
           </View>
           <TouchableOpacity
@@ -104,7 +106,7 @@ export function NotificationsModal({ visible, readIds, onClose }: Props) {
                 color="#D1D5DB"
               />
               <Text className="text-sm text-gray-400 mt-3">
-                No notifications
+                {t("notifications.empty")}
               </Text>
             </View>
           }

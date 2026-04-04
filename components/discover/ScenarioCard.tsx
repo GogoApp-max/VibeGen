@@ -2,6 +2,7 @@ import { Scenario } from "@/constants/discover";
 import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import { Text, TouchableOpacity, View } from "react-native";
+import { useTranslation } from "react-i18next";
 
 const RIBBON = require("@/assets/images/decoration-ribbon.png");
 
@@ -33,7 +34,10 @@ export function ScenarioCard({
   isSelected,
   onPress,
 }: ScenarioCardProps) {
+  const { t } = useTranslation();
   const accent = SCENARIO_ACCENTS[scenario.id] ?? DEFAULT_ACCENT;
+  const labelKey = `scenarios.${scenario.id}_label`;
+  const subtitleKey = `scenarios.${scenario.id}_subtitle`;
 
   return (
     <View className="flex-1" style={{ overflow: "visible" }}>
@@ -102,13 +106,13 @@ export function ScenarioCard({
         )}
 
         <Text className="text-sm font-bold text-dategen-dark leading-tight mb-1">
-          {scenario.label}
+          {t(labelKey, { defaultValue: scenario.label })}
         </Text>
         <Text
           className="text-xs leading-tight"
           style={{ color: isSelected ? "#C0496A" : "#9CA3AF" }}
         >
-          {scenario.subtitle}
+          {t(subtitleKey, { defaultValue: scenario.subtitle })}
         </Text>
       </TouchableOpacity>
     </View>

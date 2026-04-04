@@ -3,6 +3,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useState } from "react";
 import { ScrollView, Text, TouchableOpacity, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useTranslation } from "react-i18next";
 
 interface FAQItem {
   question: string;
@@ -163,10 +164,11 @@ function FAQSection({ title, items }: { title: string; items: FAQItem[] }) {
 
 export default function HelpCenter() {
   const insets = useSafeAreaInsets();
+  const { t } = useTranslation();
 
   return (
     <View className="flex-1 bg-dategen-bg">
-      <SettingsHeader title="Help Center" showBackButton={true} />
+      <SettingsHeader title={t("helpCenter.title")} showBackButton={true} />
       <ScrollView
         className="flex-1"
         contentContainerStyle={{
@@ -178,10 +180,10 @@ export default function HelpCenter() {
       >
         <View className="mb-6">
           <Text className="text-2xl font-extrabold text-dategen-dark">
-            Help Center
+            {t("helpCenter.title")}
           </Text>
           <Text className="text-sm text-gray-400 mt-1">
-            Answers to common questions
+            {t("helpCenter.subtitle")}
           </Text>
         </View>
 
@@ -205,10 +207,10 @@ export default function HelpCenter() {
             </View>
             <View className="flex-1">
               <Text className="text-sm font-bold text-dategen-dark mb-0.5">
-                Still need help?
+                {t("helpCenter.stillNeedHelp")}
               </Text>
               <Text className="text-sm text-gray-500">
-                Email us at{" "}
+                {t("helpCenter.emailUs")}{" "}
                 <Text className="font-semibold text-dategen-accent">
                   gogoapps29@gmail.com
                 </Text>

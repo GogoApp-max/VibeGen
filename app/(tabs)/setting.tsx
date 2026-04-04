@@ -2,12 +2,14 @@ import { SettingsHeader } from "@/components/settings/SettingsHeader";
 import { SettingsItem } from "@/components/settings/SettingsItem";
 import { SettingsSection } from "@/components/settings/SettingsSection";
 import { useAuth } from "@/contexts/AuthContext";
+import { useLanguage } from "@/contexts/LanguageContext";
 import { useRevenueCat } from "@/contexts/RevenueCatContext";
 import { getMonthlyRequestStatus } from "@/utils/monthlyRequestTracker";
 import {
   getExcludeRecentPreference,
   setExcludeRecentPreference,
 } from "@/utils/excludeRecentPreference";
+import { SUPPORTED_LANGUAGES, SupportedLanguage } from "@/i18n";
 import { Ionicons } from "@expo/vector-icons";
 import Constants from "expo-constants";
 import * as Haptics from "expo-haptics";
@@ -18,6 +20,7 @@ import {
   ActivityIndicator,
   Alert,
   Linking,
+  Modal,
   ScrollView,
   Switch,
   Text,
@@ -25,6 +28,7 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useTranslation } from "react-i18next";
 
 const TERMS_OF_SERVICE_URL =
   "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/";
@@ -36,7 +40,9 @@ const PRIVACY_POLICY_URL =
 export default function Setting() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  const { t } = useTranslation();
   const { user, signOut, deleteAccount } = useAuth();
+  const { language, setLanguage } = useLanguage();
   const {
     subscriptionTier,
     subscriptionStatus,
@@ -50,6 +56,7 @@ export default function Setting() {
   } | null>(null);
   const [isRestoring, setIsRestoring] = useState(false);
   const [excludeRecentEnabled, setExcludeRecentEnabled] = useState(true);
+  const [showLanguagePicker, setShowLanguagePicker] = useState(false);
   const userName = user?.name;
   const isPro = subscriptionStatus?.tier === "PRO";
 
@@ -86,7 +93,7 @@ export default function Setting() {
 
   const handleRestorePurchases = async () => {
     if (!user) {
-      Alert.alert("Sign In Required", "Please sign in to restore purchases.");
+      Alert.alert(t("settings.signInRequired"), t("settings.signInRequiredMsg"));
       return;
     }
     try {
@@ -95,20 +102,14 @@ export default function Setting() {
       await restoreUserPurchases();
       if (subscriptionTier === "PRO") {
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-        Alert.alert(
-          "Restored",
-          "Your purchases have been restored successfully.",
-        );
+        Alert.alert(t("settings.restoredTitle"), t("settings.restoredMsg"));
       } else {
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
-        Alert.alert(
-          "No Purchases Found",
-          "No previous purchases were found. Contact support if you think this is an error.",
-        );
+        Alert.alert(t("settings.noPurchasesTitle"), t("settings.noPurchasesMsg"));
       }
     } catch (error: any) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-      Alert.alert("Error", error.message || "Failed to restore purchases.");
+      Alert.alert(t("common.error"), error.message || t("settings.failedToRestore"));
     } finally {
       setIsRestoring(false);
     }
@@ -145,6 +146,16 @@ export default function Setting() {
     await setExcludeRecentPreference(value);
   };
 
+  const handleLanguageSelect = async (lang: SupportedLanguage) => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    await setLanguage(lang);
+    setShowLanguagePicker(false);
+  };
+
+  const currentLangLabel = SUPPORTED_LANGUAGES.find(
+    (l) => l.code === language,
+  )?.nativeLabel ?? "English";
+
   const remaining = monthlyRequestStatus?.remaining ?? 0;
   const limit = monthlyRequestStatus?.limit ?? 3;
   const used = monthlyRequestStatus?.used ?? 0;
@@ -152,7 +163,7 @@ export default function Setting() {
 
   return (
     <View className="flex-1 bg-dategen-bg">
-      <SettingsHeader title="Profile" showBackButton={false} />
+      <SettingsHeader title={t("settings.title")} showBackButton={false} />
 
       <ScrollView
         className="flex-1"
@@ -248,10 +259,10 @@ export default function Setting() {
               contentFit="contain"
             />
             <Text className="text-base font-bold text-dategen-dark mb-1">
-              Not signed in
+              {t("settings.notSignedIn")}
             </Text>
             <Text className="text-xs text-gray-400 text-center mb-5 leading-5">
-              Sign in to save spots and unlock all features
+              {t("settings.notSignedInSubtitle")}
             </Text>
             <TouchableOpacity
               onPress={() => {
@@ -263,7 +274,9 @@ export default function Setting() {
               style={{ height: 48 }}
             >
               <Ionicons name="log-in-outline" size={18} color="#FFFFFF" />
-              <Text className="text-white font-bold text-sm ml-2">Sign In</Text>
+              <Text className="text-white font-bold text-sm ml-2">
+                {t("common.signIn")}
+              </Text>
             </TouchableOpacity>
           </View>
         )}
@@ -272,7 +285,7 @@ export default function Setting() {
         <SettingsSection>
           <View className="p-4">
             <Text className="text-xs font-bold uppercase tracking-widest mb-3 text-dategen-accent">
-              Subscription
+              {t("settings.subscription")}
             </Text>
 
             {revenueCatLoading ? (
@@ -284,10 +297,10 @@ export default function Setting() {
               <View className="flex-row items-center justify-between mb-4">
                 <View>
                   <Text className="text-lg font-extrabold text-dategen-dark">
-                    DateGen Pro
+                    {t("settings.dategenPro")}
                   </Text>
                   <Text className="text-xs text-gray-400 mt-0.5">
-                    Unlimited date plans
+                    {t("settings.unlimitedPlans")}
                   </Text>
                 </View>
                 <View
@@ -295,7 +308,7 @@ export default function Setting() {
                   style={{ backgroundColor: "#FFB34720" }}
                 >
                   <Text className="text-xs font-bold text-primary-orange">
-                    ACTIVE
+                    {t("settings.active")}
                   </Text>
                 </View>
               </View>
@@ -304,10 +317,10 @@ export default function Setting() {
               <View className="mb-4">
                 <View className="flex-row items-center justify-between mb-2">
                   <Text className="text-sm font-bold text-dategen-dark">
-                    Free Plan
+                    {t("settings.freePlan")}
                   </Text>
                   <Text className="text-xs font-semibold text-dategen-accent">
-                    {remaining} / {limit} left
+                    {t("settings.plansLeft", { remaining, limit })}
                   </Text>
                 </View>
                 {/* Progress bar */}
@@ -325,7 +338,7 @@ export default function Setting() {
                   />
                 </View>
                 <Text className="text-xs text-gray-400 mt-1.5">
-                  {used} of {limit} monthly plans used
+                  {t("settings.plansUsedBar", { used, limit })}
                 </Text>
               </View>
             )}
@@ -340,7 +353,7 @@ export default function Setting() {
               >
                 <Ionicons name="sparkles" size={16} color="#E8739A" />
                 <Text className="text-white font-bold text-sm ml-2">
-                  Upgrade to Pro
+                  {t("settings.upgradeToProBtn")}
                 </Text>
               </TouchableOpacity>
             )}
@@ -353,7 +366,7 @@ export default function Setting() {
                 style={{ height: 48, borderColor: "#E5E7EB" }}
               >
                 <Text className="text-sm font-semibold text-dategen-dark">
-                  Manage Plan
+                  {t("settings.managePlan")}
                 </Text>
               </TouchableOpacity>
             )}
@@ -375,7 +388,7 @@ export default function Setting() {
                       color="#9CA3AF"
                     />
                     <Text className="text-xs text-gray-400 ml-1.5">
-                      Restore Purchases
+                      {t("settings.restorePurchases")}
                     </Text>
                   </>
                 )}
@@ -389,16 +402,16 @@ export default function Setting() {
           <View className="px-1 py-1">
             <View className="px-3 pt-3 pb-1">
               <Text className="text-xs font-bold uppercase tracking-widest text-gray-400">
-                Preferences
+                {t("settings.preferences")}
               </Text>
             </View>
             <SettingsItem
               icon="time-outline"
               iconColor="#E8739A"
-              label="Exclude recent results"
-              value="Last 7 days"
+              label={t("settings.excludeRecent")}
+              value={t("settings.excludeRecentValue")}
               showChevron={false}
-              isLast={true}
+              isLast={false}
               rightElement={
                 <Switch
                   value={excludeRecentEnabled}
@@ -408,6 +421,18 @@ export default function Setting() {
                 />
               }
             />
+            <SettingsItem
+              icon="language-outline"
+              iconColor="#E8739A"
+              label={t("settings.language")}
+              value={currentLangLabel}
+              showChevron={true}
+              isLast={true}
+              onPress={() => {
+                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                setShowLanguagePicker(true);
+              }}
+            />
           </View>
         </SettingsSection>
 
@@ -416,20 +441,20 @@ export default function Setting() {
           <View className="px-1 py-1">
             <View className="px-3 pt-3 pb-1">
               <Text className="text-xs font-bold uppercase tracking-widest text-gray-400">
-                Support
+                {t("settings.support")}
               </Text>
             </View>
             <SettingsItem
               icon="help-circle-outline"
               iconColor="#E8739A"
-              label="Help Center"
+              label={t("settings.helpCenter")}
               onPress={handleHelpCenter}
               isLast={false}
             />
             <SettingsItem
               icon="chatbubble-ellipses-outline"
               iconColor="#E8739A"
-              label="Send Feedback"
+              label={t("settings.sendFeedback")}
               onPress={handleSendFeedback}
               isLast={true}
             />
@@ -441,20 +466,20 @@ export default function Setting() {
           <View className="px-1 py-1">
             <View className="px-3 pt-3 pb-1">
               <Text className="text-xs font-bold uppercase tracking-widest text-gray-400">
-                Legal
+                {t("settings.legal")}
               </Text>
             </View>
             <SettingsItem
               icon="document-text-outline"
               iconColor="#7B68EE"
-              label="Terms of Use"
+              label={t("settings.termsOfUse")}
               onPress={handleTermsOfService}
               isLast={false}
             />
             <SettingsItem
               icon="shield-checkmark-outline"
               iconColor="#7B68EE"
-              label="Privacy Policy"
+              label={t("settings.privacyPolicy")}
               onPress={handlePrivacyPolicy}
               isLast={true}
             />
@@ -467,23 +492,23 @@ export default function Setting() {
             <View className="px-1 py-1">
               <View className="px-3 pt-3 pb-1">
                 <Text className="text-xs font-bold uppercase tracking-widest text-gray-400">
-                  Account
+                  {t("settings.account")}
                 </Text>
               </View>
               <SettingsItem
                 icon="log-out-outline"
                 iconColor="#EF4444"
-                label="Sign Out"
+                label={t("settings.signOut")}
                 showChevron={false}
                 onPress={() => {
                   Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
                   Alert.alert(
-                    "Sign Out",
-                    "Are you sure you want to sign out?",
+                    t("settings.signOutTitle"),
+                    t("settings.signOutMsg"),
                     [
-                      { text: "Cancel", style: "cancel" },
+                      { text: t("common.cancel"), style: "cancel" },
                       {
-                        text: "Sign Out",
+                        text: t("settings.signOutConfirm"),
                         style: "destructive",
                         onPress: async () => await signOut(),
                       },
@@ -495,17 +520,17 @@ export default function Setting() {
               <SettingsItem
                 icon="trash-outline"
                 iconColor="#EF4444"
-                label="Delete Account"
+                label={t("settings.deleteAccount")}
                 showChevron={false}
                 onPress={() => {
                   Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
                   Alert.alert(
-                    "Delete Account",
-                    "This action cannot be undone. All your data will be permanently deleted.",
+                    t("settings.deleteAccountTitle"),
+                    t("settings.deleteAccountMsg"),
                     [
-                      { text: "Cancel", style: "cancel" },
+                      { text: t("common.cancel"), style: "cancel" },
                       {
-                        text: "Delete",
+                        text: t("settings.deleteConfirm"),
                         style: "destructive",
                         onPress: async () => await deleteAccount(),
                       },
@@ -526,6 +551,58 @@ export default function Setting() {
         </View>
       </ScrollView>
 
+      {/* Language Picker Modal */}
+      <Modal
+        visible={showLanguagePicker}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setShowLanguagePicker(false)}
+      >
+        <TouchableOpacity
+          className="flex-1 bg-black/40"
+          activeOpacity={1}
+          onPress={() => setShowLanguagePicker(false)}
+        />
+        <View
+          className="bg-white rounded-t-3xl"
+          style={{ paddingBottom: insets.bottom + 8 }}
+        >
+          {/* Handle */}
+          <View className="items-center pt-3 pb-2">
+            <View className="w-10 h-1 rounded-full bg-gray-200" />
+          </View>
+
+          <Text className="text-base font-bold text-dategen-dark text-center mb-4">
+            {t("language.select")}
+          </Text>
+
+          {SUPPORTED_LANGUAGES.map((lang) => {
+            const isSelected = language === lang.code;
+            return (
+              <TouchableOpacity
+                key={lang.code}
+                onPress={() => handleLanguageSelect(lang.code)}
+                activeOpacity={0.75}
+                className="flex-row items-center px-6 py-4"
+                style={{
+                  borderTopWidth: 1,
+                  borderTopColor: "#F3F4F6",
+                }}
+              >
+                <Text
+                  className="flex-1 text-base font-semibold"
+                  style={{ color: isSelected ? "#E8739A" : "#1A1A2E" }}
+                >
+                  {lang.nativeLabel}
+                </Text>
+                {isSelected && (
+                  <Ionicons name="checkmark" size={20} color="#E8739A" />
+                )}
+              </TouchableOpacity>
+            );
+          })}
+        </View>
+      </Modal>
     </View>
   );
 }
