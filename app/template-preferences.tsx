@@ -9,7 +9,15 @@ import {
 import { useAuth } from "@/contexts/AuthContext";
 import { useRevenueCat } from "@/contexts/RevenueCatContext";
 import { generateItinerary } from "@/services/itinerary";
+import {
+  getExcludedPlacesFromHistory,
+  saveSearchHistory,
+} from "@/services/searchHistory";
 import { reverseGeocode } from "@/utils/geocoding";
+import {
+  EXCLUDE_RECENT_DAYS,
+  getExcludeRecentPreference,
+} from "@/utils/excludeRecentPreference";
 import {
   checkMonthlyRequestLimit,
   incrementMonthlyRequestCount,
@@ -136,7 +144,7 @@ export default function TemplatePreferences() {
   };
 
   const handleGenerate = async () => {
-    if (!selectedBudget || isGenerating) return;
+    if (isGenerating) return;
 
     if (!isPro) {
       const limitCheck = await checkMonthlyRequestLimit(
@@ -159,15 +167,41 @@ export default function TemplatePreferences() {
 
     setIsGenerating(true);
     try {
+      let excludedPlaces: Array<{ name: string; address: string }> = [];
+      if (user?.id) {
+        const excludeRecent = await getExcludeRecentPreference();
+        if (excludeRecent) {
+          excludedPlaces = await getExcludedPlacesFromHistory(
+            user.id,
+            EXCLUDE_RECENT_DAYS,
+          );
+        }
+      }
+
       const itineraryStops = await generateItinerary(
         stops,
-        selectedBudget.label,
+        selectedBudget?.label ?? "No preference",
         location,
         templateTitle ?? "Date Night",
+        excludedPlaces.length > 0 ? excludedPlaces : undefined,
       );
 
       if (!isPro) {
         await incrementMonthlyRequestCount(user?.id || null, subscriptionTier);
+      }
+
+      if (user?.id) {
+        saveSearchHistory(
+          user.id,
+          stops,
+          [selectedBudget?.label ?? "No preference"],
+          location,
+          stops.length,
+          itineraryStops.flatMap((s) => [
+            { name: s.primary.name, address: s.primary.address ?? "" },
+            ...(s.backup ? [{ name: s.backup.name, address: s.backup.address ?? "" }] : []),
+          ]),
+        );
       }
 
       const wasLastFreePlan = !isPro && limitRemaining === 1;
@@ -179,7 +213,7 @@ export default function TemplatePreferences() {
           templateId: templateId ?? "",
           templateTitle: templateTitle ?? "Date Night",
           location,
-          budget: selectedBudget.label,
+          budget: selectedBudget?.label ?? "",
         },
       });
 
@@ -611,11 +645,21 @@ export default function TemplatePreferences() {
               <Text className="text-xs font-bold tracking-widest uppercase mb-2 text-dategen-accent">
                 Step 3 of 3
               </Text>
-              <Text className="text-3xl font-extrabold text-dategen-dark leading-tight mb-1">
-                Set your budget
-              </Text>
+              <View className="flex-row items-center gap-2 mb-1">
+                <Text className="text-3xl font-extrabold text-dategen-dark leading-tight">
+                  Set your budget
+                </Text>
+                <View
+                  className="rounded-full px-2 py-0.5"
+                  style={{ backgroundColor: "#F2C4CE" }}
+                >
+                  <Text className="text-xs font-semibold text-dategen-accent">
+                    Optional
+                  </Text>
+                </View>
+              </View>
               <Text className="text-sm text-gray-400 font-medium">
-                Applies across all stops in your plan
+                Pick one or skip — we'll make it work either way
               </Text>
             </View>
 
@@ -729,11 +773,7 @@ export default function TemplatePreferences() {
             )}
             <View style={{ position: "relative" }}>
               <Image
-                source={
-                  selectedBudget
-                    ? require("../assets/images/excited.png")
-                    : require("../assets/images/waiting.png")
-                }
+                source={require("../assets/images/excited.png")}
                 style={{
                   width: 64,
                   height: 64,
@@ -746,14 +786,10 @@ export default function TemplatePreferences() {
               />
               <TouchableOpacity
                 onPress={handleGenerate}
-                disabled={!selectedBudget || isGenerating}
+                disabled={isGenerating}
                 activeOpacity={0.82}
-                className="rounded-2xl flex-row items-center justify-center"
-                style={{
-                  height: 56,
-                  backgroundColor:
-                    selectedBudget && !isGenerating ? "#1A1A2E" : "#D1D5DB",
-                }}
+                className="rounded-2xl flex-row items-center justify-center bg-dategen-dark"
+                style={{ height: 56 }}
               >
                 {isGenerating ? (
                   <>
@@ -764,16 +800,13 @@ export default function TemplatePreferences() {
                   </>
                 ) : (
                   <>
-                    <Text
-                      className="text-base font-bold"
-                      style={{ color: selectedBudget ? "#FFFFFF" : "#9CA3AF" }}
-                    >
+                    <Text className="text-base font-bold text-white">
                       Generate Itinerary
                     </Text>
                     <Ionicons
                       name="sparkles"
                       size={16}
-                      color={selectedBudget ? "#FFFFFF" : "#9CA3AF"}
+                      color="#FFFFFF"
                       style={{ marginLeft: 8 }}
                     />
                   </>

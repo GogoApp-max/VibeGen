@@ -1,4 +1,5 @@
 import { ConfirmationDialog } from "@/components/common/ConfirmationDialog";
+import { isBroadLocation } from "@/utils/vibeScore";
 import { useAuth } from "@/contexts/AuthContext";
 import { useRevenueCat } from "@/contexts/RevenueCatContext";
 import { GeminiRecommendation } from "@/services/gemini";
@@ -39,20 +40,20 @@ interface Recommendation {
   website?: string;
   openHours?: string;
   phoneNumber?: string;
-  perfectFor?: string[];
-  bestTime?: string;
-  atmosphere?: string;
   vibeMatch?: number;
   whyThisVibe?: string;
   crowdLevel?: "Quiet" | "Moderate" | "Busy" | "Very Busy";
-  moodBoosters?: string[];
-  photoSpots?: string[];
   distanceFromLocation?: string;
   estimatedCost?: string;
   conversationStarters?: string[];
   reservationNeeded?: string;
   dressvibe?: string;
   signatureItem?: string;
+  googleRating?: number;
+  reviewCount?: number;
+  scenarioFitScore?: number;
+  trendingOn?: string[];
+  socialProof?: string;
   backupSpot?: { name: string; description: string; distance: string };
 }
 
@@ -111,20 +112,20 @@ export default function Results() {
             website: rec.website,
             openHours: rec.openHours,
             phoneNumber: rec.phoneNumber,
-            perfectFor: rec.perfectFor,
-            bestTime: rec.bestTime,
-            atmosphere: rec.atmosphere,
             vibeMatch: rec.vibeMatch,
             whyThisVibe: rec.whyThisVibe,
             crowdLevel: rec.crowdLevel,
-            moodBoosters: rec.moodBoosters,
-            photoSpots: rec.photoSpots,
             distanceFromLocation: rec.distanceFromLocation,
             estimatedCost: rec.estimatedCost,
             conversationStarters: rec.conversationStarters,
             reservationNeeded: rec.reservationNeeded,
             dressvibe: rec.dressvibe,
             signatureItem: rec.signatureItem,
+            googleRating: rec.googleRating,
+            reviewCount: rec.reviewCount,
+            scenarioFitScore: rec.scenarioFitScore,
+            trendingOn: rec.trendingOn,
+            socialProof: rec.socialProof,
             backupSpot: rec.backupSpot,
           };
         });
@@ -245,7 +246,7 @@ export default function Results() {
         onPress={() =>
           router.push({
             pathname: "/details",
-            params: { recommendation: JSON.stringify(item) },
+            params: { recommendation: JSON.stringify(item), location },
           })
         }
         className="mb-5"
@@ -278,15 +279,15 @@ export default function Results() {
             </View>
           )}
 
-          {/* Star rating top-right */}
-          {vibeScore > 0 && (
+          {/* Google rating top-right */}
+          {(item.googleRating ?? 0) > 0 && (
             <View
               className="absolute top-3 right-3 flex-row items-center gap-1 rounded-full px-3 py-1.5"
               style={{ backgroundColor: "rgba(0,0,0,0.45)" }}
             >
               <Ionicons name="star" size={12} color="#FFB347" />
               <Text className="text-xs font-bold text-white">
-                {(vibeScore / 20).toFixed(1)}
+                {item.googleRating!.toFixed(1)}
               </Text>
             </View>
           )}
@@ -334,7 +335,10 @@ export default function Results() {
                 {item.name}
               </Text>
               <Text className="text-xs text-gray-400 mt-0.5">
-                {[item.category, item.distanceFromLocation]
+                {[
+                  item.category,
+                  isBroadLocation(location) ? undefined : item.distanceFromLocation,
+                ]
                   .filter(Boolean)
                   .join(" · ")}
               </Text>
@@ -377,7 +381,7 @@ export default function Results() {
             onPress={() =>
               router.push({
                 pathname: "/details",
-                params: { recommendation: JSON.stringify(item) },
+                params: { recommendation: JSON.stringify(item), location },
               })
             }
             activeOpacity={0.8}

@@ -4,6 +4,7 @@
 
 import { getLocationPhotos } from "@/utils/geocoding";
 import { sanitizeErrorMessage } from "@/utils/inputValidator";
+import { calculateVibeScore } from "@/utils/vibeScore";
 import Constants from "expo-constants";
 
 export interface GeminiRecommendation {
@@ -16,20 +17,26 @@ export interface GeminiRecommendation {
   website?: string;
   openHours?: string;
   phoneNumber?: string;
-  perfectFor?: string[];
-  bestTime?: string;
-  atmosphere?: string;
+  /** Calculated by calculateVibeScore() — not set by AI directly */
   vibeMatch?: number;
   whyThisVibe?: string;
   crowdLevel?: "Quiet" | "Moderate" | "Busy" | "Very Busy";
-  moodBoosters?: string[];
-  photoSpots?: string[];
   distanceFromLocation?: string;
   estimatedCost?: string;
   conversationStarters?: string[];
   reservationNeeded?: string;
   dressvibe?: string;
   signatureItem?: string;
+  /** Raw Google/Maps rating (e.g. 4.6) — used in score calculation */
+  googleRating?: number;
+  /** Number of public reviews */
+  reviewCount?: number;
+  /** AI's 0–100 raw assessment of how well the venue fits the date scenario */
+  scenarioFitScore?: number;
+  /** Social platforms where the venue is currently trending (found via Google Search) */
+  trendingOn?: string[];
+  /** Brief description of the social media presence found */
+  socialProof?: string;
   backupSpot?: {
     name: string;
     description: string;
@@ -43,29 +50,36 @@ interface GeminiResponse {
 }
 
 const SYSTEM_INSTRUCTION = `
-You are a local date-spot expert. Rules:
-1. Use Google Search to find REAL, currently OPEN venues only. NEVER recommend a permanently closed place.
-2. Verify each venue is still operating before including it. Skip any place marked "permanently closed".
-3. Only include venues with a public rating of 3.8 or higher. Skip lower-rated places.
-4. Leave website/phone empty if not found. DO NOT invent data.
-5. Return ONLY raw JSON — no markdown, no code blocks:
+You are a local date-spot expert for a dating recommendation app. Rules:
+1. ALWAYS use Google Search to find venues — never rely solely on training data. Search for real, currently operating places.
+2. NEVER recommend a permanently closed venue. Skip any place marked "permanently closed" or "temporarily closed".
+3. Only include venues with a verified public rating of 4.0 or higher. Skip lower-rated places.
+4. The "whyThisVibe" field MUST explain why this venue specifically suits the stated date scenario (e.g. "First Date", "Anniversary") — not just describe the place.
+5. The "conversationStarters" MUST be tailored to the date scenario and the venue's character.
+6. For each venue, search Google for "[venue name] TikTok" and "[venue name] Instagram" to find social media content. Only include "TikTok" or "Instagram" in "trendingOn" if you find real videos or posts about this specific venue. Set "socialProof" to a one-sentence note on what you found (e.g. "Featured in 60+ TikTok videos for its hidden courtyard") — leave empty string if nothing found.
+7. Leave website/phone empty string if not found. DO NOT invent addresses, phone numbers, or hours.
+8. Return ONLY raw JSON — no markdown, no code blocks, no explanation text:
 {
   "recommendations": [
     {
       "name": "Place Name",
-      "vibeSummary": "One sentence emotional description",
-      "address": "Full address",
+      "vibeSummary": "One sentence emotional description of the atmosphere",
+      "address": "Full verified address",
       "tags": ["tag1", "tag2"],
       "category": "Category",
       "website": "URL or empty string",
       "openHours": "Hours or empty string",
       "phoneNumber": "Phone or empty string",
-      "vibeMatch": 85,
-      "whyThisVibe": "Why this place fits the date scenario (2-3 sentences)",
+      "googleRating": 4.6,
+      "reviewCount": 1200,
+      "scenarioFitScore": 88,
+      "trendingOn": ["TikTok", "Instagram"] or [],
+      "socialProof": "Brief note on social media presence, or empty string",
+      "whyThisVibe": "Scenario-specific reasoning — why this venue fits THIS date type (2-3 sentences)",
       "crowdLevel": "Quiet" or "Moderate" or "Busy" or "Very Busy",
       "distanceFromLocation": "0.5 km",
       "estimatedCost": "$" or "$$" or "$$$",
-      "conversationStarters": ["Scenario-specific question 1", "Question 2"],
+      "conversationStarters": ["Scenario-tailored question 1", "Question 2"],
       "reservationNeeded": "Recommended" or "Required" or "Walk-in OK",
       "dressvibe": "Smart Casual" or "Casual" or "Formal",
       "signatureItem": "Signature dish or activity",
@@ -80,14 +94,37 @@ function buildUserQuery(
   styles: string[],
   numberOfSpots: number,
   location: string,
+  excludedPlaces?: Array<{ name: string; address: string }>,
 ): string {
-  let query = `Find ${numberOfSpots} ${styles.join(" or ")} style places in ${location}.`;
+  const scenarioLabel = categories[0] ?? "Date";
+  const budgetLabel = styles[0] ?? "No preference";
 
-  if (categories.length > 0) {
-    query += ` Focus on categories: ${categories.join(", ")}.`;
+  const now = new Date();
+  const dateStr = now.toLocaleDateString("en-US", {
+    weekday: "long",
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+  });
+  const timeStr = now.toLocaleTimeString("en-US", {
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+
+  let query =
+    `Use Google Search to find ${numberOfSpots} real, currently open date venues in ${location} ` +
+    `for a "${scenarioLabel}" date with a ${budgetLabel} budget. ` +
+    `Today is ${dateStr}, current time is ${timeStr} — verify each venue is open right now. ` +
+    `Only include places rated 4.0 or higher. ` +
+    `Prioritise well-loved local spots over generic chains. ` +
+    `Also search TikTok and Instagram via Google for each venue to find trending spots with social buzz.`;
+
+  if (excludedPlaces && excludedPlaces.length > 0) {
+    const names = excludedPlaces.map((p) => p.name).join(", ");
+    query += ` Do NOT recommend any of these places the user has already seen: ${names}.`;
   }
 
-  query += ` Only include venues that are currently open and operating — skip permanently closed places. Return raw JSON only, following the system instruction format exactly.`;
+  query += ` Return raw JSON only, following the system instruction format exactly.`;
 
   return query;
 }
@@ -97,6 +134,7 @@ export async function generateVibeRecommendations(
   styles: string[],
   numberOfSpots: number,
   location: string,
+  excludedPlaces?: Array<{ name: string; address: string }>,
 ): Promise<GeminiRecommendation[]> {
   let apiKey: string | undefined;
 
@@ -128,14 +166,14 @@ export async function generateVibeRecommendations(
       {
         parts: [
           {
-            text: buildUserQuery(categories, styles, numberOfSpots, location),
+            text: buildUserQuery(categories, styles, numberOfSpots, location, excludedPlaces),
           },
         ],
       },
     ],
     tools: [{ google_search: {} }],
     generationConfig: {
-      temperature: 0.7,
+      temperature: 0.3,
       maxOutputTokens: 2500,
     },
     systemInstruction: {
@@ -200,7 +238,16 @@ export async function generateVibeRecommendations(
           ];
         }
 
-        return { ...rec, images };
+        const { total: vibeMatch } = calculateVibeScore({
+          googleRating: rec.googleRating,
+          reviewCount: rec.reviewCount,
+          scenarioFitScore: rec.scenarioFitScore,
+          trendingOn: rec.trendingOn,
+          distanceFromLocation: rec.distanceFromLocation,
+          location,
+        });
+
+        return { ...rec, images, vibeMatch };
       }),
     );
 

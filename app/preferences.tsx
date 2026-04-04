@@ -3,7 +3,15 @@ import { BUDGETS, Budget } from "@/constants/discover";
 import { useAuth } from "@/contexts/AuthContext";
 import { useRevenueCat } from "@/contexts/RevenueCatContext";
 import { generateVibeRecommendations } from "@/services/gemini";
+import {
+  getExcludedPlacesFromHistory,
+  saveSearchHistory,
+} from "@/services/searchHistory";
 import { reverseGeocode } from "@/utils/geocoding";
+import {
+  EXCLUDE_RECENT_DAYS,
+  getExcludeRecentPreference,
+} from "@/utils/excludeRecentPreference";
 import {
   checkMonthlyRequestLimit,
   incrementMonthlyRequestCount,
@@ -98,7 +106,7 @@ export default function Preferences() {
   };
 
   const handleGenerate = async () => {
-    if (!selectedBudget || isGenerating) return;
+    if (isGenerating) return;
 
     if (!isPro) {
       const limitCheck = await checkMonthlyRequestLimit(
@@ -121,15 +129,38 @@ export default function Preferences() {
 
     setIsGenerating(true);
     try {
+      let excludedPlaces: Array<{ name: string; address: string }> = [];
+      if (user?.id) {
+        const excludeRecent = await getExcludeRecentPreference();
+        if (excludeRecent) {
+          excludedPlaces = await getExcludedPlacesFromHistory(
+            user.id,
+            EXCLUDE_RECENT_DAYS,
+          );
+        }
+      }
+
       const recommendations = await generateVibeRecommendations(
         [scenarioLabel ?? scenarioId ?? "Date"],
-        [selectedBudget.label],
+        [selectedBudget?.label ?? "No preference"],
         3,
         location,
+        excludedPlaces.length > 0 ? excludedPlaces : undefined,
       );
 
       if (!isPro) {
         await incrementMonthlyRequestCount(user?.id || null, subscriptionTier);
+      }
+
+      if (user?.id) {
+        saveSearchHistory(
+          user.id,
+          [scenarioLabel ?? scenarioId ?? "Date"],
+          [selectedBudget?.label ?? "No preference"],
+          location,
+          3,
+          recommendations.map((r) => ({ name: r.name, address: r.address })),
+        );
       }
 
       const wasLastFreePlan = !isPro && limitRemaining === 1;
@@ -140,7 +171,7 @@ export default function Preferences() {
           recommendations: JSON.stringify(recommendations),
           location,
           categories: JSON.stringify([scenarioLabel ?? scenarioId]),
-          styles: JSON.stringify([selectedBudget.label]),
+          styles: JSON.stringify([selectedBudget?.label ?? "No preference"]),
           filters: JSON.stringify([]),
         },
       });
@@ -412,11 +443,21 @@ export default function Preferences() {
               <Text className="text-xs font-bold tracking-widest uppercase mb-2 text-dategen-accent">
                 Step 2 of 2
               </Text>
-              <Text className="text-3xl font-extrabold text-dategen-dark leading-tight mb-1">
-                Set your budget
-              </Text>
+              <View className="flex-row items-center gap-2 mb-1">
+                <Text className="text-3xl font-extrabold text-dategen-dark leading-tight">
+                  Set your budget
+                </Text>
+                <View
+                  className="rounded-full px-2 py-0.5"
+                  style={{ backgroundColor: "#F2C4CE" }}
+                >
+                  <Text className="text-xs font-semibold text-dategen-accent">
+                    Optional
+                  </Text>
+                </View>
+              </View>
               <Text className="text-sm text-gray-400 font-medium">
-                How much are you looking to spend?
+                Pick one or skip — we'll make it work either way
               </Text>
             </View>
 
@@ -533,11 +574,7 @@ export default function Preferences() {
             {/* Mascot peeking above the button */}
             <View style={{ position: "relative" }}>
               <Image
-                source={
-                  selectedBudget
-                    ? require("../assets/images/excited.png")
-                    : require("../assets/images/waiting.png")
-                }
+                source={require("../assets/images/excited.png")}
                 style={{
                   width: 64,
                   height: 64,
@@ -551,14 +588,10 @@ export default function Preferences() {
 
               <TouchableOpacity
                 onPress={handleGenerate}
-                disabled={!selectedBudget || isGenerating}
+                disabled={isGenerating}
                 activeOpacity={0.82}
-                className="rounded-2xl flex-row items-center justify-center"
-                style={{
-                  height: 56,
-                  backgroundColor:
-                    selectedBudget && !isGenerating ? "#1A1A2E" : "#D1D5DB",
-                }}
+                className="rounded-2xl flex-row items-center justify-center bg-dategen-dark"
+                style={{ height: 56 }}
               >
                 {isGenerating ? (
                   <>
@@ -569,16 +602,13 @@ export default function Preferences() {
                   </>
                 ) : (
                   <>
-                    <Text
-                      className="text-base font-bold"
-                      style={{ color: selectedBudget ? "#FFFFFF" : "#9CA3AF" }}
-                    >
+                    <Text className="text-base font-bold text-white">
                       Generate Plan
                     </Text>
                     <Ionicons
                       name="sparkles"
                       size={16}
-                      color={selectedBudget ? "#FFFFFF" : "#9CA3AF"}
+                      color="#FFFFFF"
                       style={{ marginLeft: 8 }}
                     />
                   </>

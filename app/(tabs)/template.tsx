@@ -1,24 +1,15 @@
-import { DATE_TEMPLATES, DateTemplate } from "@/constants/templates";
 import { getStopType } from "@/constants/stopTypes";
-import { useRevenueCat } from "@/contexts/RevenueCatContext";
+import { DATE_TEMPLATES, DateTemplate } from "@/constants/templates";
 import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import { useRouter } from "expo-router";
-import { useState } from "react";
-import { Modal, ScrollView, Text, TouchableOpacity, View } from "react-native";
+import { ScrollView, Text, TouchableOpacity, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 export default function Template() {
   const router = useRouter();
-  const { subscriptionTier } = useRevenueCat();
-  const [showPaywall, setShowPaywall] = useState(false);
-  const isFree = subscriptionTier === "FREE";
 
   const handleTemplatePress = (template: DateTemplate) => {
-    if (isFree) {
-      setShowPaywall(true);
-      return;
-    }
     router.push({
       pathname: "/template-preferences",
       params: {
@@ -33,18 +24,17 @@ export default function Template() {
     <SafeAreaView className="flex-1 bg-dategen-bg" edges={["top"]}>
       {/* Header */}
       <View className="px-5 py-3">
-        <Text className="text-base font-bold text-dategen-dark">Date Planner</Text>
+        <Text className="text-base font-bold text-dategen-dark">
+          Date Planner
+        </Text>
         <Text className="text-xs text-gray-400 font-medium mt-0.5">
           Pick a flow, we plan the whole night
         </Text>
       </View>
 
-      {/* Template grid — dimmed when free */}
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 32 }}
-        style={{ opacity: isFree ? 0.32 : 1 }}
-        scrollEnabled={!isFree}
       >
         <View className="gap-4">
           {DATE_TEMPLATES.map((template) => (
@@ -101,7 +91,9 @@ export default function Template() {
                           <View key={stopId} className="flex-row items-center">
                             <View
                               className="flex-row items-center gap-1 rounded-full px-2.5 py-1"
-                              style={{ backgroundColor: "rgba(255,255,255,0.22)" }}
+                              style={{
+                                backgroundColor: "rgba(255,255,255,0.22)",
+                              }}
                             >
                               <Ionicons
                                 name={stop.icon as any}
@@ -132,65 +124,6 @@ export default function Template() {
         </View>
       </ScrollView>
 
-      {/* Invisible overlay to capture taps when free */}
-      {isFree && (
-        <TouchableOpacity
-          activeOpacity={1}
-          onPress={() => setShowPaywall(true)}
-          className="absolute inset-0"
-          style={{ top: 64 }}
-        />
-      )}
-
-      {/* Upgrade modal */}
-      <Modal
-        visible={showPaywall}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setShowPaywall(false)}
-      >
-        <View
-          className="flex-1 items-center justify-center px-8"
-          style={{ backgroundColor: "rgba(0,0,0,0.5)" }}
-        >
-          <View className="w-full rounded-3xl p-6 items-center bg-white">
-            <View className="w-16 h-16 rounded-full items-center justify-center mb-4 bg-dategen-pink">
-              <Ionicons name="trail-sign-outline" size={28} color="#E8739A" />
-            </View>
-
-            <Text className="text-lg font-bold text-dategen-dark mb-2 text-center">
-              Unlock Date Planner
-            </Text>
-            <Text className="text-sm text-gray-400 text-center mb-6 leading-5">
-              Full-evening itineraries with multiple stops{"\n"}are available
-              for Pro subscribers.
-            </Text>
-
-            <TouchableOpacity
-              onPress={() => {
-                setShowPaywall(false);
-                router.push("/subscription");
-              }}
-              className="w-full rounded-full items-center justify-center mb-3 bg-dategen-dark"
-              style={{ height: 48 }}
-              activeOpacity={0.85}
-            >
-              <Text className="text-white font-bold text-base">
-                Upgrade to Pro
-              </Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              onPress={() => setShowPaywall(false)}
-              className="py-2"
-            >
-              <Text className="text-sm text-gray-400 font-medium">
-                Maybe later
-              </Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-      </Modal>
     </SafeAreaView>
   );
 }

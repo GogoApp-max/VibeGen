@@ -1,3 +1,4 @@
+import { calculateVibeScore } from "@/utils/vibeScore";
 import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -6,6 +7,7 @@ import {
   Alert,
   Dimensions,
   Linking,
+  Modal,
   ScrollView,
   Share,
   Text,
@@ -38,20 +40,20 @@ interface Recommendation {
   website?: string;
   openHours?: string;
   phoneNumber?: string;
-  perfectFor?: string[];
-  bestTime?: string;
-  atmosphere?: string;
   vibeMatch?: number;
   whyThisVibe?: string;
   crowdLevel?: "Quiet" | "Moderate" | "Busy" | "Very Busy";
-  moodBoosters?: string[];
-  photoSpots?: string[];
   distanceFromLocation?: string;
   estimatedCost?: string;
   conversationStarters?: string[];
   reservationNeeded?: string;
   dressvibe?: string;
   signatureItem?: string;
+  googleRating?: number;
+  reviewCount?: number;
+  scenarioFitScore?: number;
+  trendingOn?: string[];
+  socialProof?: string;
   backupSpot?: BackupSpot;
 }
 
@@ -109,6 +111,51 @@ function QuickInfoTile({
   );
 }
 
+function ScoreRow({
+  label,
+  icon,
+  pts,
+  max,
+  color,
+}: {
+  label: string;
+  icon: string;
+  pts: number;
+  max: number;
+  color: string;
+}) {
+  const pct = max > 0 ? Math.round((pts / max) * 100) : 0;
+  return (
+    <View className="flex-row items-center gap-2 mb-2.5">
+      <Ionicons
+        name={icon as any}
+        size={13}
+        color={color}
+        style={{ width: 16 }}
+      />
+      <Text className="text-xs text-gray-500" style={{ width: 88 }}>
+        {label}
+      </Text>
+      <View className="flex-1 rounded-full overflow-hidden" style={{ height: 6, backgroundColor: "#F3F4F6" }}>
+        <View
+          style={{
+            width: `${pct}%`,
+            height: "100%",
+            backgroundColor: color,
+            borderRadius: 99,
+          }}
+        />
+      </View>
+      <Text
+        className="text-xs font-bold text-dategen-dark"
+        style={{ width: 34, textAlign: "right" }}
+      >
+        {pts}/{max}
+      </Text>
+    </View>
+  );
+}
+
 export default function Details() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -117,6 +164,7 @@ export default function Details() {
     new Set(),
   );
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
+  const [showScoreInfo, setShowScoreInfo] = useState(false);
   const imageScrollViewRef = useRef<ScrollView>(null);
 
   const parseRecommendation = (): Recommendation | null => {
@@ -164,6 +212,17 @@ export default function Details() {
     : [];
 
   const vibeScore = rec.vibeMatch ?? 0;
+
+  const userLocation = params.location as string | undefined;
+
+  const breakdown = calculateVibeScore({
+    googleRating: rec.googleRating,
+    reviewCount: rec.reviewCount,
+    scenarioFitScore: rec.scenarioFitScore,
+    trendingOn: rec.trendingOn,
+    distanceFromLocation: rec.distanceFromLocation,
+    location: userLocation,
+  });
 
   const handleNavigation = () => {
     const query = rec.address ? `${rec.name}, ${rec.address}` : rec.name;
@@ -335,11 +394,11 @@ export default function Details() {
             >
               {rec.name}
             </Text>
-            {vibeScore > 0 && (
+            {(rec.googleRating ?? 0) > 0 && (
               <View className="flex-row items-center gap-1 mt-1">
                 <Ionicons name="star" size={16} color="#FFB347" />
                 <Text className="text-sm font-bold text-dategen-dark">
-                  {(vibeScore / 20).toFixed(1)}
+                  {rec.googleRating!.toFixed(1)}
                 </Text>
               </View>
             )}
@@ -349,6 +408,215 @@ export default function Details() {
               .filter(Boolean)
               .join(" · ")}
           </Text>
+
+          {/* Vibe Score Breakdown */}
+          {vibeScore > 0 && (
+            <>
+              {/* Score explanation modal */}
+              <Modal
+                visible={showScoreInfo}
+                transparent
+                animationType="fade"
+                onRequestClose={() => setShowScoreInfo(false)}
+              >
+                <TouchableOpacity
+                  className="flex-1"
+                  style={{ backgroundColor: "rgba(0,0,0,0.45)" }}
+                  activeOpacity={1}
+                  onPress={() => setShowScoreInfo(false)}
+                >
+                  <View className="flex-1 justify-end">
+                    <TouchableOpacity activeOpacity={1}>
+                      <View
+                        className="bg-white mx-4 mb-8 rounded-3xl p-5"
+                        style={{
+                          shadowColor: "#000",
+                          shadowOffset: { width: 0, height: -4 },
+                          shadowOpacity: 0.12,
+                          shadowRadius: 20,
+                          elevation: 10,
+                        }}
+                      >
+                        {/* Modal header */}
+                        <View className="flex-row items-center justify-between mb-4">
+                          <Text className="text-base font-bold text-dategen-dark">
+                            How is Vibe Score calculated?
+                          </Text>
+                          <TouchableOpacity
+                            onPress={() => setShowScoreInfo(false)}
+                            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                          >
+                            <Ionicons name="close-circle" size={22} color="#D1D5DB" />
+                          </TouchableOpacity>
+                        </View>
+
+                        {/* Components */}
+                        {[
+                          {
+                            icon: "star-outline",
+                            color: "#FFB347",
+                            label: "Quality",
+                            max: "25 pts",
+                            desc: "Tiered Google rating (4.0–4.1 → 6 pts, 4.4–4.5 → 14 pts, 4.8+ → 18 pts) plus a review confidence bonus up to 7 pts — more reviews means a more trustworthy score.",
+                          },
+                          {
+                            icon: "heart-outline",
+                            color: "#E8739A",
+                            label: "Scenario Fit",
+                            max: "35 pts",
+                            desc: "How well the venue suits the specific date scenario you chose (e.g. First Date, Anniversary). This is the biggest component — the right vibe matters most.",
+                          },
+                          {
+                            icon: "trending-up-outline",
+                            color: "#7C3AED",
+                            label: "Social Buzz",
+                            max: "20 pts",
+                            desc: "Whether the venue is actively trending on TikTok or Instagram, confirmed via Google Search. 10 pts per platform. Real social proof, not guesswork.",
+                          },
+                          {
+                            icon: "checkmark-circle-outline",
+                            color: "#10B981",
+                            label: "Easy Access",
+                            max: "20 pts",
+                            desc: "Based on distance from your chosen location (≤0.5 km → 20 pts, ≤1 km → 15, ≤2 km → 10, ≤3 km → 5, farther → 0). For broad city-level searches, a neutral 10 pts is used since no specific address was provided.",
+                          },
+                        ].map((item) => (
+                          <View
+                            key={item.label}
+                            className="flex-row items-start gap-3 mb-4"
+                          >
+                            <View
+                              className="w-8 h-8 rounded-xl items-center justify-center mt-0.5"
+                              style={{ backgroundColor: `${item.color}18` }}
+                            >
+                              <Ionicons
+                                name={item.icon as any}
+                                size={16}
+                                color={item.color}
+                              />
+                            </View>
+                            <View className="flex-1">
+                              <View className="flex-row items-center gap-1.5 mb-0.5">
+                                <Text className="text-sm font-bold text-dategen-dark">
+                                  {item.label}
+                                </Text>
+                                <View
+                                  className="rounded-full px-1.5 py-0.5"
+                                  style={{ backgroundColor: `${item.color}18` }}
+                                >
+                                  <Text
+                                    className="text-xs font-bold"
+                                    style={{ color: item.color }}
+                                  >
+                                    {item.max}
+                                  </Text>
+                                </View>
+                              </View>
+                              <Text className="text-xs text-gray-500 leading-4">
+                                {item.desc}
+                              </Text>
+                            </View>
+                          </View>
+                        ))}
+
+                        {/* Total */}
+                        <View
+                          className="rounded-2xl p-3 flex-row items-center justify-between"
+                          style={{ backgroundColor: "#F9FAFB" }}
+                        >
+                          <Text className="text-sm text-gray-500">
+                            Maximum possible score
+                          </Text>
+                          <Text className="text-sm font-extrabold text-dategen-dark">
+                            100 pts
+                          </Text>
+                        </View>
+                      </View>
+                    </TouchableOpacity>
+                  </View>
+                </TouchableOpacity>
+              </Modal>
+
+            <SectionCard>
+              <View className="flex-row items-center justify-between mb-4">
+                <View className="flex-row items-center gap-1.5">
+                  <Text className="text-base font-bold text-dategen-dark">
+                    Vibe Score
+                  </Text>
+                  <TouchableOpacity
+                    onPress={() => setShowScoreInfo(true)}
+                    hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                  >
+                    <Ionicons
+                      name="information-circle-outline"
+                      size={17}
+                      color="#9CA3AF"
+                    />
+                  </TouchableOpacity>
+                </View>
+                <View className="flex-row items-end gap-0.5">
+                  <Text
+                    className="text-2xl font-extrabold text-dategen-dark"
+                    style={{ lineHeight: 26 }}
+                  >
+                    {vibeScore}
+                  </Text>
+                  <Text className="text-sm text-gray-400 mb-0.5">/100</Text>
+                </View>
+              </View>
+
+              <ScoreRow
+                label="Quality"
+                icon="star-outline"
+                pts={breakdown.quality}
+                max={25}
+                color="#FFB347"
+              />
+              <ScoreRow
+                label="Scenario Fit"
+                icon="heart-outline"
+                pts={breakdown.scenarioFit}
+                max={35}
+                color="#E8739A"
+              />
+              <ScoreRow
+                label="Social Buzz"
+                icon="trending-up-outline"
+                pts={breakdown.socialBuzz}
+                max={20}
+                color="#7C3AED"
+              />
+              <ScoreRow
+                label="Easy Access"
+                icon="checkmark-circle-outline"
+                pts={breakdown.practicalEase}
+                max={20}
+                color="#10B981"
+              />
+
+              {rec.trendingOn && rec.trendingOn.length > 0 && (
+                <View
+                  className="flex-row items-start gap-1.5 mt-3 pt-3"
+                  style={{ borderTopWidth: 1, borderTopColor: "#F3F4F6" }}
+                >
+                  <Ionicons
+                    name="trending-up"
+                    size={13}
+                    color="#7C3AED"
+                    style={{ marginTop: 1 }}
+                  />
+                  <Text className="text-xs text-gray-500 flex-1 leading-4">
+                    Trending on{" "}
+                    <Text className="font-semibold text-dategen-dark">
+                      {rec.trendingOn.join(" & ")}
+                    </Text>
+                    {rec.socialProof ? `  ·  ${rec.socialProof}` : ""}
+                  </Text>
+                </View>
+              )}
+            </SectionCard>
+            </>
+          )}
 
           {/* About */}
           <SectionCard>

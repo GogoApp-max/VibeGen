@@ -40,16 +40,13 @@ interface Recommendation {
   website?: string;
   openHours?: string;
   phoneNumber?: string;
-  perfectFor?: string[];
-  bestTime?: string;
-  atmosphere?: string;
   vibeMatch?: number;
   whyThisVibe?: string;
   crowdLevel?: "Quiet" | "Moderate" | "Busy" | "Very Busy";
-  moodBoosters?: string[];
-  photoSpots?: string[];
   distanceFromLocation?: string;
   estimatedCost?: string;
+  googleRating?: number;
+  trendingOn?: string[];
 }
 
 type ActiveTab = "spots" | "plans";

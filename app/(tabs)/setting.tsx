@@ -4,6 +4,10 @@ import { SettingsSection } from "@/components/settings/SettingsSection";
 import { useAuth } from "@/contexts/AuthContext";
 import { useRevenueCat } from "@/contexts/RevenueCatContext";
 import { getMonthlyRequestStatus } from "@/utils/monthlyRequestTracker";
+import {
+  getExcludeRecentPreference,
+  setExcludeRecentPreference,
+} from "@/utils/excludeRecentPreference";
 import { Ionicons } from "@expo/vector-icons";
 import Constants from "expo-constants";
 import * as Haptics from "expo-haptics";
@@ -15,6 +19,7 @@ import {
   Alert,
   Linking,
   ScrollView,
+  Switch,
   Text,
   TouchableOpacity,
   View,
@@ -44,6 +49,7 @@ export default function Setting() {
     used: number;
   } | null>(null);
   const [isRestoring, setIsRestoring] = useState(false);
+  const [excludeRecentEnabled, setExcludeRecentEnabled] = useState(true);
   const userName = user?.name;
   const isPro = subscriptionStatus?.tier === "PRO";
 
@@ -129,8 +135,15 @@ export default function Setting() {
   useFocusEffect(
     useCallback(() => {
       if (!revenueCatLoading && subscriptionStatus) loadMonthlyRequestStatus();
+      getExcludeRecentPreference().then(setExcludeRecentEnabled);
     }, [subscriptionStatus, revenueCatLoading, loadMonthlyRequestStatus]),
   );
+
+  const handleExcludeRecentToggle = async (value: boolean) => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    setExcludeRecentEnabled(value);
+    await setExcludeRecentPreference(value);
+  };
 
   const remaining = monthlyRequestStatus?.remaining ?? 0;
   const limit = monthlyRequestStatus?.limit ?? 3;
@@ -368,6 +381,33 @@ export default function Setting() {
                 )}
               </TouchableOpacity>
             )}
+          </View>
+        </SettingsSection>
+
+        {/* Preferences */}
+        <SettingsSection>
+          <View className="px-1 py-1">
+            <View className="px-3 pt-3 pb-1">
+              <Text className="text-xs font-bold uppercase tracking-widest text-gray-400">
+                Preferences
+              </Text>
+            </View>
+            <SettingsItem
+              icon="time-outline"
+              iconColor="#E8739A"
+              label="Exclude recent results"
+              value="Last 7 days"
+              showChevron={false}
+              isLast={true}
+              rightElement={
+                <Switch
+                  value={excludeRecentEnabled}
+                  onValueChange={handleExcludeRecentToggle}
+                  trackColor={{ false: "#E5E7EB", true: "#F2C4CE" }}
+                  thumbColor={excludeRecentEnabled ? "#E8739A" : "#9CA3AF"}
+                />
+              }
+            />
           </View>
         </SettingsSection>
 

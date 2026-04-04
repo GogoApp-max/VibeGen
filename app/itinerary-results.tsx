@@ -1,4 +1,5 @@
 import { getStopType } from "@/constants/stopTypes";
+import { isBroadLocation } from "@/utils/vibeScore";
 import { useAuth } from "@/contexts/AuthContext";
 import { ItineraryStop, TransitToNext } from "@/services/itinerary";
 import { deleteItinerary, saveItinerary } from "@/services/savedItineraries";
@@ -132,6 +133,7 @@ export default function ItineraryResults() {
     router.push({
       pathname: "/details",
       params: {
+        location,
         recommendation: JSON.stringify({
           id: `itinerary-${venue.name}-${venue.address}`.replace(/\s/g, "-"),
           name: venue.name,
@@ -155,6 +157,11 @@ export default function ItineraryResults() {
           reservationNeeded: venue.reservationNeeded,
           dressvibe: venue.dressvibe,
           signatureItem: venue.signatureItem,
+          googleRating: venue.googleRating,
+          reviewCount: venue.reviewCount,
+          scenarioFitScore: venue.scenarioFitScore,
+          trendingOn: venue.trendingOn,
+          socialProof: venue.socialProof,
           backupSpot: stop.backup
             ? {
                 name: stop.backup.name,
@@ -372,16 +379,46 @@ export default function ItineraryResults() {
                           </View>
                         )}
 
-                        {/* Vibe match badge */}
-                        {(venue.vibeMatch ?? 0) > 0 && (
+                        {/* Google rating badge */}
+                        {(venue.googleRating ?? 0) > 0 && (
                           <View
                             className="absolute top-3 right-3 flex-row items-center gap-1 rounded-full px-3 py-1.5"
                             style={{ backgroundColor: "rgba(0,0,0,0.45)" }}
                           >
                             <Ionicons name="star" size={12} color="#FFB347" />
                             <Text className="text-xs font-bold text-white">
-                              {((venue.vibeMatch ?? 0) / 20).toFixed(1)}
+                              {venue.googleRating!.toFixed(1)}
                             </Text>
+                          </View>
+                        )}
+
+                        {/* Vibe match bar bottom-left */}
+                        {(venue.vibeMatch ?? 0) > 0 && (
+                          <View
+                            className="absolute bottom-3 left-3 rounded-full overflow-hidden"
+                            style={{
+                              width: 120,
+                              height: 22,
+                              backgroundColor: "rgba(0,0,0,0.35)",
+                            }}
+                          >
+                            <View
+                              style={{
+                                position: "absolute",
+                                left: 0,
+                                top: 0,
+                                bottom: 0,
+                                width: `${venue.vibeMatch ?? 0}%`,
+                                backgroundColor: "#E8739A",
+                                borderRadius: 99,
+                              }}
+                            />
+                            <View className="absolute inset-0 flex-row items-center px-2.5 gap-1">
+                              <Ionicons name="sparkles" size={10} color="#FFFFFF" />
+                              <Text className="text-white text-xs font-bold">
+                                {venue.vibeMatch}% match
+                              </Text>
+                            </View>
                           </View>
                         )}
                       </View>
@@ -397,9 +434,8 @@ export default function ItineraryResults() {
                         </Text>
                         <Text className="text-xs text-gray-400 mb-3">
                           {[
-                            venue.estimatedCost,
-                            venue.crowdLevel,
-                            venue.distanceFromLocation,
+                            venue.category,
+                            isBroadLocation(location) ? undefined : venue.distanceFromLocation,
                           ]
                             .filter(Boolean)
                             .join(" · ")}
@@ -532,47 +568,45 @@ export default function ItineraryResults() {
 
                   {/* ── Transit row (between stops) ── */}
                   {!isLast && (
-                    <View className="flex-row mb-2" style={{ minHeight: 40 }}>
-                      {/* Continuing connector line */}
+                    <View className="flex-row mb-2" style={{ minHeight: 48 }}>
+                      {/* Dotted connector line */}
                       <View className="items-center mr-4" style={{ width: 36 }}>
-                        <View
-                          style={{
-                            width: 2,
-                            flex: 1,
-                            backgroundColor: "#F2C4CE",
-                          }}
-                        />
+                        <View style={{ flex: 1, alignItems: "center" }}>
+                          {Array.from({ length: 6 }).map((_, i) => (
+                            <View
+                              key={i}
+                              style={{
+                                width: 2,
+                                height: 4,
+                                borderRadius: 1,
+                                backgroundColor: "#F2C4CE",
+                                marginVertical: 1.5,
+                              }}
+                            />
+                          ))}
+                        </View>
                       </View>
 
-                      {/* Transit block */}
-                      <View className="flex-1 justify-center">
-                        {transit ? (
-                          <View
-                            className="self-start px-3 py-2 rounded-2xl"
-                            style={{
-                              backgroundColor: "#FDF4F7",
-                              borderWidth: 1,
-                              borderColor: "#F2C4CE",
-                            }}
-                          >
-                            <View className="flex-row items-center gap-1.5 mb-0.5">
-                              <Ionicons
-                                name={transitIcon(transit.mode) as any}
-                                size={13}
-                                color="#E8739A"
-                              />
-                              <Text className="text-xs font-bold text-dategen-accent">
-                                {transit.duration}
-                              </Text>
-                            </View>
-                            {transit.description ? (
-                              <Text className="text-xs text-gray-400 leading-4">
-                                {transit.description}
-                              </Text>
-                            ) : null}
+                      {/* Transit inline label */}
+                      {transit ? (
+                        <View className="flex-1 justify-center gap-0.5">
+                          <View className="flex-row items-center gap-1.5">
+                            <Ionicons
+                              name={transitIcon(transit.mode) as any}
+                              size={12}
+                              color="#E8739A"
+                            />
+                            <Text className="text-xs font-semibold text-dategen-accent">
+                              {transit.duration}
+                            </Text>
                           </View>
-                        ) : null}
-                      </View>
+                          {transit.description ? (
+                            <Text className="text-xs text-gray-400 leading-4">
+                              {transit.description}
+                            </Text>
+                          ) : null}
+                        </View>
+                      ) : null}
                     </View>
                   )}
                 </Fragment>
