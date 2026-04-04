@@ -2,7 +2,7 @@ export default {
   expo: {
     name: "DateGen",
     slug: "vibegen",
-    version: "1.1.0",
+    version: "1.1.1",
     orientation: "portrait",
     icon: "./assets/images/icon.png",
     scheme: "vibegen",
@@ -11,7 +11,7 @@ export default {
     ios: {
       supportsTablet: true,
       bundleIdentifier: "com.gogoapps.vibegen",
-      buildNumber: "15",
+      buildNumber: "16",
       config: {
         googleMapsApiKey: process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY || "",
       },
